@@ -63,7 +63,8 @@ const fail = async t => { line(); for (const l of [].concat(t)) line(l); line();
 
 // ---------- the start ----------
 const free = p => new Promise(r => { const t = createServer(); t.once('error', () => r(false)); t.listen(p, env.DEAD_IDLE_HOST, () => t.close(() => r(true))); });
-line(); line(bold('KILLYO\'S PROJECT, from your own computer')); line();
+let when = ''; try { when = new Date(JSON.parse(readFileSync(path(ROOT, 'files.json'), 'utf8')).built * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { }
+line(); line(bold('KILLYO\'S PROJECT, from your own computer')); if (when) line(`Version of ${when}`); line();
 try {
   mkdirSync(DIR, { recursive: true }); const old = path(HERE, 'data'); if (!env.DEAD_IDLE_DATA && !existsSync(path(DIR, 'config.json')) && existsSync(path(old, 'config.json'))) { cpSync(old, DIR, { recursive: true }); line('Your world from before has been copied over.'); }
   const at = await running(DIR); if (at) { if (OPEN) open(`http://localhost:${at}/`); await fail(['Killyo\'s Project is running already, in another window. The link for friends is there.']); }

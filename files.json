@@ -1,13 +1,17 @@
 {
- "built": 1798252577,
+ "built": 1798253000,
  "news": [
+  [
+   1798253000,
+   "The starter window shows which version you have"
+  ],
   [
    1798252577,
    "The game updates itself from now on"
   ]
  ],
  "files": {
-  "MULTIPLAYER.md": "f465b54458d6a7e423c9f0a30ecde0c61e1862666775b4bfc17745b7badd2ab4",
+  "MULTIPLAYER.md": "4192ff4116ced6e227c4a41fcd935e51c592893d8a544563b82c030d7c51365b",
   "READ ME FIRST.txt": "0a4d1059fc756523b5cb42bd5ada811307c079c5a78bb46d8cc0d4baef7627f7",
   "README.md": "42624ea8a970ed0b8bc97a2b1e7e378c87d5ee70c43b8c7193a7892ce4f61fa0",
   "Start Game.bat": "eca3fa8d4de1fc78b06fa4479d36070044028d9bfafeaa524bd3ca5603a0a4e0",
@@ -74,7 +78,7 @@
   "map/t_4_-5.json": "21ab372aa6c8ac970a7d2221da81f6294012db114b6e4d74e77ebf366dc6f2aa",
   "package.json": "57152e29049b305081f88d82b1d4ea92b3316e1c6b721e435f70df8dbb569d8f",
   "server/desktop.mjs": "e053727dbd4110d615eac422f306e5d88dd7f752dd3f7f436e925af26bfecc6f",
-  "server/host.mjs": "91f24c1dde115a6beb72caf7966dac24fce6ad2bfe4ef42d8b2023b4fd8f3b6d",
+  "server/host.mjs": "2c4efa8ef27f4afe44c2f61242f28ce44fb764432ba246b0e2b7e2376008d0dc",
   "server/play.mjs": "20359f9e0a5921ea86b6c30415f5e6ba7748b3191aaaea52cd23b7042237c223",
   "server/server.mjs": "ece87c6fbabe977b92a809ba37ef696075fa56a7bc46156b47acb8b9cc71f134",
   "server/setup.sh": "721ceb87ff0b23f4278876e533f518e4848e8d7af77ffde3300886d839b6add6",

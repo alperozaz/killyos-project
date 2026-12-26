@@ -42,7 +42,7 @@ The world is kept in the folder `Killyos Project World` in your home folder (`De
 
 ### Updating
 
-The game keeps itself up to date. Each start looks for a newer version on GitHub first, which takes a second or so, puts it in and says what is new. When one comes out while you are playing, the window tells you, and it goes in at the next start. Friends never update anything, because they get the game from your computer.
+The game keeps itself up to date. Each start looks for a newer version on GitHub first, which takes a second or so, puts it in and says what is new. The window shows the date and time of the version you have. When one comes out while you are playing, the window tells you, and it goes in at the next start. Friends never update anything, because they get the game from your computer.
 
 Without internet you play the version you have. A download that breaks off or arrives damaged changes nothing. Your world is not in the game's folder, so no update touches it, and before each one a copy of it is put in `backup`, next to the daily ones. `Start Game.bat --no-update` (or `.command`) starts without looking.
 
