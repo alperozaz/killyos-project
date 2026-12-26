@@ -1,5 +1,6 @@
 // Playing together. The server keeps the place; here his copy of it is kept in step, what he does is told to the others, and what they do is passed on.
 // Alone, everything in here answers at once and sends nothing.
+import { PACE } from './season.js';
 import { FLOORS, TAKEN, WARD, anew, bedOf, kept } from './ward.js';
 import { COUNTS, Shadow, listOf, personOf, split, trim } from './share.js';
 import { Others } from './others.js';
@@ -17,7 +18,7 @@ export const stranger = () => { const r = randomLook(), o = { ...FRESH_LOOK }; f
 
 export class Net {
   constructor(a, line) {
-    Object.assign(this, { a, on: !!line, id: 0, owner: true, guest: true, keeper: true, rate: 1, who: new Map(), people: [], dead: 0, q: 0, n: 0, waits: new Map(), held: new Map(), mine: new Map(), plus: new Map(), bod: {}, name: '', lost: 0 }); if (!line) return;
+    Object.assign(this, { a, on: !!line, id: 0, owner: true, guest: true, keeper: true, rate: PACE, who: new Map(), people: [], dead: 0, q: 0, n: 0, waits: new Map(), held: new Map(), mine: new Map(), plus: new Map(), bod: {}, name: '', lost: 0 }); if (!line) return;
     const { hi } = line; Object.assign(this, { line, id: hi.id, name: hi.name, server: hi.server, link: hi.link || '', owner: hi.owner, guest: hi.guest, most: hi.most, dead: hi.dead, ward: hi.ward || 0, lone: 0, notes: hi.notes || 0, keeperId: hi.keeper, keeper: hi.keeper === hi.id, rate: hi.rate, t: hi.clock.day * DAY + hi.clock.min, srv: hi.clock.day * DAY + hi.clock.min, tag: hi.id.toString(36) + Math.random().toString(36).slice(2, 6), ids: 0, rounds: ROUNDS.map(([t, c]) => ({ e: t, t: Math.random() * t, c })), pub: {}, pubT: 0, saveT: 3, ui: 0, uiT: 0, moveT: 0, zT: 0, near: 0, gone: [], shotT: {} });
     this.sh = new Shadow(); this.sh.start(hi.world); for (const p of hi.players) this.meet(p); for (const k in hi.world.bod) this.bod[k] = { i: hi.world.bod[k].i || {}, w: listOf(hi.world.bod[k].w || []) };
   }

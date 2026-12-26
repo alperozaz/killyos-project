@@ -9,6 +9,7 @@ import { join as path, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upgrade } from './ws.mjs';
 import { PLACE, COUNTS, patch, fine, noteText } from '../src/share.js';
+import { PACE } from '../src/season.js';
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = path(HERE, '..'), DAWN = 360, DAY = 1440, { hypot, floor, max, min, round } = Math;
 const SERVED = /^(index\.html|style\.css|(src|vendor|map|sfx|icon)\/[\w./-]+)$/, MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 const hash = s => createHash('sha256').update(String(s)).digest('hex'), same = (a, b) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
@@ -30,7 +31,7 @@ export function start(over = {}) {
   const NF = path(dir, 'notes.json'), notes = () => { try { const L = JSON.parse(readFileSync(NF, 'utf8')); return Array.isArray(L) ? L : []; } catch { return []; } };
   const save = () => { if (!dirty) return; dirty = 0; const t = JSON.stringify(S); writeFileSync(WF + '.new', t, { mode: 0o600 }); renameSync(WF + '.new', WF); const B = path(dir, 'backup'), day = path(B, `world-${new Date().toISOString().slice(0, 10)}.json`); if (!existsSync(day)) { writeFileSync(day, t, { mode: 0o600 }); for (const f of readdirSync(B).filter(f => /^world-[\d-]+\.json$/.test(f)).sort().slice(0, -7)) unlinkSync(path(B, f)); } };
   // ---------- who is here ----------
-  const on = new Map(), holds = new Map(), dead = new Map(), fails = new Map(); let ids = 0, rate = 1, keeper = 0, link = '', stats = { in: 0, out: 0, msgs: 0 };
+  const on = new Map(), holds = new Map(), dead = new Map(), fails = new Map(); let ids = 0, rate = PACE, keeper = 0, link = '', stats = { in: 0, out: 0, msgs: 0 };
   const T = () => S.clock.day * DAY + S.clock.min, wakes = () => { const t = T(); return conf.wake === 'now' ? t + 5 : floor((t - DAWN) / DAY) * DAY + DAY + DAWN; };
   const all = (o, not) => { const t = JSON.stringify(o); for (const p of on.values()) if (p !== not && p.in) p.s.text(t); }, card = p => ({ id: p.id, name: p.name, owner: p.owner, guest: p.owner || !!p.me.guest, dead: !!p.me.dead, ward: p.me.bed || 0, x: round(p.x), z: round(p.z), ...p.pub }), shown = p => p.in && !p.me.dead;
   const roster = () => ({ k: 'people', l: Object.entries(S.people).map(([pid, q]) => ({ pid, name: q.name, on: [...on.values()].find(p => p.me === q)?.id || 0, guest: !!q.guest, owner: !!q.owner, shut: !!q.shut })) }), told = () => { for (const p of on.values()) if (p.in && p.owner) p.s.json(roster()); };
@@ -107,7 +108,7 @@ export function start(over = {}) {
   const rise = (p, by) => { p.me.dead = 0; p.me.bed = 0; p.me.kept = null; [p.x, p.z] = WARD; dirty = 1; p.s.json({ k: 'wake', by: by?.id || 0 }); all({ k: 'back', id: p.id, by: by?.id || 0 }, p); };
   let lone = 0;
   function tick() {
-    const now = Date.now(), dt = min(.5, (now - was) / 1000); was = now; const here = [...on.values()].filter(p => p.in); if (!S.world || !here.length) return; const up = here.filter(p => !p.me.dead && !p.away), r = up.length && up.some(p => !p.zz) ? 1 : here.some(p => p.zz || p.me.dead) ? 90 : 1, t0 = T(); S.clock.min += dt * r; while (S.clock.min >= DAY) { S.clock.min -= DAY; S.clock.day++; } dirty = 1;
+    const now = Date.now(), dt = min(.5, (now - was) / 1000); was = now; const here = [...on.values()].filter(p => p.in); if (!S.world || !here.length) return; const up = here.filter(p => !p.me.dead && !p.away), r = up.length && up.some(p => !p.zz) ? PACE : here.some(p => p.zz || p.me.dead) ? 90 : PACE, t0 = T(); S.clock.min += dt * r; while (S.clock.min >= DAY) { S.clock.min -= DAY; S.clock.day++; } dirty = 1;
     // with nobody up who could come, everyone in the hospital comes round by themselves the next morning
     if (up.length || !here.some(p => p.me.dead)) lone = 0; else if (!lone) { lone = wakes(); beat = 0; } for (const p of here) if (p.me.dead && (lone && T() >= lone || conf.wake === 'now' && T() >= p.me.dead)) rise(p); if (r !== rate || now - beat > 1000 || floor(t0 / DAY * 4) !== floor(T() / DAY * 4)) { rate = r; beat = now; const t = JSON.stringify(clock()); for (const p of here) p.s.text(t); }
   }

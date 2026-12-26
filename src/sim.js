@@ -145,7 +145,7 @@ export class Sim {
     if (this.apart) return; this.s.min += h * 60; while (this.s.min >= 1440) { this.s.min -= 1440; this.s.day++; }
   }
   // how far the air is from comfortable, in degrees, in what he wears and at what he is doing (met: 1 asleep, 2 walking, 4 running)
-  feel(A, met, extra = 0) { const g = A.wind * (1 - A.w.wind), clo = (A.w.clo * .62 + extra) * (1 - .55 * this.s.wet) * (1 - Math.min(.45, .04 * g)); return A.t - (33 - 6.8 * met * (clo + .6 / (1 + .1 * A.wind))) - (A.swim ? 9 : 0); }
+  feel(A, met, extra = 0) { const g = A.wind * (1 - A.w.wind), clo = (A.w.clo * .62 + extra) * (1 - .55 * this.s.wet) * (1 - Math.min(.45, .04 * g)); return A.t - (33 - 6.8 * met * (clo + .6 / (1 + .1 * A.wind))) - (A.swim ? A.sea ?? 9 : 0); }
   // rain soaks in, wind and wet draw the heat out of him, and too much on in the sun cooks him
   body(h, act) {
     const s = this.s, A = this.air, N = s.needs, a = (n, r) => this.add(n, r * h), sl = act === 'sleep', d = this.feel(A, sl ? 1 : act === 'ride' || act === 'row' ? 1.6 : 1.5 + 2.3 * N.exertion + A.busy, sl ? 1.1 : 0); this.off = d;
@@ -191,7 +191,7 @@ export class Sim {
   spill(i) { this.s.rack.push(i); }
   // 0 dry .. 1 soaked to the skin
   soak(w) { this.s.wet = Math.max(this.s.wet || 0, w); }
-  exert(d) { this.add('exertion', d > 0 ? d * (this.heavy || 1) * (1 + this.s.needs.thirst * .8 + this.s.needs.tired * .5) : d * (1 - this.s.needs.hunger * .5)); }
+  exert(d) { this.add('exertion', d > 0 ? d * .82 * (this.heavy || 1) * (1 + this.s.needs.thirst * .8 + this.s.needs.tired * .5) : d * (1 - this.s.needs.hunger * .5)); }
   get slip() { const n = this.s.needs; return clamp(Math.max(0, n.stress - .4) * .28 + Math.max(0, n.tired - .5) * .25 - this.skill('mech') * .16, 0, .3); }
   job(id) { if (this.bk.cond[id] < 0) return { pos: JOBS[id].pos, low: JOBS[id].low, to: 1, steps: [], p: 0, done: 0, out: 1, fault: GONE[id] }; const j = { ...JOBS[id], ...(this.alp ? JOBS_ALP[id] : 0) }, k = this.bk, p = k.prog[id] || 0, c = k.cond[id]; return { ...j, p, step: j.steps[p], done: c >= j.to - .02, fault: c > .7 ? 'Works. Due a service.' : j.fault }; }
   finishStep(id) {

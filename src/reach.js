@@ -26,7 +26,7 @@ const HB = k => k === 'hatch' || k === 'suv';
 export class Reach {
   constructor(a) { Object.assign(this, { a, hot: null, soft: '', key: '', after: '', t: 0, k: 0, mat: cutOut(), scene: new THREE.Scene(), shells: [], shown: '', pinned: '', wall: new THREE.BoxGeometry(1, 1, 1), o: V(), d: V(), m: new THREE.Matrix4(), B: new THREE.Box3() }); this.g = new THREE.Group(); this.scene.add(this.g); this.tag = document.getElementById('tag'); this.fix = {}; }
   // ---------- everything in sight that has a use ----------
-  // each: { key, n: what it is called, x, y, z, yaw, w, h, d: its box, r: how close he must stand, go: where, show: how it lights up }
+  // each: { key, hid: the wall it is in has been folded away, n: what it is called, x, y, z, yaw, w, h, d: its box, r: how close he must stand, go: where, show: how it lights up }
   list() {
     const { a } = this, { me, sim, world, shops, horde, base, carry, boat, bs, bikes3d, cars, loot, eyes } = a, { x, z } = me.p, L = [], R = eyes.on ? 7 : 15, far = (X, Z, r = R) => abs(X - x) > r || abs(Z - z) > r, add = o => L.push({ yaw: 0, ...o }), home = a.inside(me.p), room = shops.in;
     if (!me.swim) {
@@ -46,7 +46,7 @@ export class Reach {
         if (sim.can('chop')) for (const t of world.trees) if (!t.gone && !far(t.x, t.z, 6)) add({ key: 'tree' + t.id, o: { id: 'tree', t }, n: 'Fell the tree', x: t.x, y: t.y + 1.2 * t.s, z: t.z, w: .7, h: 2.4 * t.s, d: .7, r: .5, show: () => { const P = t.ch.props[t.k]; return P ? [{ geo: this.of(t.k), at: this.inst(t.ch, P, t.i) }] : []; } });
       }
       if (boat.s && !far(boat.s[0], boat.s[1])) add({ key: 'boat', o: { id: 'boat' }, n: 'Rowing boat', x: boat.s[0], y: boat.g.position.y + .2, z: boat.s[1], w: 1.3, h: .8, d: 3, yaw: boat.g.rotation.y, r: .8, show: () => [{ g: boat.g }] });
-      if (a.net.guest && abs(x) < 14 && abs(z) < 22) for (const s of world.spots) { if (s.id.startsWith('win')) { if (!far(s.x, s.z) && this.seen(world.boards[s.id][0].parent)) add({ key: s.id, o: s, n: s.label, x: s.x, y: 1.5, z: s.z, w: .3, h: 1.05, d: 1.35, r: s.r, go: () => s.stand, show: () => [this.sheet(s.x, 1.51, s.z, PI / 2, 1.34, 1.04)] }); continue; } if (s.id === 'shutter') { if (far(s.x, s.z) || base.shutter.hp <= 0 && !mendCost(base.shutter)) continue; const [d0, d1] = G.door, X = (d0 + d1) / 2, up = base.shutter.open, H = up ? .3 : world.front ? 2.26 : .22, Y = up ? world.front ? 2.36 : .12 : H / 2 + .02; add({ key: s.id, o: s, n: s.label, x: X, y: Y, z: G.z1 + .02, w: d1 - d0, h: H, d: .3, r: s.r, go: () => z > G.z1 ? [-2, G.z1 + .74, PI] : s.stand, show: () => [this.sheet(X, Y, G.z1 + .02, 0, d1 - d0, H)] }); continue; }
+      if (a.net.guest && abs(x) < 14 && abs(z) < 22) for (const s of world.spots) { if (s.id.startsWith('win')) { if (!far(s.x, s.z)) add({ hid: !this.seen(world.boards[s.id][0].parent), key: s.id, o: s, n: s.label, x: s.x, y: 1.5, z: s.z, w: .3, h: 1.05, d: 1.35, r: s.r, go: () => s.stand, show: () => [this.sheet(s.x, 1.51, s.z, PI / 2, 1.34, 1.04)] }); continue; } if (s.id === 'shutter') { if (far(s.x, s.z) || base.shutter.hp <= 0 && !mendCost(base.shutter)) continue; const [d0, d1] = G.door, X = (d0 + d1) / 2, up = base.shutter.open, H = up ? .3 : world.front ? 2.26 : .22, Y = up ? world.front ? 2.36 : .12 : H / 2 + .02; add({ key: s.id, o: s, n: s.label, x: X, y: Y, z: G.z1 + .02, w: d1 - d0, h: H, d: .3, r: s.r, go: () => z > G.z1 ? [-2, G.z1 + .74, PI] : s.stand, show: () => [this.sheet(X, Y, G.z1 + .02, 0, d1 - d0, H)] }); continue; }
         const g = s.id === 'rack' ? a.arms.rack : s.id === 'guitar' ? world.guitarStand : world.it[s.id]; if (!g || far(s.x, s.z) || s.id !== 'gen' && !home) continue; const F = this.fix[s.id] ??= (() => { const b = this.B.setFromObject(g); return b.isEmpty() ? null : [b.getCenter(V()), b.getSize(V())]; })(); if (!F) continue; if (s.id === 'rack') delete this.fix.rack; const [c, e] = F; add({ key: s.id, o: s, n: s.label, x: c.x, y: c.y, z: c.z, w: e.x + .06, h: e.y + .06, d: e.z + .06, r: s.r, go: () => s.stand, show: () => [{ g }] }); }
     } return L;
   }
@@ -71,17 +71,19 @@ export class Reach {
   // cur: the cursor in pixels, or nothing when there is none
   look(cur, cam) {
     const { a } = this, { eyes, me } = a; if (eyes.on) { this.o.copy(eyes.cam.position); eyes.cam.getWorldDirection(this.d); } else { const x = cur[0] / innerWidth * 2 - 1, y = 1 - cur[1] / innerHeight * 2; this.o.set(x, y, -1).unproject(cam); this.d.set(x, y, 1).unproject(cam).sub(this.o).normalize(); }
-    const all = this.list(); let best = null, bt = 1e9; for (const c of all) { const t = this.hit(c, this.o, this.d) + (c.key.startsWith('stall') ? .3 : 0); if (t < bt) { bt = t; best = c; } }
+    const all = this.list(); let best = null, bt = 1e9; for (const c of all) { if (c.hid) continue; const t = this.hit(c, this.o, this.d) + (c.key.startsWith('stall') ? .3 : 0); if (t < bt) { bt = t; best = c; } }
     if (best) { const dx = best.x - me.p.x, dz = best.z - me.p.z, d = hypot(dx, dz) || 1, free = a.sight.ray(me.p.x, me.p.z, dx, dz) * d; if (free < d - max(best.w, best.d) / 2 - .35 || eyes.on && bt > 6.5) best = null; } this.all = all; return best;
   }
   // what the use key should go for: the thing he was sent to, then the thing under the cursor
   get want() { return this.after || this.key; }
+  // the thing the use key stands for, for its list of choices: what he is next to, or else what the cursor is on. Nothing when there is no list for it
+  about(spot) { if (!spot) return this.hot; const k = keyOf(spot); return this.list().find(c => c.key === k) || null; }
   // while the list of choices is open the thing it is about stays lit, wherever the cursor goes
   pin(h) { this.pinned = h?.key || ''; this.t = 0; if (h) { this.hot = h; this.key = h.key; } }
   off() { this.hot = null; this.key = ''; }
   // on: may the cursor be used just now. near: what the use key would do from here
   update(dt, on, cur, cam, near) {
-    const { a } = this; if ((this.t -= dt) < 0) { this.t = .06; if (this.pinned) { this.hot = this.list().find(c => c.key === this.pinned) || null; if (!this.hot) this.pinned = ''; } else this.hot = on ? this.look(cur, cam) : null; this.key = this.hot?.key || ''; const k = this.key || (on !== false || a.coarse ? keyOf(near) : ''); if (k !== this.shown) { this.shown = k; const c = this.hot || k && (this.all || []).find(c => c.key === k) || k && this.list().find(c => c.key === k); this.light(c ? c.show() : []); this.k = 0; } this.faint = !this.key; }
+    const { a } = this; if ((this.t -= dt) < 0) { this.t = .06; if (this.pinned) { this.hot = this.list().find(c => c.key === this.pinned) || null; if (!this.hot) this.pinned = ''; } else this.hot = on ? this.look(cur, cam) : null; this.key = this.hot?.key || ''; const k = this.key || (on !== false || a.coarse ? keyOf(near) : ''); if (k !== this.shown) { this.shown = k; const c = this.hot || k && (this.all || []).find(c => c.key === k) || k && this.list().find(c => c.key === k); this.light(c && !c.hid ? c.show() : []); this.k = 0; } this.faint = !this.key; }
     this.k = min(1, this.k + dt * 6); this.pow = this.k * (this.faint ? .38 : .86 + .14 * sin(a.clock() * 4.2));
     const T = this.tag, h = this.hot, show = h && !this.pinned && !a.eyes.on && keyOf(near) !== h.key; T.hidden = !show; if (show) { if (T.textContent !== h.n) T.textContent = h.n; T.style.transform = `translate(${min(cur[0] + 18, innerWidth - 230)}px,${cur[1] + 16}px)`; } document.body.classList.toggle('usable', !!h && !a.eyes.on);
   }

@@ -66,11 +66,11 @@
     { "id": "sea", "key": "sea", "loop": 1, "g": 0.4, "secs": 18, "ask": "Gentle Black Sea waves rolling onto a sandy beach, slow, no birds" },
     { "id": "gen", "key": "gen", "loop": 1, "g": 0.4, "secs": 5, "ask": "Small petrol generator running steadily, close-mic, constant" },
     { "id": "fire", "key": "fire", "loop": 1, "g": 0.4, "secs": 8, "ask": "Small wood fire crackling, close-mic, even" },
-    { "id": "twin1", "key": "twin", "loop": 1, "g": 0.5, "secs": 5, "ask": "V-twin cruiser motorcycle idling steadily, deep uneven potato rhythm, close to the exhaust, constant speed" },
-    { "id": "twin2", "key": "twin", "loop": 1, "g": 0.5, "secs": 5, "ask": "V-twin cruiser motorcycle engine held at steady high revs, constant pitch, close to the exhaust" },
-    { "id": "single1", "key": "single", "loop": 1, "g": 0.45, "secs": 5, "ask": "Single cylinder 650cc enduro motorcycle idling steadily, close to the exhaust, constant speed" },
-    { "id": "single2", "key": "single", "loop": 1, "g": 0.45, "secs": 5, "ask": "Single cylinder 650cc enduro motorcycle engine held at steady high revs, constant pitch, close to the exhaust" },
-    { "id": "car1", "key": "car", "loop": 1, "g": 0.35, "secs": 5, "ask": "Old four cylinder petrol car idling steadily, heard from inside, constant speed" },
-    { "id": "car2", "key": "car", "loop": 1, "g": 0.35, "secs": 5, "ask": "Old four cylinder petrol car engine held at steady medium revs, heard from inside, constant pitch" }
+    { "id": "twin1", "rpm": 880, "key": "twin", "loop": 1, "g": 0.5, "secs": 5, "ask": "V-twin cruiser motorcycle idling steadily, deep uneven potato rhythm, close to the exhaust, constant speed" },
+    { "id": "twin2", "rpm": 2250, "key": "twin", "loop": 1, "g": 0.5, "secs": 5, "ask": "V-twin cruiser motorcycle engine held at steady high revs, constant pitch, close to the exhaust" },
+    { "id": "single1", "rpm": 1200, "key": "single", "loop": 1, "g": 0.45, "secs": 5, "ask": "Single cylinder 650cc enduro motorcycle idling steadily, close to the exhaust, constant speed" },
+    { "id": "single2", "rpm": 6300, "key": "single", "loop": 1, "g": 0.45, "secs": 5, "ask": "Single cylinder 650cc enduro motorcycle engine held at steady high revs, constant pitch, close to the exhaust" },
+    { "id": "car1", "rpm": 790, "key": "car", "loop": 1, "g": 0.35, "secs": 5, "ask": "Old four cylinder petrol car idling steadily, heard from inside, constant speed" },
+    { "id": "car2", "rpm": 1980, "key": "car", "loop": 1, "g": 0.35, "secs": 5, "ask": "Old four cylinder petrol car engine held at steady medium revs, heard from inside, constant pitch" }
   ]
 }

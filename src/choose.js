@@ -1,4 +1,4 @@
-// The list a right click opens on a thing: all that can be done with it, what each choice costs or how loud it is, and why not where it cannot be done.
+// The list a right click, or holding F, opens on a thing: all that can be done with it, what each choice costs or how loud it is, and why not where it cannot be done.
 import { WEAPONS, LUGS, SLOTS, ITEMS, called, RECIPES, listed, isDrink } from './sim.js';
 import { nameOfPiece } from './build.js';
 import { maxHp } from './base.js';
@@ -7,6 +7,7 @@ import { aisle, SHUT } from './goods.js';
 import { PARTS, partName } from './bike.js';
 import { FIX } from './drive.js';
 import { facility } from './rooms.js';
+import { ripe } from './season.js';
 const { min, max, hypot, round, sin, cos, PI } = Math, cap = s => s.replace(/^./, c => c.toUpperCase()), low = k => WEAPONS[k].name.toLowerCase(), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TANK = 11, GEN = 10, BARREL = 60, CAN = 'Carry a jerrycan over first', heard = m => `Heard ${m} m off`, sound = e => `${round(e * 100)}% sound`;
 export class Choose {
@@ -67,7 +68,7 @@ export class Choose {
     else if (id === 'piece') {
       const p = o.s, m = mendCost(p), r = raiseCost(p), done = p.p === undefined && p.up === undefined, job = k => () => { builder.order(k, p); }; title = nameOfPiece(p); info = p.p !== undefined ? `Half built, ${round(p.p * 100)}%` : `${round(p.hp / maxHp(p) * 100)}% sound`; if (!done) add('Carry on', use(o)); else if (p.t === 'gate') add(p.o ? 'Close it' : 'Open it', use(o));
       else if (p.t === 'fire') { if (p.fuel > 0) info = `Burning, ${p.fuel.toFixed(0)} h left`; add(p.fuel > 0 ? 'Feed it a plank' : 'Light it', use(o), { sub: '1 plank, 4 hours', no: p.fuel > 20 ? 'It will burn all night as it is' : need({ plank: 1 }) }); if (lug && LUGS[lug.k].two) add(`Burn the ${carry.name(lug)}`, use({ id: 'burn', p })); }
-      else if (p.t === 'bed') { const g = p.age; info = g === undefined ? 'Nothing planted' : g >= 72 ? 'Ripe' : `Ready in ${Math.ceil((72 - g) / 24)} days, ${p.wet > 4 ? 'damp' : 'dry'}`; if (g === undefined) add('Plant a seed potato', use(o), { no: need({ seed: 1 }) }); else if (g >= 72) add('Dig up the potatoes', use(o)); else add('Water it', use(o), { sub: '1 cup', no: p.wet > 4 ? 'Damp enough for today' : s.water < 1 ? 'The water barrel is empty' : '' }); }
+      else if (p.t === 'bed') { const g = p.age; info = g === undefined ? 'Nothing planted' : g >= 72 ? 'Ripe' : `Ready in ${ripe(g, this.a.weather.year)}, ${p.wet > 4 ? 'damp' : 'dry'}`; if (g === undefined) add('Plant a seed potato', use(o), { no: need({ seed: 1 }) }); else if (g >= 72) add('Dig up the potatoes', use(o)); else add('Water it', use(o), { sub: '1 cup', no: p.wet > 4 ? 'Damp enough for today' : s.water < 1 ? 'The water barrel is empty' : '' }); }
       if (done && m) add('Mend it', job('fix'), { sub: listed(m), no: need(m), far: 1 }); if (done && r) add('Reinforce it', job('up'), { sub: listed(r), no: m ? 'Mend it first' : need(r), far: 1 }); const g = refund(p); add('Take it down', job('down'), { sub: Object.keys(g).length ? `Gives back ${listed(g)}` : 'Gives nothing back', far: 1 });
     } else if (id === 'gen') { const g = s.gen; title = 'Generator'; info = `${g.on ? 'Running, ' : ''}${g.fuel.toFixed(1)} of ${GEN} L`; add(g.on ? 'Stop it' : 'Start it', use(o), g.on ? { sub: 'Quieter, and dark' } : { sub: `Light. ${heard(16)}, and it draws them`, no: g.fuel < .05 ? 'It is dry' : '' }); add('Pour in fuel', use({ id: 'genfill' }), { sub: g.fuel > .05 ? `About ${round(g.fuel / .25)} hours in it` : '', no: g.fuel > GEN - .1 ? 'It is full' : lug?.k !== 'jerry' ? CAN : lug.l < .05 ? 'The can is empty' : '' }); }
     else if (id === 'shutter') { const S = base.shutter, m = mendCost(S); title = 'Roller shutter'; info = S.hp <= 0 ? 'Torn down' : `${S.open ? 'Up' : 'Down'}, ${round(S.hp / maxHp(S) * 100)}% sound`; if (S.hp > 0) add(S.open ? 'Pull it down' : 'Raise it', use(o), { sub: heard(12) }); if (m) add('Mend it', () => builder.order('fix', S), { sub: listed(m), no: need(m), far: 1 }); }

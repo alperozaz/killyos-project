@@ -68,6 +68,14 @@ def fade(x, a=.003, b=.05):
 
 
 # the loudest tenth of a second decides, and nothing clips
+def steady(y):
+    """An engine that is to run evenly: takes the swell out of a loop, over half a second, right round the seam"""
+    k = R // 2
+    z = np.concatenate([y[-k:], y, y[:k]])
+    g = np.sqrt(np.convolve(z * z, np.hanning(k) / np.hanning(k).sum(), 'same')[k:-k]) + 1e-5
+    return y * (np.median(g) / g).clip(.25, 4)
+
+
 def even(x, rms=.2):
     e, _ = level(x, 441, min(len(x) // 2, 4410))
     return np.clip(x * min(rms / max(1e-6, e.max()), .97 / max(1e-6, np.abs(x).max())), -1, 1)
@@ -136,6 +144,8 @@ def main():
         x = load(f)
         if t.get('loop'):
             y, d = round_(x)
+            if t['key'] in ('twin', 'single', 'car', 'gen'):
+                y = steady(y)
             y = even(y, .16)
             name = t['id']
             save(out / f'{name}.mp3', y, '80k')

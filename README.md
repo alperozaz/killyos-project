@@ -30,6 +30,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/home.js` | Dwellings: which house has a front door that opens, its rooms and furniture, where the door stands |
 | `src/rooms.js` | Using what stands in any building: beds, seats, stoves, baths, books, radios, front doors that shut and take boards, which one is his shelter |
 | `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
+| `src/season.js` | How long an hour lasts, which season it is, sunrise and sunset, and what the season does to leaves, grass and snow |
+| `src/tracks.js` | Footprints and tyre tracks: which ground takes them, how they look, how long they stay |
 | `src/weather.js` | Fronts, temperature, rain, snow and wind for any hour; rain in the air and on the ground; what the weather asks of his clothes |
 | `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
@@ -46,7 +48,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/cars.js` | Searching a parked car: which door, lock, glass or crowbar, what lies on the seats and in the boot, loading jerrycans, crates and tyres, the fuel in its tank |
 | `src/loot.js`, `src/wares.js` | The loot window and the bag: containers, dragging, weight, heaps on the ground; the shape and icon of every item |
 | `src/reach.js` | What the cursor is on: the lit edge, the name tag, and walking over to use it |
-| `src/choose.js` | The list a right click opens: everything that can be done with that thing, what it costs, and why not |
+| `src/choose.js` | The list a right click, or holding F, opens: everything that can be done with that thing, what it costs, and why not |
 | `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
 | `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
 | `src/spares.js` | Batteries, wheels, radiators, plugs, bulbs and oil out of one vehicle and into another |
@@ -86,7 +88,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
-| Right click what glows: a list of everything he can do with it. Hold a finger on it on a touch screen | F get off | M map, I bag, H health, B build |
+| Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off | M map, I bag, H health, B build |
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload | | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
@@ -139,7 +141,7 @@ Looking down in first person he sees himself: first his chest, further down his 
 
 Whatever he could use lights up under the cursor, or in the middle of the view in first person; without a cursor on anything, the thing the F key would use is lit faintly. A click sends him to it. With the weapon up, or with the dead within three metres, a click always strikes.
 
-A right click opens a list instead: every choice for that thing, with what it costs, how far off it is heard, or why it cannot be done just now. He walks over first if he has to. The number keys, the arrows with Enter, and in first person the mouse or the wheel move through the list; Escape, a click elsewhere or walking off shuts it. The choices for each kind of thing are in `Choose.list()`.
+A right click opens a list instead, and so does holding F for the thing he stands next to: every choice for that thing, with what it costs, how far off it is heard, or why it cannot be done just now. He walks over first if he has to. The number keys, the arrows with Enter, and in first person the mouse or the wheel move through the list; Escape, a click elsewhere or walking off shuts it. The choices for each kind of thing are in `Choose.list()`.
 
 In a browser window Ctrl with W closes the tab and no page may prevent it, so the weapon is readied with Tab, which is safe with every other key. Ctrl does the same where that is safe: in full screen in Chrome and Edge (`display-mode: fullscreen`), and on a Mac. In first person the browser holds the mouse inside the game. It refuses for a second or so after Esc, so `Eyes.grab()` keeps asking; while the mouse is free the view stands still and says to click. Turning the view at the edge of the screen is only for places where the browser never allows the mouse to be held.
 
@@ -204,6 +206,21 @@ Three stations stand by the road: Poyraz Petrol by the Kumköy halı saha, Yeşi
 ## Clothes
 
 Every hat, pair of glasses, mask, jacket, shirt, pair of trousers, shoes, gloves, bag and helmet is a thing he owns, finds, wears or leaves behind. The Clothes tab of the Bag shows what he wears, what is in his bag and, at home, what is on the shelves. A double click puts a piece on or takes it off; a right click lists what can be done with it, such as hood up or down and cap forwards or backwards. The Character screen dresses him from the same things; Wardrobe: Anything opens every garment instead.
+
+## Days and seasons
+
+An hour of the game takes 90 seconds, so a day takes 36 minutes. A season lasts seven days and a year 28. A new game begins on day 19, the third day of autumn; winter begins on day 24, spring on day 31, summer on day 38. The clock on the screen names the season, the Clothes tab says which day of it this is, and the radio how long it has left.
+
+- **Light.** The sun is up from about eight to five in the middle of winter and from about five to nine in the middle of summer, and stands lower in winter.
+- **Weather.** Winter days are around 3 degrees, summer days in the twenties. Winters are wet and summers dry. Below 2 degrees it snows, and what falls lies on the ground, the roofs and the cars until it thaws. The sea is colder in winter.
+- **Trees and grass.** Broad-leaved trees turn in autumn, each in its own colour and on its own day, stand bare in winter, and flower or come into leaf in spring. Pines and cypresses stay green.
+- **Garden.** Potatoes take three days in spring and early autumn, two or three in summer and up to a week in the middle of winter. The bed says how many days are left.
+
+All of it follows from the number of the day alone, in `src/season.js`, so nothing is saved or sent and everybody on a server sees the same.
+
+### Footprints and tyre tracks
+
+Boots, bare tyres and knees leave marks in snow, sand and wet earth: his own, his friends', the dead's, and those of every motorcycle and car. Dry earth takes a faint one. After water, mud or blood the next dozen steps show on hard floors too, and hard braking leaves rubber on the road. Fresh snow fills the marks in, rain washes them off mud and sand, wind smooths sand, and wet soles dry within a minute. Each player's game draws them for itself from what it sees, so nothing about them is sent or saved; the newest 1,600 prints and 4,200 pieces of tyre line stay (fewer on phones). `EARTH` in `src/tracks.js` says which ground takes what, `TINT` how dark it is, and the list `R` in `update()` how fast it goes.
 
 ## Weather
 
