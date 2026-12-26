@@ -1,0 +1,11 @@
+{
+  "name": "killyos-project",
+  "version": "0.1.0",
+  "private": true,
+  "repository": "github:alperozaz/killyos-project",
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 8123",
+    "server": "node server/server.mjs"
+  }
+}

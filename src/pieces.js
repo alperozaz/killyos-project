@@ -1,0 +1,78 @@
+// How everything in build.js goes together. Each piece is a list of parts in
+// building order: they go up one by one, and come off again in reverse as it takes damage.
+// Pieces lie along X, 2 m wide, with their outside facing +Z.
+import * as THREE from 'three';
+import { rod, box, rbox, turn, ball, Kit, at, merge } from './geo.js';
+import * as T from './tex.js';
+const { PI, sin, cos, min, max } = Math;
+
+// ---------- surfaces ----------
+function plankTex() {
+  const [c, g] = T.canvas(256), r = T.rng(91), n = T.noise(128, 7, 92, 4); for (let i = 0; i < 8; i++) { const y = i * 32, v = r(), w = r() * .5, R = 104 + v * 46 - w * 12, G = 84 + v * 36, B = 62 + v * 24 + w * 22; g.fillStyle = `rgb(${R | 0},${G | 0},${B | 0})`; g.fillRect(0, y, 256, 32);
+    for (let j = 0; j < 20; j++) { g.strokeStyle = r() < .62 ? `rgba(34,22,14,${.12 + r() * .30})` : `rgba(226,204,166,${.05 + r() * .13})`; g.lineWidth = .6 + r() * 1.3; const q = y + 2 + r() * 28, k = (r() - .5) * 5; g.beginPath(); g.moveTo(0, q); g.bezierCurveTo(80, q + k, 170, q - k, 256, q + k * .4); g.stroke(); }
+    if (r() < .75) { const x = 30 + r() * 190, q = y + 9 + r() * 14; for (let j = 4; j > 0; j--) { g.strokeStyle = `rgba(38,22,12,${.75 - j * .14})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, q, j * 2.6, j * 1.4, 0, 0, 7); g.stroke(); } }
+    g.fillStyle = 'rgba(18,11,7,.75)'; g.fillRect(0, y + 30, 256, 2); g.fillStyle = 'rgba(255,238,205,.15)'; g.fillRect(0, y, 256, 1.5); for (const x of [9, 247]) for (const q of [8, 22]) { g.fillStyle = 'rgba(60,34,20,.55)'; g.fillRect(x - 1, q + y, 3, 6); g.fillStyle = '#241a15'; g.fillRect(x - 1, q + y - 1, 3, 3); g.fillStyle = '#a59c8c'; g.fillRect(x - 1, q + y - 1, 1, 1); } }
+  const im = g.getImageData(0, 0, 256, 256); for (let i = 0; i < 65536; i++) { const v = .80 + n[((i % 256) >> 1) + ((i >> 8) >> 1) * 128] * .42; for (let k = 0; k < 3; k++) im.data[i * 4 + k] *= v; } g.putImageData(im, 0, 0); return T.toTex(c);
+}
+function meshTex() { const [c, g] = T.canvas(64); g.strokeStyle = '#a9a79e'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke(); return T.toTex(c); }
+const lam = o => new THREE.MeshPhongMaterial({ specular: 0x0a0a0a, shininess: 10, ...o });
+// `see` dissolves whatever stands between the camera and the hero
+export function buildMats(see, corr) {
+  const cut = m => { m.onBeforeCompile = s => { s.uniforms.see = see; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 see;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 d=-vViewPosition-see;float k=smoothstep(1.9,.9,length(d.xy*vec2(1.,.8)))*step(.35,d.z);vec2 q=mod(floor(gl_FragCoord.xy),2.);if(k*.80>(q.x*2.+q.y*3.-4.*q.x*q.y+.5)/4.)discard;}'); }; return m; };
+  const M = { plank: lam({ map: plankTex() }), corr: lam({ map: corr, side: THREE.DoubleSide, specular: 0x222222 }), mesh: new THREE.MeshLambertMaterial({ map: meshTex(), alphaTest: .35, side: THREE.DoubleSide }), steel: lam({ color: 0x74777a, specular: 0x777777, shininess: 34 }), rust: lam({ color: 0x5d4230 }), dark: lam({ color: 0x1b1a1a, specular: 0x333333 }), tin: lam({ color: 0xa3a199, specular: 0xcccccc, shininess: 50 }), label: lam({ color: 0xa04e28 }), string: lam({ color: 0xb8ab88 }), soil: lam({ color: 0x2e2118 }), leaf: lam({ color: 0x4f7a34, side: THREE.DoubleSide }), blue: lam({ color: 0x2b4c60, specular: 0x444444 }), yellow: lam({ color: 0xb8841e, specular: 0x444444 }) };
+  for (const k in M) cut(M[k]); M.bulb = new THREE.MeshBasicMaterial({ color: 0x4a4438 }); M.bulbOn = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.2, 1.6) }); M.ember = new THREE.MeshBasicMaterial({ color: 0x1a1210 }); M.emberOn = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, .85, .22) });
+  M.ghost = new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide }); M.bad = new THREE.MeshBasicMaterial({ color: 0xff4a34, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }); M.plan = new THREE.MeshBasicMaterial({ color: 0xe8dec6, transparent: true, opacity: .20, depthWrite: false, side: THREE.DoubleSide }); return M;
+}
+// a board with one row of the plank texture on it. l along x, h along y
+function board(r, l, h, d, x, y, z, rz = 0, ry = 0, rx = 0) {
+  const g = new THREE.BoxGeometry(l, h, d), u = g.attributes.uv, n = g.attributes.normal, row = (r() * 8 | 0) / 8, off = r() * .4, k = l / 2, turned = h > l;
+  for (let i = 0; i < u.count; i++) { let a = u.getX(i), b = u.getY(i); if (Math.abs(n.getX(i)) > .5) a *= .08; if (turned) [a, b] = [b * h / 2, a]; else a *= k; if (Math.abs(n.getY(i)) > .5 && !turned) b *= .4; u.setXY(i, l > 1.8 && !turned ? a : a * .85 + off, row + (.03 + b * .94) / 8); }
+  return at(g, x, y, z, rx, ry, rz);
+}
+const stake = (r, a, b, w, tip = .16) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A).normalize(), g = new THREE.CylinderGeometry(w, w * 1.1, A.distanceTo(B), 6), c = new THREE.ConeGeometry(w, tip, 6), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), P = (geo, p, row) => { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * .7, (row + .1 + u.getX(i) * .8) / 8); return geo.applyQuaternion(q).translate(p.x, p.y, p.z); }; const row = r() * 8 | 0; return [P(g, A.clone().add(B).multiplyScalar(.5), row), P(c, B.clone().addScaledVector(d, tip / 2), 3)]; };
+const helix = (R, turns, x0, x1, y, r) => { const p = []; for (let i = 0; i <= turns * 9; i++) { const a = i / 9 * 2 * PI; p.push(new THREE.Vector3(x0 + (x1 - x0) * i / (turns * 9) + sin(a * .5) * .02, y + sin(a) * R * (1 + .06 * sin(i)), cos(a) * R)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), turns * 9, r, 3); };
+const sheet = (w, h, x, y, z, rz = 0) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * h * .55, u.getX(i) * w * 1.2); return at(g, x, y, z, 0, 0, rz); };
+const drum = (r, h, y, n = 12) => at(turn([[0, 0], [r, 0], [r, h * .33], [r * 1.04, h * .35], [r, h * .37], [r, h * .64], [r * 1.04, h * .66], [r, h * .68], [r, h], [r * .92, h], [r * .92, h * .86], [0, h * .86]], 0, 0, 0, n * 2), 0, 0, 0, 0, 0, PI / 2).translate(0, y, 0);
+
+// ---------- pieces ----------
+// each returns [part, part, ...]; a part is [material, geometry, material, geometry, ...]. Level 2 parts follow a null
+const PIECES = {
+  wall(r) {
+    const p = [['plank', board(r, .10, 2.0, .10, -.93, 1.0, -.075), 'plank', board(r, .10, 2.0, .10, .93, 1.0, -.075), 'plank', board(r, .09, 1.96, .09, 0, .98, -.075), 'plank', board(r, 1.98, .10, .09, 0, .06, -.075)]];
+    for (let i = 0; i < 8; i++) p.push(['plank', board(r, 1.98 - r() * .05, .232, .036, (r() - .5) * .03, .15 + i * .249, -.008 + r() * .008, (r() - .5) * .022)]); p.push(['plank', board(r, 2.25, .11, .04, 0, 1.0, -.145, .78), 'plank', board(r, 2.02, .045, .15, 0, 2.04, -.05, (r() - .5) * .01)]);
+    p.push(null); for (const x of [-.66, .02, .68]) p.push(['corr', sheet(.74, 1.86 + r() * .06, x, .97, .030 + r() * .014, (r() - .5) * .03)]); p.push(['steel', box(1.96, .055, .022, 0, 1.56, .048), box(1.96, .055, .022, 0, .42, .048), 'rust', box(.34, .26, .012, .35 - r() * .8, 1.0, .05, 0, 0, r())]); return p;
+  },
+  mesh(r) {
+    const m = new THREE.PlaneGeometry(2, 1.8), u = m.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 9, u.getY(i) * 8); m.translate(0, .95, 0);
+    const p = [['steel', rod([-1, 0, 0], [-1, 1.95, 0], .028, .028, 6), rod([1, 0, 0], [1, 1.95, 0], .028, .028, 6), ball(.034, -1, 1.96, 0, 6), ball(.034, 1, 1.96, 0, 6)], ['steel', rod([-1, 1.86, 0], [1, 1.86, 0], .018, .018, 6)], ['mesh', m]];
+    p.push(null); for (let i = 0; i < 6; i++) p.push(['plank', board(r, 1.98 - r() * .12, .25, .034, (r() - .5) * .05, .22 + i * .31, .045, (r() - .5) * .05)]); return p;
+  },
+  low(r) { const p = []; for (const x of [-.78, .78]) p.push(['plank', board(r, .08, 1.12, .06, x, .5, -.02, 0, 0, .30), 'plank', board(r, .08, 1.12, .06, x + .03, .5, .02, 0, 0, -.30)]); for (let i = 0; i < 3; i++) p.push(['plank', board(r, 1.98 - r() * .06, .22, .036, (r() - .5) * .04, .28 + i * .28, .10 - i * .012, (r() - .5) * .05)]); return p; },
+  spikes(r) { const p = [['plank', ...stake(r, [-1, .42, 0], [.92, .42, 0], .055, .1).slice(0, 1)]]; for (let i = 0; i < 9; i++) { const x = -.88 + i * .22, s = i % 2 ? 1 : -1, j = (r() - .5) * .06; p.push(['plank', ...stake(r, [x + j, .0, -.40 * s], [x - j, .74 + r() * .12, .36 * s], .030)]); } return p; },
+  wire(r) { const p = [['plank', board(r, .07, .95, .05, -.92, .42, 0, 0, 0, .7), 'plank', board(r, .07, .95, .05, -.88, .42, 0, 0, 0, -.7), 'plank', board(r, .07, .95, .05, .92, .42, 0, 0, 0, .7), 'plank', board(r, .07, .95, .05, .88, .42, 0, 0, 0, -.7), 'steel', rod([-.92, .44, 0], [.92, .44, 0], .008, .008, 4)]]; for (const [R, y, a] of [[.30, .40, 0], [.22, .52, .1]]) { const b = []; for (let i = 0; i < 26; i++) { const x = -.92 + i / 25 * 1.84, q = i * 2.4 + a; b.push(rod([x - .02, y + sin(q) * R - .02, cos(q) * R], [x + .02, y + sin(q) * R + .025, cos(q) * R + .02], .005, .002, 3)); } p.push(['steel', helix(R, 8, -.96, .96, y, .0075), ...b]); } return p; },
+  cans(r) { const p = [['plank', ...stake(r, [-.95, 0, 0], [-.93, .5, .02], .028, .08), 'plank', ...stake(r, [.95, 0, 0], [.94, .5, -.02], .028, .08)], ['string', rod([-.94, .43, 0], [0, .37, 0], .004, .004, 3), rod([0, .37, 0], [.94, .43, 0], .004, .004, 3)]]; for (let i = 0; i < 6; i++) { const x = -.75 + i * .30, y = .37 + Math.abs(x) * .06, z = (r() - .5) * .02, a = (r() - .5) * .8; p.push([i % 2 ? 'label' : 'tin', at(new THREE.CylinderGeometry(.034, .034, .085, 8), x, y - .085, z, a, 0, a), 'tin', at(new THREE.CylinderGeometry(.035, .035, .008, 8), x, y - .045, z, a, 0, a), 'string', rod([x, y, 0], [x, y - .05, z], .003, .003, 3)]); } return p; },
+  lamp(r) { const f = []; for (const a of [0, 2.1, 4.2]) f.push(rod([0, .75, 0], [cos(a) * .24, .02, sin(a) * .24], .016, .016, 5)); return [['yellow', ...f, rod([0, .12, 0], [0, 1.45, 0], .024, .024, 6)], ['steel', rod([0, 1.4, 0], [0, 2.5, 0], .017, .017, 6), rod([-.24, 2.5, 0], [.24, 2.5, 0], .014, .014, 5)], ['yellow', rbox(.21, .17, .09, .01, -.15, 2.58, .02, .35), rbox(.21, .17, .09, .01, .15, 2.58, .02, .35), 'bulb', box(.17, .125, .012, -.15, 2.565, .068, .35), box(.17, .125, .012, .15, 2.565, .068, .35), 'dark', rod([0, 2.45, -.02], [.05, .02, .16], .007, .007, 4), rod([.05, .02, .16], [.22, .012, .23], .007, .007, 4)]]; },
+  fire(r) { const holes = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI; holes.push(at(new THREE.CircleGeometry(.032, 6), sin(a) * .291, .16 + (i % 2) * .09, cos(a) * .291, 0, a, 0)); } return [['rust', drum(.285, .86, 0)], ['ember', ...holes, at(new THREE.CircleGeometry(.24, 10), 0, .75, 0, -PI / 2)], ['plank', ...stake(r, [-.1, .6, .05], [.14, 1.0, -.08], .026, .02), 'plank', ...stake(r, [.12, .6, .08], [-.1, .96, .06], .024, .02), 'plank', board(r, .07, .5, .03, .03, .82, -.1, .3, .4, .2)]]; },
+  rain(r) { const p = [['blue', drum(.33, .84, .04)], ['plank', ...[[-.52, -.52], [.52, -.52], [-.52, .52], [.52, .52]].flatMap(([x, z], i) => [board(r, .07, i < 2 ? 1.68 : 1.45, .07, x, i < 2 ? .84 : .72, z)])], ['plank', board(r, 1.16, .07, .05, 0, 1.43, -.56), 'plank', board(r, 1.16, .07, .05, 0, 1.20, .56), 'plank', board(r, 1.16, .06, .05, 0, .35, -.55)]]; const s = (w, h, x, y, z, a, b) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .4, u.getY(i) * 1.4); return at(g, x, y, z, a, 0, b); }; p.push(['corr', s(.62, 1.24, -.28, 1.52, 0, -PI / 2 + .20, 0).applyMatrix4(new THREE.Matrix4().makeTranslation(0, -1.5, 0)).applyMatrix4(new THREE.Matrix4().makeRotationZ(-.28)).translate(0, 1.44, 0)]); p.push(['corr', s(.62, 1.24, .28, 1.52, 0, -PI / 2 + .20, 0).applyMatrix4(new THREE.Matrix4().makeTranslation(0, -1.5, 0)).applyMatrix4(new THREE.Matrix4().makeRotationZ(.28)).translate(0, 1.44, 0), 'steel', rod([0, 1.33, .5], [0, .86, .12], .02, .02, 6)]); return p; },
+  bed(r) { const p = []; for (const z of [-.47, .47]) p.push(['plank', board(r, 2.0, .19, .04, 0, .10, z), 'plank', board(r, 2.0, .19, .04, 0, .295, z, .006)]); for (const x of [-.98, .98]) p.push(['plank', board(r, .04, .36, .92, x, .19, 0)]); const g = new THREE.PlaneGeometry(1.94, .92, 12, 5), q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, .028 * cos(q.getX(i) * 13) + r() * .018); g.computeVertexNormals(); p.push(['soil', at(g, 0, .32, 0, -PI / 2)]); return p; },
+  deck(r) { const p = [['plank', board(r, 2, .06, .06, 0, .03, -.8), 'plank', board(r, 2, .06, .06, 0, .03, 0), 'plank', board(r, 2, .06, .06, 0, .03, .8)]]; for (let i = 0; i < 10; i++) p.push(['plank', at(board(r, 1.98 - r() * .03, .19, .028, 0, 0, 0), -.9 + i * .2, .078 + r() * .004, 0, -PI / 2, 0, PI / 2 + (r() - .5) * .01)]); return p; },
+  // the leaf hangs from its left post, so its parts are built from x = 0
+  gate(r) { return [['plank', board(r, .13, 2.12, .13, -.94, 1.06, 0), 'plank', board(r, .13, 2.12, .13, .94, 1.06, 0)]]; },
+  leaf(r) {
+    const p = [['plank', board(r, 1.70, .13, .045, .87, .34, -.04), 'plank', board(r, 1.70, .13, .045, .87, 1.62, -.04), 'plank', board(r, 2.08, .11, .04, .87, .98, -.045, .64), 'steel', box(.34, .05, .012, .17, .34, -.075), box(.34, .05, .012, .17, 1.62, -.075)]];
+    for (let i = 0; i < 7; i++) p.push(['plank', board(r, .236, 1.84 - r() * .07, .034, .13 + i * .246, .99, 0)]); p.push(['steel', box(.24, .045, .03, 1.60, 1.08, .035), rod([1.62, 1.0, .06], [1.62, 1.16, .06], .010, .010, 5)]);
+    p.push(null); for (const x of [.44, 1.28]) p.push(['corr', sheet(.88, 1.72 + r() * .05, x, 1.0, .030 + r() * .01, (r() - .5) * .02)]); p.push(['steel', box(1.70, .05, .02, .87, 1.5, .046), box(1.70, .05, .02, .87, .5, .046)]); return p;
+  },
+};
+// ---------- stages ----------
+const cache = new Map();
+const count = (t, lv, v) => { const k = t + v; if (!cache.has(k)) cache.set(k, PIECES[t](T.rng(v * 57 + t.length * 13 + 3))); const P = cache.get(k), cut = P.indexOf(null); return { P: P.filter(Boolean), n1: cut < 0 ? P.length : cut, n: lv > 1 && cut >= 0 ? P.length - 1 : cut < 0 ? P.length : cut }; };
+// how many parts a piece has at this level, and how many of them the level itself added
+export const partsOf = (t, lv = 1, v = 0) => { const c = count(t, lv, v); return [c.n, lv > 1 ? c.n1 : 0]; };
+// merged geometry of the first k parts: [[material, geometry], ...]
+export function stage(t, lv, k, v = 0) {
+  const key = `${t}|${lv}|${k}|${v}`; if (cache.has(key)) return cache.get(key); const by = {}; for (const p of count(t, lv, v).P.slice(0, k)) { let m; for (const q of p) if (typeof q === 'string') m = q; else (by[m] ??= []).push(q.clone()); }
+  const o = Object.entries(by).map(([m, l]) => { const g = merge(l); g.computeBoundingSphere(); return [m, g]; }); cache.set(key, o); return o;
+}
+// potato plants, three ages
+export const crops = [0, 1, 2, 3].map(a => { if (!a) return null; const l = [], r = T.rng(a * 7); for (let i = 0; i < 10; i++) { const x = -.8 + (i % 5) * .4, z = i < 5 ? -.22 : .22, h = [0, .07, .17, .28][a]; for (let j = 0; j < 3 + a; j++) { const q = r() * 6.3, w = h * (.7 + r() * .4), g = new THREE.PlaneGeometry(w * .55, w, 1, 2), P = g.attributes.position; for (let n = 0; n < P.count; n++) { const y = P.getY(n) / w + .5; P.setXYZ(n, P.getX(n) * (1 - y * .5) * (1 + y), y * w * .9, y * y * w * .5); } g.computeVertexNormals(); l.push(at(g, x, .33, z, 0, q, 0)); } } return merge(l); });

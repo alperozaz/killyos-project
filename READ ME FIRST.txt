@@ -1,0 +1,75 @@
+KILLYO'S PROJECT - PLAYING TOGETHER
+
+Up to 19 people in the same streets of Kilyos. It is free.
+
+ONLY ONE PERSON has to do anything with this folder: whoever hosts.
+Everybody else just opens the link the host sends, best in Chrome or
+Edge, on a computer with a keyboard and mouse.
+
+
+IF YOU ARE HOSTING
+
+1. Unzip the whole folder first. Do not start it from inside the zip.
+2. Windows: double-click "Start Game.bat".
+   Mac: double-click "Start Game.command".
+3. Your computer may warn you, because the file came from the internet.
+   Windows: More info, then Run anyway.
+   Mac: System Settings, Privacy & Security, Open Anyway.
+4. The first start downloads what it needs, up to 145 MB, only once.
+5. The game opens in your browser. Type a name and join. You go first:
+   friends can only come in after you.
+6. The starter window shows a link for your friends. Press C in it to copy
+   an invitation, and send that to them.
+7. An icon called Killyo's Project is on your desktop now. Next time you
+   only double-click that. It starts everything. Leave this folder where
+   it is, because the game stays in it.
+
+Keep the starter window open while you play. Q in it saves and stops.
+The link is a new one after every start, so send it again next time.
+
+The game updates itself. Every start fetches the newest version first, if
+there is one, and your world carries on. Friends never have to update
+anything. Without internet you simply play the version you have.
+
+
+IF YOU ARE JOINING
+
+1. Open the link. The password is already in it.
+2. Type your name, and a word of your own with at least four letters.
+   Remember both: with them you are the same survivor next time.
+3. If the link does not open at once, wait a minute and try again.
+
+
+FIRST MINUTES
+
+You wake on the beach with nothing but wet clothes.
+
+W A S D      walk (Shift runs, C sneaks, C held lies down)
+F            use or pick up what is lit
+Right click  everything you can do with a thing
+Click        strike or shoot (hold Tab first to be ready)
+Space        jump, or over a low wall
+I            bag          M  map          H  health
+J            skills: you get better at whatever you do
+T            first person, and back
+Enter        talk to the others
+
+The dead hear everything: engines, shots, breaking glass. Keep quiet,
+get dry, find food and water, and stay together.
+
+
+If you die you lie in the hospital in Kilyos, next to the garage, until a
+friend comes to your bed and gets you up.
+
+
+A screwdriver takes furniture apart and shows you how to build it. A car
+with a dead battery can have one from another car: open the bonnet.
+A bedroll is a bed you can lay out anywhere.
+
+
+SOMETHING ODD, OR AN IDEA?
+
+Press N and write it down where you see it. The place goes along with it.
+The host can copy all notes in the same box and pass them on.
+
+More detail is in MULTIPLAYER.md.

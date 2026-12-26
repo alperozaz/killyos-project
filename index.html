@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Killyo's Project</title>
+<link rel="icon" type="image/png" href="icon/icon.png">
+<meta name="claude:search" content="A 3D zombie survival game set on the real streets of Kilyos, Kumköy and Demirciköy in Sarıyer, Istanbul, with a rotatable isometric camera and a PlayStation 2 look. Wake on the beach with nothing, shelter in houses, hotels or a motorcycle garage, and keep quiet: the dead come to noise. Walk, ride or drive real named streets, break into the actual shops, markets and pharmacy, search bodies, use a map with pins. Repair and drive cars, vans and twenty motorcycles. Hunger, wounds, mood, crafting, a customisable survivor. Like Project Zomboid.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@500;600;700&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="clock"><b id="time">17:10</b><span id="day">Day 19</span></div>
+  <div id="vital"><i><em id="hp"></em></i><span id="state"></span></div>
+  <div id="menu"><button data-m="map">Map</button><button data-m="build">Build</button><button data-m="bag">Bag</button><button data-m="health">Health</button><button data-m="skills">Skills</button><button data-m="arms">Weapons</button><button data-m="bike">Motorcycle</button><button data-m="viewer">Character</button><button data-m="opts">Options</button><button data-m="note">Note</button></div>
+  <div id="moods" aria-label="Condition"></div>
+  <div id="street"><svg viewBox="0 0 24 24" aria-label="North"><g id="needle"><path d="M12 1 16.500 13h-9z" class="n"/><path d="M12 23 7.500 13h9z"/></g></svg><div><div class="plate"><small id="sarea"></small><b id="sname"></b></div><div id="way" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="warrow" d="M12 2 20 20 12 15 4 20z"/></svg><span id="wtxt"></span><span id="wfar"></span></div></div></div>
+  <div id="gauge" hidden><b id="spd">0</b><span>km/h</span><i><em id="fuel"></em></i><span id="gst">Engine off</span></div>
+  <div id="quick" role="group" aria-label="Weapons on him" hidden></div>
+  <div id="aim" hidden><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="prompt" hidden></div>
+  <div id="work" hidden><span id="wtext"></span><i><em id="wbar"></em></i></div>
+  <div id="place" hidden></div>
+  <div id="mark" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 20 12 15 4 20z"/></svg><span></span></div>
+  <div id="tag" hidden></div>
+  <div id="bare">Click to look around</div>
+  <div id="toast" role="status"></div>
+  <div id="keys"></div>
+</div>
+<aside id="panel" hidden></aside>
+<div id="choose" role="menu" hidden></div>
+<div id="map" hidden><canvas id="mapc" aria-label="Map of Kilyos, Kumköy and Demirciköy, north at the top"></canvas>
+  <div id="mtop"><div id="mfind"><input type="text" id="mq" placeholder="Find a street, shop or kind of place" aria-label="Find a street, shop or kind of place" autocomplete="off" spellcheck="false"><div id="mlist" hidden></div></div><button data-n="key">Signs</button><button data-n="me">Me</button><button data-n="base">Garage</button><button data-n="close">Close</button></div>
+  <div id="mkey" hidden></div>
+  <div id="mzoom"><button data-n="in" aria-label="Zoom in">+</button><button data-n="out" aria-label="Zoom out">&minus;</button></div>
+  <div id="mfoot"><span id="mnote"></span><button data-n="clear" hidden>Remove pin</button><small>Map data © OpenStreetMap contributors, Overture Maps Foundation. Heights: Terrain Tiles on AWS.</small></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="pads" hidden><button data-k="KeyF">Use</button><button data-k="Strike" id="phit">Swing</button><button data-k="Space" id="pjump">Jump</button><button data-k="Poise">Ready</button><button data-k="KeyV">Shove</button><button data-k="KeyC">Sneak</button><button data-k="ShiftLeft">Run</button><button data-k="KeyT">View</button><button data-k="KeyG" id="ptoss">Throw</button><button data-k="KeyR" id="pload" hidden>Reload</button></div>
+<div id="over" hidden><h1>You died</h1><p id="osum"></p><button id="oward">Wake in the hospital</button><button id="oback">Back to dawn</button><button id="onew">Start over</button></div>
+<div id="title"><h1>Killyo’s Project</h1><p>Kilyos, day 19. You come round on the beach with the clothes you have on and nothing else. The houses are open, and so are the cars. The dead are slow and half blind, but they hear everything: engines, gunfire, an axe. Stay quiet and they leave you alone.</p><div id="start"><button id="go" disabled>Loading</button><button id="full" disabled hidden>Full screen</button></div><small id="save"></small><small id="made">Sound effects made with elevenlabs.io</small></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

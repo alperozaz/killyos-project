@@ -1,0 +1,6 @@
+// node tools/game.cjs W H out1.png "js1" out2.png "js2" ...  drives the real game step by step
+const { chromium } = require('playwright'); const [, , W, H, ...r] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +W, height: +H }, hasTouch: +W < 500 || !!process.env.TOUCH, isMobile: +W < 500 || !!process.env.TOUCH });
+  p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall|fonts|ERR_/.test(m.text()) && console.log(m.type(), m.text().slice(0, 700))); let bad; const died = new Promise((_, no) => { bad = no; }); died.catch(() => { }); p.on('pageerror', e => { console.log('PAGEERR', e.stack.slice(0, 900)); bad(new Error('page error')); });
+  await p.goto('http://localhost:8123/index.html?test' + (process.env.Q || '')); await Promise.race([p.waitForFunction('window.ready', null, { timeout: 60000 }), died]);
+  for (let i = 0; i < r.length; i += 2) { const v = await p.evaluate(r[i + 1]); if (v !== undefined && v !== null) console.log(r[i], JSON.stringify(v)); if (r[i] !== '-') await p.screenshot({ path: r[i] }); } await b.close(); })().catch(e => { console.log(String(e).slice(0, 600)); process.exit(1); });

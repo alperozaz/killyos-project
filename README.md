@@ -1,0 +1,236 @@
+# Killyo's Project
+
+Zombie survival game: a survivor you dress yourself wakes on the beach at Kilyos with nothing but the clothes he has on. Real streets, houses and shops to search and shelter in, cars and motorcycles to refuel, repair and drive, and a garage to live in and build on. Rotatable isometric camera with a first-person view on a key, chunky PSX-style character, runs in a browser with no build step.
+
+    npm run dev      # serve on http://localhost:8123, to play alone
+    npm run server   # the shared world, for up to 19 people
+
+To play with friends from your own computer for free, double-click `Start Game.bat` (Windows) or `Start Game.command` (Mac). The first start also puts an icon on the desktop that does the same from then on. `READ ME FIRST.txt` is the short guide for whoever gets the zip.
+
+| File | What it holds |
+| --- | --- |
+| `src/look.js` | Every character option, colour table and preset look |
+| `src/figure.js` | Low-poly toolkit: ring meshes, pixel painter, texture atlas |
+| `src/head.js`, `src/wardrobe.js` | Faces, hair, hats, helmets; jackets, trousers, boots, gear |
+| `src/hero.js` | Assembles a look into a skinned mesh, swaps in the riding kit, moves cloth |
+| `src/skeleton.js`, `src/rig.js`, `src/anims.js` | Rest pose, IK rig, locomotion, every animation |
+| `src/garage.js` | Every motorcycle option, colour table and ready-made build |
+| `src/bikekit.js` | Bike materials, liveries, decals and the shaping tools (fenders, fairings, seats, pads) |
+| `src/bikeparts.js` | Parts and variants both motorcycles can wear |
+| `src/twin.js`, `src/single.js` | Frame, engine, electrics and exhausts of the V-twin and of the Alp X |
+| `src/bike.js` | Puts a bike together, swaps parts live, steering, rider contact points |
+| `src/world.js`, `src/props.js` | Garage, yard, held tools |
+| `src/city.js` | Loads the map, builds it square by square round the player, heights, collisions, which street this is |
+| `src/paint.js`, `src/street.js` | Ground, asphalt, kerbs and sea; trees, lamps, parked cars, roadblocks, grass |
+| `src/coachwork.js` | The cars themselves: bodies, glass, seats, and every door, lid and tailgate as a part that swings |
+| `src/things.js` | Everything that furnishes a named place: grandstands, start gate, parasols, jumps, cannons, tents, kiosks |
+| `src/ahead.js` | Finds the road in front of the bike; whatever hides it from the camera opens up |
+| `src/blocks.js`, `src/facade.js` | Building outlines to walls, roofs and shopfronts; the wall and shelf textures |
+| `src/shops.js`, `src/goods.js` | Shop interiors, windows and shutters; which aisle belongs to which trade, and the shape of every product. What stands on a shelf is what a search finds |
+| `src/home.js` | Dwellings: which house has a front door that opens, its rooms and furniture, where the door stands |
+| `src/rooms.js` | Using what stands in any building: beds, seats, stoves, baths, books, radios, front doors that shut and take boards, which one is his shelter |
+| `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
+| `src/weather.js` | Fronts, temperature, rain, snow and wind for any hour; rain in the air and on the ground; what the weather asks of his clothes |
+| `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
+| `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
+| `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
+| `src/base.js`, `src/raise.js` | Standing structures and their damage; build mode, placing, and the job queue |
+| `src/corpse.js`, `src/deadmoves.js` | The ten kinds of zombie; how they walk, lunge, bash, fall, crawl and climb |
+| `src/horde.js`, `src/nav.js` | Hearing, sight, states, and who a noise fetches; path fields that weigh walls by strength |
+| `src/eyes.js` | First-person view: where the eyes are, mouse look, sky, haze |
+| `src/guns.js` | Pistol, shotgun, hunting rifle and army rifle: aim, spread, loading, jams |
+| `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
+| `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
+| `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
+| `src/wild.js` | The motorcycles and jerrycans left about the map, and the landing places on the beach |
+| `src/cars.js` | Searching a parked car: which door, lock, glass or crowbar, what lies on the seats and in the boot, loading jerrycans, crates and tyres, the fuel in its tank |
+| `src/loot.js`, `src/wares.js` | The loot window and the bag: containers, dragging, weight, heaps on the ground; the shape and icon of every item |
+| `src/reach.js` | What the cursor is on: the lit edge, the name tag, and walking over to use it |
+| `src/choose.js` | The list a right click opens: everything that can be done with that thing, what it costs, and why not |
+| `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
+| `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
+| `src/spares.js` | Batteries, wheels, radiators, plugs, bulbs and oil out of one vehicle and into another |
+| `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
+| `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
+| `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
+| `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
+| `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
+| `src/ward.js`, `src/notes.js` | The hospital beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
+| `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
+| `src/sim.js` | Needs, health, wounds, inventory, every motorcycle's condition, repair jobs, recipes, start-up faults, save migration |
+| `src/render.js`, `src/psx.js`, `src/audio.js` | Low-resolution output pass, PSX vertex wobble; every sound, from a recording in `sfx/` when there is one and synthesised when there is not |
+| `src/net.js`, `src/others.js`, `src/share.js` | Playing together: joining, what is sent and taken in, the Friends page; friends as they are drawn; the shared world as small changes |
+| `server/`, `Start Game.*` | The server for up to 19 people, the one-click start with a free link (`play.mjs`, `host.mjs`), the updates (`update.mjs`), the desktop icon (`desktop.mjs`, pictures in `icon/`), and the script that sets it up on a rented machine. How to use it: `MULTIPLAYER.md` |
+| `src/main.js` | Game loop, controls, riding physics, camera, interface |
+
+The game was called Dead Idle until December 2026. The browser still keeps saves under that name, and a world in the folder `Dead Idle World` is used from there, so nothing is lost.
+
+The hero comes in two bodies, male and female; every garment, hat and helmet is shaped for both. To add an option, add it to the table in `look.js` or `garage.js`, then give it a builder in `wardrobe.js`, `head.js`, `bikeparts.js` or `twin.js`. The menus are generated from the tables.
+
+`tools/studio.html`, `tools/bike.html` and `tools/coach.html` are bare viewers for the character, the bikes and the cars. `index.html?test` exposes a stepped test API as `window.D` and starts in the garage, or on the beach with `&beach`; `tools/game.cjs` drives it with Playwright. `tools/sounds.json` lists the recordings the game can use, and `tools/cutsounds.py` cuts the takes into them.
+
+
+## Releasing a version
+
+The copies on people's computers follow the `main` branch of the repository named in `package.json`. `files.json` is the list they go by: when it was built, what is new, and a checksum for every file.
+
+1. Run the tests, then `node tools/manifest.mjs "What is new, in one plain line"`.
+2. Commit everything together with `files.json` and push to `main`.
+
+Everybody has it at their next start, up to five minutes later. A push without a new `files.json` changes nothing for anybody. A version already out is never taken back by an older one: to undo one, release the old files again with a new list.
+
+## Controls
+
+| On foot | Riding and driving | Anywhere |
+| --- | --- | --- |
+| WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
+| Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
+| Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
+| Right click what glows: a list of everything he can do with it. Hold a finger on it on a touch screen | F get off | M map, I bag, H health, B build |
+| Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
+| 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload | | |
+| F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
+| G with free hands: something to throw. Point and click, R for the next thing, right click or X to put it away | | |
+
+A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
+
+## Starting
+
+A new game begins on the town beach at 07:20 with wet clothes, empty hands and no shelter. Any building that can be entered will do for one: sleep in it once, or choose "Make this his shelter" at its front door, and it is marked on the map. The garage stands where it always did with a little less in it, for whoever finds it. Saves from before this keep the garage. Options, Start over offers the beach or the garage.
+
+## Dying
+
+Whoever dies is taken to the hospital in Kilyos, the three-storey building with the red cross beside the garage. In a game with friends they lie in one of its beds until somebody comes to the bedside and gets them up, which takes about seven seconds, less with first aid. They get up weak and with nothing. The bag, clothes and weapons stay where they fell, and an arrow points there. When nobody is on their feet, everybody comes round by themselves at six the next morning. Alone, the same happens at the press of a button, or he goes back to the last dawn.
+
+Skills, patches and what he knows of the map stay with him.
+
+## Lying down
+Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, and holding C again stands him up. He crawls about half a metre a second, one metre with Shift. The dead notice him from under 3 m instead of 8, his shots stray less, and he makes no sound unless he hurries. With a club or bare hands he gets up first. Not with something in his arms, not in water, and not where there is no room for his length.
+
+## Skills
+
+There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, throwing, driving, riding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
+
+## Weapons and equipment
+
+Eighteen things to strike with and thirteen to fire, on top of the ones he starts out with, each with its own weight, reach, noise and ammunition; the tables are in `src/armoury.js`. Kitchens have knives, cleavers, pans and tin openers, bedrooms and wardrobes now and then a bat, sheds and workshops hammers, hatchets, shovels and pipes. Here and there a sword hangs on a living-room wall, or a gun rack. The MP5, the G3, the AK-47 and the two MPT rifles go on firing for as long as the button is held.
+
+The gendarmerie and the army have what belongs to them: weapon racks and ammunition crates, bulletproof vests, helmets, uniforms, berets, hand grenades, stun and smoke grenades. Dead policemen and soldiers carry some of it on them, and wear the vest that makes them harder to bring down. A vest stops most bites to the chest and sides and some to the shoulders, a helmet most of those to the head.
+
+## Notes to the developer
+
+N opens a box for what should be fixed or added. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.
+
+## Noise
+
+The dead do not come for the garage and there are no attack waves. They stand about the streets, see badly, and go to what they hear. An engine left running, the generator, shots, blows, hammering, felling a tree, breaking glass and car alarms each have a distance they carry and a number of dead they fetch from further off; both are the arguments of `horde.noise()`, and the line under the clock shows the loudest one. They walk to the noise, not to him, and wander off about 40 seconds after it stops. Noise carries further at night. Streets he has cleared stay thinner for four days.
+
+## Water
+
+`map/index.json` carries the bed of every stream, pond and stretch of sea, and a bridge deck wherever a street crosses one (`tools/map/water.py` works both out). Water up to 40 cm can be ridden or driven through, slowly, and a 4x4 or pickup manages 85; deeper than that floods the engine. He wades to the chest and swims beyond it, which tires him, wets him and leaves his hands empty. A rowing boat lies at the pier by the beach: get in from the pier or the water, W and S pull and back, A and D turn, Shift pulls harder. It stays where it is left.
+
+## Head and lean
+
+His head follows the cursor, or whatever is chasing him, and leads into bends on the motorcycle. In first person Q and E lean out left and right, as far as the wall beside him allows, and he sees and shoots from there.
+
+Looking down in first person he sees himself: first his chest, further down his belt, legs and boots; on a motorcycle, in a car or in the boat his arms, lap and knees. For that he leans back a little and the camera moves with it (`DOWN` in `src/eyes.js`), in his own picture only: friends see him standing as he is.
+
+## Searching and carrying
+
+Whatever he could use lights up under the cursor, or in the middle of the view in first person; without a cursor on anything, the thing the F key would use is lit faintly. A click sends him to it. With the weapon up, or with the dead within three metres, a click always strikes.
+
+A right click opens a list instead: every choice for that thing, with what it costs, how far off it is heard, or why it cannot be done just now. He walks over first if he has to. The number keys, the arrows with Enter, and in first person the mouse or the wheel move through the list; Escape, a click elsewhere or walking off shuts it. The choices for each kind of thing are in `Choose.list()`.
+
+In a browser window Ctrl with W closes the tab and no page may prevent it, so the weapon is readied with Tab, which is safe with every other key. Ctrl does the same where that is safe: in full screen in Chrome and Edge (`display-mode: fullscreen`), and on a Mac. In first person the browser holds the mouse inside the game. It refuses for a second or so after Esc, so `Eyes.grab()` keeps asking; while the mouse is free the view stands still and says to click. Turning the view at the edge of the screen is only for places where the browser never allows the mouse to be held.
+
+A car is searched at one of its doors or at the boot, tailgate or back doors, never from anywhere else. About four in ten are locked: break a window, which is loud and may set off the alarm, or pry the door quietly with a crowbar. A locked boot needs the crowbar or a way in at the front. The door opens, the things lie on the seats or in the boot, and the view comes round to that side.
+
+Jerrycans, water cans, crates and tyres go into a boot, a van, a pickup or onto a truck as well. With one in his arms he stands at the back and presses F, picks it from the right-click list, or drags it across in the window; the same list takes it out again. How much fits is measured, not counted: `pack()` in `src/cars.js` places each thing on the real floor of that boot, so an ordinary car holds eight jerrycans, or a tyre and a few cans, and what is drawn in there is exactly what is there. It stays with the car when somebody drives off. A locked boot has to be opened first.
+
+Every container opens the same window: what is inside on the left, what he has on the right. Drag things across, double-click for the lot, right-click for a list of everything he can do with a thing. What he leaves behind stays there, and shows on the shelf or in the boot.
+
+He carries 26 kg at most and slows down above 14. A bag on his back adds to that: 5 kg for one knotted from a curtain or a bed sheet, 6 for a school bag, 7 for one he has sewn, 8 for a backpack, 11 for a duffel bag, 16 for a hiking pack. The garage shelves hold any amount; crafting, repairs and building use the shelves and the bag together while he is on his own ground, and only the bag elsewhere. Anything put down away from home lies there as a heap.
+
+## Houses
+
+About half the houses and flats at street level can be entered: some stand open, some are locked and take a crowbar (quiet) or his shoulder (heard 22 m off), the rest are blocked up. A building that can be entered can be entered whole. Its rooms fill the outline it has on the map, and every storey seen from the street is there, joined by stairs. Small houses keep one family on all floors, bigger ones have a flat or two on each landing, and over a shop there may be flats, offices or its own store. Schools, hotels, clinics and barracks have the rooms they would have. No two floors are furnished alike, and a building is the same every time he comes back. What stands or hangs there is what a search finds.
+
+The dead climb stairs after him, and a noise on one floor is looked for on that floor. An open window upstairs is a way out, three metres down, and it hurts.
+
+`src/floors.js` divides a building into storeys, stairs and rooms, `src/fitout.js` furnishes them, and `src/inside.js` is what the rest of the game asks about walls, floors and doors. All three work from the place's position alone, so nothing about them is saved or sent.
+
+What worked in the garage works in every building. He sleeps in beds, sits on sofas and chairs, eats at tables, reads from bookshelves, plays a guitar he finds, listens to a radio, washes in a bath, cooks on a stove that still has gas, and lights a wood stove that warms the room. The gas bottle under a hob comes off with a screwdriver and fits any other kitchen. Cupboards keep what he puts in them, and work done in the same place uses it. Front doors shut, and take up to three boards; the dead have to break them down.
+
+## Windows
+
+Every window has a state of its own: curtain, sheet, boards, glass, and whether it stands open. From inside he draws the curtains, takes them down for the cloth, hangs others, nails a sheet over it, opens it, or nails up to three boards across. Nobody sees through drawn curtains or three boards, him included, but he can peek past the edge. A shop front takes more cloth and wood than a bedroom window.
+
+From outside a window is smashed (heard 20 m off, and it cuts a bare hand), levered open with a crowbar (5 m), or broken with something thrown. He climbs through whatever stands open, and glass left in the frame cuts him unless he knocks it out first. The dead use windows too: they weigh the door against each window, break the glass, tear at the boards and climb in. Some ground-floor windows have iron bars, which stop everyone.
+
+## Using things
+
+A right click on anything in the bag, on a shelf or in a box lists what it is good for. The lines are in `Uses.uses()`.
+
+- **Cloth.** A curtain, a bed sheet or old clothes tear into rags, more of them with scissors or a knife. One cloth knots into a makeshift bag; two, with needle and thread, make a better one. Two clean rags roll into a bandage.
+- **Wounds.** A rag stops the blood but festers sooner than a bandage. A bandage has to be changed after about 18 hours, and comes off as a dirty rag that washes clean. Rakı cleans a wound, painfully. A stitched wound heals half as fast again.
+- **Empties.** Bottles, jars and cans stay in the bag when he has finished. They fill at a tap, a barrel, a fountain or a water can. A glass bottle holds petrol, and a rag in its neck makes a petrol bomb.
+- **Cans.** They need a tin opener, a knife or the garage. Bashed open, they are heard 9 m off and half is lost.
+- **Weapons.** Sandpaper or a stone puts an edge back, tape mends a handle, a rag and oil clean a gun, and a cleaning kit makes it as good as new.
+- **Furniture.** Beds are stripped for their sheets. A crowbar, a hammer or an axe breaks empty furniture up, quickly and heard 14 m off. A screwdriver takes it apart almost silently and in one piece: every plank and screw comes out whole, and he sees how it was made.
+- **Bedroll.** Something to sleep on, not a bag. He lays it out anywhere, sleeps on it and rolls it up again. It travels on his back or in his bag.
+
+## Building furniture
+
+What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
+
+## Throwing
+
+G takes something in hand: cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
+
+The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
+
+## Cars and motorcycles
+
+Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
+
+Eighteen motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
+
+Parts move from one vehicle to another. With the bonnet open the right-click list offers the battery, the radiator, the four spark plugs, the oil and the headlight bulbs, each with the state it is in; the wheels come off at the side. Batteries, radiators and wheels are carried by hand, and lie, stack and ride in boots like anything else. A wheel fits its own size of vehicle: cars; 4x4s, pickups and vans; lorries and buses. A car without a wheel stands on a wooden block. On a motorcycle the repair screen takes out and fits spark plug, battery, chain, carburettor, brake pads, bulb and both wheels. A third of all boots hold a spare wheel, and workshops and petrol stations sell what is missing. `src/spares.js` is all of it.
+
+## Petrol stations
+
+Three stations stand by the road: Poyraz Petrol by the Kumköy halı saha, Yeşil Vadi Petrol in Demirciköy and Kısırkaya Petrol. Each has some 100 litres left in the ground, shared by its pumps. There is no power, so a pump is cranked by hand: into a motorcycle or car that stands at it, or into a jerrycan. The shops can be searched, and so can the oil drums and chests outside. The canopy keeps rain off, and seen from above it fades while he is under or behind it.
+
+## Clothes
+
+Every hat, pair of glasses, mask, jacket, shirt, pair of trousers, shoes, gloves, bag and helmet is a thing he owns, finds, wears or leaves behind. The Clothes tab of the Bag shows what he wears, what is in his bag and, at home, what is on the shelves. A double click puts a piece on or takes it off; a right click lists what can be done with it, such as hood up or down and cap forwards or backwards. The Character screen dresses him from the same things; Wardrobe: Anything opens every garment instead.
+
+## Weather
+
+`skyAt(hour, seed)` gives the weather of any hour from the season, the time of day and passing fronts, so the same save always gets the same sky. Rain soaks his clothes at a rate the outer layer sets, wet clothes hold less warmth, and wind goes through what does not stop it. `Sim.feel()` turns that and how hard he is working into degrees too cold or too warm; `Sim.body()` lets the cold or the heat build up over hours. Heavy rain also drowns out noise. A radio gives the forecast, and a fire or a roof dries him.
+
+## Hands, shoulders and sides
+
+He wears what he owns: two long weapons slung at the shoulders, two one-handed ones at the sides, on keys 1 to 4 and in the boxes bottom right. Spares hang on the garage wall; anywhere else a weapon with no free place ends up on the ground. Fuel lives in jerrycans. A can goes in the left hand, which leaves the right one free for a pistol or a wrench, and it can be poured into a motorcycle or the generator, or tied behind a saddle. Long guns and the bat hang barrel down. Siphoning needs a can within reach. Crates and tyres take both arms.
+
+## Inside and out of sight
+
+Inside the garage or any shop, the walls on the camera's side drop to a stub, along with the building above and anything standing in front; turning the view swaps which walls are down. What the hero has no line of sight to goes dark, and the living dead there are not drawn until a window or doorway shows them. It works both ways: the dead see in through glass and bare windows. Three boards on a window or a closed shutter block the view. The dark is lifted while riding, in build mode and in the motorcycle screen; first person needs none.
+
+## The map
+
+`map/` covers 29.6 square kilometres of Sarıyer, 9.3 km from west to east: Kumköy and Kilyos, the coast and villages of Gümüşdere and Kısırkaya to the west, the cape and Uzunya to the east, and Demirciköy, with 5,134 buildings, 163 named streets, 123 shops and services and 52 other named places. Streets run where they really do but are drawn wider than life, so a car fits between two parked rows; houses that would stand on them are moved back, typically by 2 m. Roads that lead out are blocked. The game counts metres from the garage; `index.json` holds the turn to true north. Shop sizes, interiors and stock are made up, and so are parked cars and most trees. Demirciköy does hold a weekly market, but where exactly is a guess, and the fire station and the three petrol stations are invented, names included.
+
+A place named on the map is that place in the game: the motocross track has jumps, a start gate and a stand, the castle has walls and towers, the riding schools have arenas, the beaches have parasols and bars. The names and positions are real, the layouts are not.
+
+`tools/map/` rebuilds it: the bake scripts read Overture Maps and Terrain Tiles for Sarıyer and its neighbours, `fit.py <bake> <fit> AREA` widens the streets and clears them of buildings, `clip.py <fit> map Sarıyer AREA` cuts the area, `kilyos.py map` puts back local businesses the first pass filtered out, and `places.py map` lays out the named places. `plots.py <in> <out>` then decides what each building is (villa in a compound, village house, block, school, clinic, hotel), gives it a plot with walls or hedges and a level to stand on, and lays pavements and paths. `stations.py map` adds the petrol stations; it runs once on a finished map. Last come `overlap.py map`, which walls up the few homes that share their ground with the house next door, and `gates.py map`, which opens a gate in every yard walled in on all sides; both can be run again. AREA is a ring of corners in metres east and north of the garage, currently `-6200,1400 3060,1400 3060,-1750 -1450,-1750 -1650,-2100 -3400,-2100 -4300,-1850 -5300,-1500 -6200,-1200`.
+
+Map data © OpenStreetMap contributors (ODbL) and Overture Maps Foundation. Heights: Terrain Tiles on AWS. The same credit is shown on the map screen.
+
+## Sounds
+
+`sfx/` holds recordings made with ElevenLabs (elevenlabs.io) on its free plan: voices of the dead, blows, grunts, footsteps, guns, doors, gates, glass, the shutter, fences, car alarm, hammer, axe and falling trees so far. As its help page has it, that plan asks for a visible credit, which the opening screen carries, and does not cover commercial use. Everything else is synthesised in `audio.js`.
+
+`tools/sounds.json` lists all 70 takes with their wording. A take can name the piece to cut out of it (`at`, in seconds) and how much to raise its quiet parts (`lift`). To add more, make a take, save it as `<id>.mp3` and run `python3 tools/cutsounds.py <folder>` (needs numpy and ffmpeg): it cuts and levels the pieces and writes `src/samples.js`. Takes can come in several lots; what is there already stays.
+
+To add a structure, add a row to `build.js` and a function of the same name to `pieces.js` that returns its parts in building order. Construction, damage, repair and the menu follow from those. How many come to a noise is in `noise()` and `director()` in `horde.js`.
