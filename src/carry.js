@@ -9,6 +9,9 @@ import { keyOf } from './reach.js';
 import { part, state, partKg } from './spares.js';
 import { PIECESHAPE, roll as bedroll } from './joinery.js';
 import { MADE } from './armoury.js';
+import { wheelOf } from './coachwork.js';
+import { loose } from './bodykit.js';
+import { CARGO, ROLLS, kitOf, goesOn } from './tuning.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TANK = 11, GEN = 10, BARREL = 60;
 // standing on the floor with the origin underneath, the long side and the spout along +Z
 const SHAPE = {
@@ -35,9 +38,9 @@ const SHAPE = {
 };
 Object.assign(SHAPE, PIECESHAPE);
 // where a hand takes hold: height and how far towards the spout; for two hands, how far each is from the middle
-const GRIP = { jerry: [.432, -.016], water: [.402, -.010], batt: [.228, 0], gasb: [.580, 0] }, HUG = { crate: .262, tyre: .318, wheel: .318, mwheel: .330, rad: .290 }; for (const k in MADE) if (MADE[k].hug) HUG[k] = MADE[k].hug;
+const GRIP = { jerry: [.432, -.016], water: [.402, -.010], batt: [.228, 0], gasb: [.580, 0] }, HUG = { crate: .262, tyre: .318, wheel: .318, mwheel: .330, rad: .290 }; for (const k in MADE) if (MADE[k].hug) HUG[k] = MADE[k].hug; for (const k in CARGO) HUG[k] = CARGO[k].hug;
 // a van's wheel is bigger than a car's, and a lorry's bigger again
-const SIZE = { wheel: { big: 1.18, lorry: 1.4 }, rad: { big: 1.12, lorry: 1.3 } }, sized = (g, t) => { const s = SIZE[t.k]?.[t.c]; if (s) g.scale.setScalar(s); return g; };
+const SIZE = { rad: { big: 1.12, lorry: 1.3 } }, sized = (g, t) => { const s = SIZE[t.k]?.[t.c]; if (s) g.scale.setScalar(s); return g; };
 
 export class Carry {
   constructor(a) { Object.assign(this, { a, mesh: new Map(), roll: new Map(), tied: [], w: 0, k: 1, now: '', from: { p: V(), q: new THREE.Quaternion() }, p: V(), q: new THREE.Quaternion(), ray: new THREE.Raycaster(), din: 0 }); this.jet = new THREE.Mesh(new THREE.CylinderGeometry(.007, .005, 1, 5).translate(0, -.5, 0), new THREE.MeshBasicMaterial({ color: 0xb08a3a, transparent: true, opacity: .75 })); this.jet.visible = false; a.scene.add(this.jet); }
@@ -46,10 +49,10 @@ export class Carry {
   get lug() { return this.s.lug; }
   get kg() { const l = this.lug; return l ? partKg(l) || LUGS[l.k].kg[0] + LUGS[l.k].kg[1] * (l.l || 0) : 0; }
   get two() { return this.lug ? LUGS[this.lug.k].two || 0 : 0; }
-  name(t) { return (WEAPONS[t.k] || {}).name?.toLowerCase() || LUGS[t.k].n.toLowerCase(); }
-  full(t) { return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : t.k === 'water' ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
+  name(t) { return (WEAPONS[t.k] || {}).name?.toLowerCase() || (t.k === 'wheel' && ROLLS[t.q] ? ROLLS[t.q].n : LUGS[t.k].n.toLowerCase()); }
+  full(t) { if (kitOf(t)) return `fits ${goesOn(kitOf(t))}`;  return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : t.k === 'water' ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
   text(t) { const f = this.full(t); return this.name(t) + (f ? ` (${f})` : ''); }
-  model(k, t) { return k === 'bedroll' ? bedroll(t || {}) : WEAPONS[k] ? this.a.arms.lying(k) : t ? sized(mk(SHAPE[k]), t) : mk(SHAPE[k]); }
+  model(k, t) { const x = kitOf({ k }); if (x || k === 'wheel') { const g = new THREE.Group(), m = new THREE.InstancedMesh(x ? loose(x) : wheelOf(t?.c || 'car', t?.q), this.a.city.street.car, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); return g; } return k === 'bedroll' ? bedroll(t || {}) : WEAPONS[k] ? this.a.arms.lying(k) : t ? sized(mk(SHAPE[k]), t) : mk(SHAPE[k]); }
   // everything of one kind, wherever it is: [thing, where, x, z]
   all(k) { const { s } = this, o = []; if (s.lug && (!k || s.lug.k === k)) o.push([s.lug, 'hand', this.a.me.p.x, this.a.me.p.z]); for (const t of s.things) if (!k || t.k === k) o.push([t, 'ground', t.x, t.z]); this.a.bs.forEach((q, i) => { const l = s.bikes[i].load; if (l && (!k || l.k === k)) o.push([l, called(s.bikes[i]), q.x, q.z]); }); return o; }
   // a jerrycan to siphon into: with him, at his feet or on a bike close by. The one with the most room
@@ -62,9 +65,9 @@ export class Carry {
   spot(rival) {
     const { a, s, lug } = this, { me, base } = a, { x, z } = me.p, look = a.eyes.on ? a.eyes.yaw : me.yaw; let best = null, bd = 9; const put = (d, o) => { if (d < bd) { bd = d; best = o; } };
     if (lug) {
-      const n = this.name(lug); a.spares.offer(put); this.bikesNear((i, lx, lz, d, B, r) => { if (lug.k === 'jerry' && lug.l > .05 && r.fuel < TANK - .1 && lz > -.62) put(d, { id: 'pour', i, lx, label: `Pour into the ${B} (${r.fuel.toFixed(1)} of ${TANK} L)` }); else if (!r.load && !LUGS[lug.k].w) put(d, { id: 'strap', i, lx, label: `Tie the ${n} onto the ${B}` }); else put(d, { id: 'bike', i, label: `Put the ${n} down and get on the ${B}` }); });
+      const n = this.name(lug); a.spares.offer(put); a.workshop.offer(put); this.bikesNear((i, lx, lz, d, B, r) => { if (lug.k === 'jerry' && lug.l > .05 && r.fuel < TANK - .1 && lz > -.62) put(d, { id: 'pour', i, lx, label: `Pour into the ${B} (${r.fuel.toFixed(1)} of ${TANK} L)` }); else if (!r.load && !LUGS[lug.k].w) put(d, { id: 'strap', i, lx, label: `Tie the ${n} onto the ${B}` }); else put(d, { id: 'bike', i, label: `Put the ${n} down and get on the ${B}` }); });
       if (lug.k === 'jerry' && lug.l > .05) a.cars.near(3, c => { if (c.wreck !== undefined || c.by) return; const p = a.cars.cap(c), d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z)), f = a.cars.tank(c); if (d < 1.05 && !(f > a.drive.tank(c) - .5)) put(d * .7, { id: 'pourcar', c, label: `Pour into the ${a.drive.name(c)}${f === null ? '' : ` (${f.toFixed(1)} of ${a.drive.tank(c)} L)`}` }); });
-      a.cars.near(3, c => { const p = a.cars.offer(c); if (!p) return; const d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1); if (d < .92 && a.cars.room(c, lug)) put(max(.07, d * .7 - .05), { id: 'stow', c, p, label: `Put the ${n} ${a.cars.into(c)}` }); });
+      a.cars.near(3, c => { for (const p of a.cars.offer(c)) { const d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1); if (d < .92 && a.cars.room(c, lug, undefined, p)) put(max(.07, d * .7 - .05), { id: 'stow', c, p, label: `Put the ${n} ${a.cars.into(c, p)}` }); } });
       if (a.net.guest && lug.k === 'jerry' && lug.l > .05 && s.gen.fuel < GEN - .1) { const d = hypot(max(0, abs(x - 5.6) - .43), max(0, abs(z - .4) - .28)); if (d < .95) put(d, { id: 'genfill', label: `Pour into the generator (${s.gen.fuel.toFixed(1)} of ${GEN} L)` }); }
       if (lug.k === 'water') { const d = hypot(x - 3.9, z + 2.45); if (d < 1.1) if (lug.l >= 1 && s.water < BARREL) put(d * .5, { id: 'barrel', label: 'Empty the water can into the barrel' }); else if (lug.l < 1 && s.water >= 1) put(d * .5, { id: 'draw', label: 'Fill the water can from the barrel' }); }
       if (lug.k === 'crate' && hypot(x - .15, z + 2.55) < 1.1) put(.1, { id: 'break', label: 'Break the crate up for planks' });
@@ -156,7 +159,7 @@ export class Carry {
     for (const t of s.things) { if (hypot(t.x - x, t.z - z) > 75) continue; const g = get(t); g.position.set(t.x, t.y, t.z); g.rotation.set(0, t.a || 0, 0); }
     if (lug) {
       const g = get(lug), { p, q, from } = this, c = cos(me.yaw), n = sin(me.yaw), K = LUGS[lug.k]; if (w !== this.now) { from.p.copy(this.last === lug ? g.position : V(1e9)); from.q.copy(g.quaternion); this.k = 0; this.now = w; }
-      q.setFromAxisAngle(UP, me.yaw); if (w === 'hand') { const S = hero.rig.sock, m = K.two ? 0 : .07 * sin(me.phase * PI * 2) * min(1, me.v); S.L.getWorldPosition(p); if (K.two) { p.add(S.R.getWorldPosition(this.t ??= V())).multiplyScalar(.5); p.y -= K.h * (/tyre|wheel/.test(lug.k) ? .5 : .36); p.x += n * .055; p.z += c * .055; } else { q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), m)); const [gy, gz] = GRIP[lug.k]; p.sub((this.t ??= V()).set(0, gy, gz).applyQuaternion(q)); } }
+      q.setFromAxisAngle(UP, me.yaw); if (w === 'hand') { const S = hero.rig.sock, m = K.two ? 0 : .07 * sin(me.phase * PI * 2) * min(1, me.v); S.L.getWorldPosition(p); if (K.two) { p.add(S.R.getWorldPosition(this.t ??= V())).multiplyScalar(.5); p.y -= K.h * (/tyre|wheel/.test(lug.k) ? .5 : .36); const f = K.foot ? .02 + min(.22, K.foot[1] * .38) : .055; p.x += n * f; p.z += c * f; } else { q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), m)); const [gy, gz] = GRIP[lug.k]; p.sub((this.t ??= V()).set(0, gy, gz).applyQuaternion(q)); } }
       else if (w === 'pour') { const [X, Y, Z] = POUR.at; p.set(x + X * c + Z * n, me.p.y + Y, z - X * n + Z * c); q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), POUR.a)); }
       else { const X = K.two ? .66 : .50, Z = .04; p.set(x + X * c + Z * n, 0, z - X * n + Z * c); p.y = city.floor(p.x, p.z, me.p.y); }
       this.k = min(1, this.k + dt / .2); if (this.k < 1 && from.p.x < 1e8) { const u = this.k * this.k * (3 - 2 * this.k); g.position.lerpVectors(from.p, p, u); g.quaternion.copy(from.q).slerp(q, u); } else { g.position.copy(p); g.quaternion.copy(q); }

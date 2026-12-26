@@ -2,6 +2,7 @@
 import { ITEMS, JOBS, called } from './sim.js';
 import { BODY } from './coachwork.js';
 import { partName } from './bike.js';
+import { ROLLS } from './tuning.js';
 const { sin, cos, abs, min, max, hypot, floor, round, PI, sign, random } = Math, body = k => BODY[k === 'taxi' ? 'sedan' : k], cap = t => t[0].toUpperCase() + t.slice(1);
 const H = (a, b, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
 // what a wheel or a radiator goes onto
@@ -16,7 +17,9 @@ const WORDS = { batt: ['flat', 'weak', 'charged'], wheel: ['flat tyre', 'worn', 
 export const part = t => !!WORDS[t.k], state = t => { const W = WORDS[t.k]; return W ? W[t.e < .3 ? 0 : t.e < .55 ? 1 : 2] + (t.c ? `, fits ${FITS[t.c]}` : '') : ''; };
 export const partKg = t => t.k === 'wheel' ? { car: 15, big: 24, lorry: 48 }[t.c] : t.k === 'rad' ? { car: 6, big: 9, lorry: 18 }[t.c] : 0;
 // one found lying about, in a boot or a workshop
-export const spare = (k, r = random, c) => k === 'batt' ? { k, e: +(r() < .25 ? .1 + r() * .15 : .5 + r() * .45).toFixed(2) } : { k, e: +(r() < .15 ? .1 : .5 + r() * .45).toFixed(2), c: c || (r() < .7 ? 'car' : 'big') };
+export const spare = (k, r = random, c) => k === 'batt' ? { k, e: +(r() < .25 ? .1 + r() * .15 : .5 + r() * .45).toFixed(2) } : k.startsWith('x_') ? { k } : k === 'wheel' ? styled({ k, e: +(r() < .15 ? .1 : .5 + r() * .45).toFixed(2), c: c || (r() < .6 ? 'car' : 'big') }, r) : { k, e: +(r() < .15 ? .1 : .5 + r() * .45).toFixed(2), c: c || (r() < .7 ? 'car' : 'big') };
+// one in three is something better than what the factory fitted
+const styled = (t, r) => { if (r() < .36) { const L = Object.keys(ROLLS).filter(q => ROLLS[q].on.includes(t.c)); t.q = L[r() * L.length | 0]; } return t; };
 // motorcycles: what comes out when it works, what comes out when it does not, with which tool, and how good it is once fitted
 const BIKE = {
   plugs: { good: m => ({ plug: m === 'alpx' ? 1 : 2 }), bad: m => ({ foul: m === 'alpx' ? 1 : 2 }), tool: 'plugsocket', out: 'Winding the plugs out', in: 'Wind the working plugs in', to: .95 },
@@ -55,11 +58,11 @@ export class Spares {
   tell(c, m) { const { a } = this, b = a.drive.bad(c); a.toast(`${m} ${b.length ? `Still wrong: ${a.drive.state(c)}.` : a.drive.fuel(c) > .1 ? 'She should go.' : 'All she needs now is fuel.'}`); }
   off(c, i) {
     const { a } = this, p = this.at(c, i); if (this.s.lug) return a.toast('His hands are full. Put that down first.', 1);
-    this.job(c, p.stand, 'Jacked up, nuts off, wheel off', 9, r => { const w = r.w = [...this.rims(c)], e = w[i]; if (e < 0 || this.s.lug) return; w[i] = -1; r.c.tyres = min(...w); this.hand({ k: 'wheel', e, c: CLASS[c.k] }, p.x, c.y + .1, p.z, c.yaw); a.snd.play('clank'); a.toast(`${e < .3 ? 'The flat one is off' : 'Wheel off'}. The ${a.drive.name(c)} stands on a block.`); }, 1);
+    this.job(c, p.stand, 'Jacked up, nuts off, wheel off', 9, r => { const w = r.w = [...this.rims(c)], e = w[i]; if (e < 0 || this.s.lug) return; w[i] = -1; r.c.tyres = min(...w); const q = r.ws?.[i]; if (q) r.ws = r.ws.map((v, j) => j === i ? 0 : v); this.hand({ k: 'wheel', e, c: CLASS[c.k], ...(q ? { q } : 0) }, p.x, c.y + .1, p.z, c.yaw); a.snd.play('clank'); a.toast(`${e < .3 ? 'The flat one is off' : 'Wheel off'}. The ${a.drive.name(c)} stands on a block.`); }, 1);
   }
   on(c, i) {
     const { a } = this, p = this.at(c, i), t = this.s.lug; if (t?.k !== 'wheel') return;
-    this.job(c, p.stand, 'Wheel up, nuts on crosswise', 8, r => { if (this.s.lug !== t) return; const w = r.w = [...this.rims(c)], old = w[i]; this.give(); w[i] = t.e; r.c.tyres = min(...w); if (old >= 0) this.hand({ k: 'wheel', e: old, c: CLASS[c.k] }, p.x, c.y + .1, p.z, c.yaw); a.snd.play('done'); this.tell(c, t.e < .3 ? 'Wheel on, but the tyre is flat.' : 'Wheel on.'); }, 1);
+    this.job(c, p.stand, 'Wheel up, nuts on crosswise', 8, r => { if (this.s.lug !== t) return; const w = r.w = [...this.rims(c)], old = w[i]; this.give(); w[i] = t.e; r.c.tyres = min(...w); const q = r.ws?.[i]; if (t.q || q) r.ws = [0, 1, 2, 3].map(j => j === i ? t.q || 0 : r.ws?.[j] || 0); if (old >= 0) this.hand({ k: 'wheel', e: old, c: CLASS[c.k], ...(q ? { q } : 0) }, p.x, c.y + .1, p.z, c.yaw); a.snd.play('done'); this.tell(c, t.e < .3 ? 'Wheel on, but the tyre is flat.' : 'Wheel on.'); }, 1);
   }
   // a repaired tyre: every flat one that is still on
   patched(c) { if (c.auto.w) { c.auto.w = c.auto.w.map(e => e >= 0 && e < .3 ? .92 : e); c.auto.c.tyres = min(...c.auto.w); } }

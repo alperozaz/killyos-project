@@ -52,6 +52,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
 | `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
 | `src/spares.js` | Batteries, wheels, radiators, plugs, bulbs and oil out of one vehicle and into another |
+| `src/tuning.js`, `src/bodykit.js`, `src/workshop.js` | Parts for cars: the tables (what fits what, weight, effect, where they lie), their shapes, and the workshop screen, fitting, taking off and the winch |
+| `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
 | `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
 | `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
@@ -147,7 +149,7 @@ In a browser window Ctrl with W closes the tab and no page may prevent it, so th
 
 A car is searched at one of its doors or at the boot, tailgate or back doors, never from anywhere else. About four in ten are locked: break a window, which is loud and may set off the alarm, or pry the door quietly with a crowbar. A locked boot needs the crowbar or a way in at the front. The door opens, the things lie on the seats or in the boot, and the view comes round to that side.
 
-Jerrycans, water cans, crates and tyres go into a boot, a van, a pickup or onto a truck as well. With one in his arms he stands at the back and presses F, picks it from the right-click list, or drags it across in the window; the same list takes it out again. How much fits is measured, not counted: `pack()` in `src/cars.js` places each thing on the real floor of that boot, so an ordinary car holds eight jerrycans, or a tyre and a few cans, and what is drawn in there is exactly what is there. It stays with the car when somebody drives off. A locked boot has to be opened first.
+Jerrycans, water cans, crates, tyres and car parts go into a boot, a van, a pickup, onto a truck or onto a roof rack as well. With one in his arms he stands at the back and presses F, picks it from the right-click list, or drags it across in the window; the same list takes it out again. How much fits is measured, not counted: `pack()` in `src/cars.js` places each thing on the real floor of that boot, so an ordinary car holds eight jerrycans, or a tyre and a few cans, and what is drawn in there is exactly what is there. It stays with the car when somebody drives off. A locked boot has to be opened first.
 
 Every container opens the same window: what is inside on the left, what he has on the right. Drag things across, double-click for the lot, right-click for a list of everything he can do with a thing. What he leaves behind stays there, and shows on the shelf or in the boot.
 
@@ -198,6 +200,22 @@ Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x
 Eighteen motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
 
 Parts move from one vehicle to another. With the bonnet open the right-click list offers the battery, the radiator, the four spark plugs, the oil and the headlight bulbs, each with the state it is in; the wheels come off at the side. Batteries, radiators and wheels are carried by hand, and lie, stack and ride in boots like anything else. A wheel fits its own size of vehicle: cars; 4x4s, pickups and vans; lorries and buses. A car without a wheel stands on a wooden block. On a motorcycle the repair screen takes out and fits spark plug, battery, chain, carburettor, brake pads, bulb and both wheels. A third of all boots hold a spare wheel, and workshops and petrol stations sell what is missing. `src/spares.js` is all of it.
+
+### Building up a car
+
+Every car takes bolt-on parts, as the motorcycles do, and each one changes how it drives as well as how it looks:
+
+- **For rough ground** (4×4s, pickups, vans, some for lorries): lift kit, all-terrain, mud and beadlock wheels, snorkel, winch bumper, bull bar, skid plate, rock sliders, side steps, wide arches, steel rear bumper. Lifted on mud wheels, a pickup keeps going in sand and mud where the same car as it left the factory crawls, and with a snorkel it wades half a metre deeper.
+- **For the road** (hatchbacks, saloons, taxis): lowering springs, sport bumper, skirts, boot lip, big wing, bonnet scoop, alloy, mesh and deep dish wheels.
+- **For anything**: turbo, sport exhaust (faster, heard further off), quiet silencer (half as loud), long-range tank, roof rack, roof box, spotlights, roof light bar, window mesh (hands do not come through), spiked ram (goes through a crowd).
+
+Paint comes in a main colour, a second colour on roof, bonnet, above or below the crease, four kinds of artwork, and wheels and bumpers of their own colour. It takes cans of spray paint.
+
+The parts have to be found. They lie in car and motorcycle workshops, scrapyards, petrol stations, hardware shops, the fire station and the motocross track, in some boots and on some truck beds, and bolted onto one parked car in ten and every second 4×4. What is on a car comes off anywhere with a tool roll. Parts are carried by hand, one at a time, so a boot, a truck bed or a roof rack saves a lot of walking. They go on only at a garage: his own yard, or a car or motorcycle workshop in town.
+
+There the workshop screen (right click on the car, *Work on the car*, or the Motorcycle button beside it) shows the car with anything tried on, free of charge, and says what is missing. *Fit it* takes the parts out of his arms, off the ground, or out of a boot or bed within 14 metres, and he walks round the car and bolts them on one by one. Old parts are laid beside it.
+
+A winch pulls the car six metres ahead, to a tree if there is one, to a stake in the ground if not: out of a ford, or off the sand.
 
 ## Petrol stations
 

@@ -4,6 +4,7 @@ import { ITEMS, KG, WEAPONS, LUGS, SLOTS, weapon, isDrink } from './sim.js';
 import { picture, ware, layout } from './wares.js';
 import { PEER } from './anims.js';
 import { spare, part } from './spares.js';
+import { ROLLS } from './tuning.js';
 
 const { min, hypot, abs, round, PI } = Math, ORDER = ['food', 'aid', 'tool', 'ammo', 'wear', 'part', 'raw'], kg = w => w < .095 ? `${round(w * 1000)} g` : `${w.toFixed(1)} kg`, count = i => Object.keys(i).reduce((n, k) => n + i[k], 0);
 const TYPE = { food: 'Food and drink', aid: 'First aid', ammo: 'Ammunition', tool: 'Tool', part: 'Machine part', raw: 'Material', wear: 'Clothes' };
@@ -12,7 +13,8 @@ export function sorted(l) {
   const i = {}, w = [], add = (k, n) => { i[k] = (i[k] || 0) + n; }; for (const k in l) { const n = l[k]; if (!(n > 0)) continue; if (k === 'kit') { add('bandage', 2 * n); add('disinfect', n); add('asp', n); } else if (k === 'jerry') w.push({ k, l: min(20, 5 * n) }); else if (WEAPONS[k]) for (let j = 0; j < n; j++) w.push(weapon(k, .55 + .45 * Math.random())); else if (LUGS[k]) for (let j = 0; j < n; j++) w.push(k === 'gasb' ? { k, l: 4 + round(Math.random() * 8) } : spare(k)); else add(k, n); } return { i, w };
 }
 // a few words on what is there
-export const told = (i, w) => { const L = [...w.map(t => (WEAPONS[t.k] || {}).name?.toLowerCase() || LUGS[t.k].n.toLowerCase()), ...Object.entries(i).map(([k, n]) => (n > 1 ? n + ' × ' : '') + ITEMS[k][0].toLowerCase())]; return L.length > 5 ? L.slice(0, 4).join(', ') + ` and ${L.length - 4} more things` : L.join(', '); };
+const lugName = t => t.k === 'wheel' && ROLLS[t.q] ? ROLLS[t.q].n.replace(/^./, c => c.toUpperCase()) : LUGS[t.k].n;
+export const told = (i, w) => { const L = [...w.map(t => (WEAPONS[t.k] || {}).name?.toLowerCase() || lugName(t).toLowerCase()), ...Object.entries(i).map(([k, n]) => (n > 1 ? n + ' × ' : '') + ITEMS[k][0].toLowerCase())]; return L.length > 5 ? L.slice(0, 4).join(', ') + ` and ${L.length - 4} more things` : L.join(', '); };
 export class Loot {
   constructor(a) { Object.assign(this, { a, box: null, sel: null, one: 0, drag: null, heaps: new Map(), last: [0, ''] }); this.wire(document.getElementById('panel')); }
   get s() { return this.a.sim.s; }
@@ -66,7 +68,7 @@ export class Loot {
   list(o, only) { return Object.entries(o).filter(([k, n]) => n > 0 && ITEMS[k] && (!only || only(k))).sort(([p], [q]) => ORDER.indexOf(ITEMS[p][1]) - ORDER.indexOf(ITEMS[q][1]) || ITEMS[p][0].localeCompare(ITEMS[q][0])); }
   pic(k) { return picture(this.a.gfx.r, k); }
   cell(at, id, n, k = id) { const on = this.sel?.[0] === at && this.sel[1] === id; return `<button class="cell${on ? ' on' : ''}" data-c="${at}" data-i="${id}" aria-label="${ITEMS[k][0]}, ${n}, ${kg(n * KG[k])}" aria-pressed="${on}"><img src="${this.pic(k)}" alt="" draggable="false">${n > 1 ? `<b>${n}</b>` : ''}<span>${ITEMS[k][0]}</span></button>`; }
-  big(at, id, t, note = '') { const on = this.sel?.[0] === at && this.sel[1] === id, n = (WEAPONS[t.k] || {}).name || LUGS[t.k].n, W = WEAPONS[t.k]; return `<button class="cell big1${on ? ' on' : ''}" data-c="${at}" data-i="${id}" aria-label="${n}" aria-pressed="${on}">${this.a.arms.img(t.k)}<span>${n}${W?.gun ? `, ${t.m} loaded` : t.l !== undefined || part(t) ? `, ${this.a.carry.full(t)}` : ''}</span>${note}</button>`; }
+  big(at, id, t, note = '') { const on = this.sel?.[0] === at && this.sel[1] === id, n = (WEAPONS[t.k] || {}).name || lugName(t), W = WEAPONS[t.k]; return `<button class="cell big1${on ? ' on' : ''}" data-c="${at}" data-i="${id}" aria-label="${n}" aria-pressed="${on}">${this.a.arms.img(t.k)}<span>${n}${W?.gun ? `, ${t.m} loaded` : t.l !== undefined || part(t) ? `, ${this.a.carry.full(t)}` : ''}</span>${note}</button>`; }
   page() {
     const { a, box: b } = this, { sim } = a, s = this.s, L = b ? this.list(b.i, b.only) : [], w = b ? b.w : [], H = this.list(s.bag), load = sim.load, sel = this.sel;
     const left = `<section class="pane" data-pane="box"><h3>${a.panel === 'loot' ? 'Inside' : b.name}</h3><div class="grid" data-s="box">${w.map((t, i) => this.big('box', '#' + i, t)).join('')}${L.map(([k, n]) => this.cell('box', k, n)).join('')}${L.length || w.length ? '' : `<p>${b.none || 'Nothing left in here.'}</p>`}</div>${b.key === 'store' ? '' : `<button class="big" data-a="all" ${L.length || w.length ? '' : 'disabled'}>Take everything${a.coarse ? '' : ' <kbd>F</kbd>'}</button>`}</section>`;

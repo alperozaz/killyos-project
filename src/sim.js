@@ -4,6 +4,7 @@ import { SKILLS, level as skilled, grade as gradeOf, learnt } from './skills.js'
 import { PIECES, PIECEKG } from './garb.js';
 import { MORE, ALSO, GOODS, BULK, MADE } from './armoury.js';
 import { strays, CANS } from './wild.js';
+import { CARGO } from './tuning.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 // Needs run 0 (fine) to 1 (critical). Modelled on Project Zomboid's moodle system.
 export const NEEDS = {
@@ -59,7 +60,7 @@ export const SLOTS = [['Right shoulder', 1], ['Left shoulder', 1], ['Right side'
 export const weapon = (k, e = 1, m) => ({ k, e, ...(WEAPONS[k].gun ? { m: m ?? WEAPONS[k].mix[0] + (Math.random() * (WEAPONS[k].mix[1] - WEAPONS[k].mix[0] + 1) | 0) } : 0) });
 // things too big for a pocket. r, h: size on the ground. two: takes both arms. max: what it holds. kg: empty, and for each unit inside
 export const LUGS = { jerry: { n: 'Jerrycan', r: .17, h: .45, max: 20, u: 'L', kg: [4, .75] }, water: { n: 'Water can', r: .16, h: .42, max: 40, u: 'cups', kg: [1.2, .3] }, crate: { n: 'Crate', r: .27, h: .33, two: 1, kg: [9, 0] }, tyre: { n: 'Tyre', r: .31, h: .136, two: 1, kg: [8, 0] } };
-Object.assign(LUGS, BULK, MADE);
+Object.assign(LUGS, BULK, MADE, CARGO);
 export const WOUNDS = { scratch: { name: 'Scratch', hp: .04, bleed: .02, germs: .004, heal: 10, pain: .08 }, cut: { name: 'Deep cut', hp: .09, bleed: .13, germs: .012, heal: 36, pain: .18 }, bite: { name: 'Bite', hp: .14, bleed: .15, germs: .030, heal: 60, pain: .28 } };
 // where each bike lives in the garage: x, z, heading
 // a motorcycle by the name it goes by
@@ -127,7 +128,7 @@ export class Sim {
   n(k) { let n = (this.s.bag[k] || 0) + (this.home ? this.s.inv[k] || 0 : 0); for (const o of this.shelves || []) n += o[k] || 0; return n; }
   get stock() { const o = {}; for (const k of [...Object.keys(this.s.bag), ...(this.home ? Object.keys(this.s.inv) : []), ...(this.shelves || []).flatMap(Object.keys)]) o[k] = this.n(k); return o; }
   // spanners, sockets, levers: they hang in the garage, and anywhere else he needs a roll of them with him
-  get tooled() { return !!this.home || this.n('roll') > 0; }
+  get tooled() { return !!this.home || !!this.yard || this.n('roll') > 0; }
   get load() { let w = 0; for (const k in this.s.bag) w += this.s.bag[k] * (KG[k] || .3); return w; }
   get cap() { return CAP + (this.holds || 0) + this.skill('strong') * 7; }
   get easy() { return EASY + (this.holds || 0) * .7 + this.skill('strong') * 7; }
