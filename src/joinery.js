@@ -77,7 +77,10 @@ export class Joiner {
   id(t) { return t.id ??= 'f' + Math.random().toString(36).slice(2, 9); }
   key(t) { return 'j' + this.id(t); }
   // the friend who sits or lies on it
-  by(t) { const { net } = this.a; return net.on && net.mates.find(p => p.on && p.card.bed && hypot(p.x - t.x, p.z - t.z) < .8)?.name || ''; }
+  by(t) { const L = this.in_(t); return L.length > (t.k === 'fbunk' ? 1 : 0) ? L[0].name : ''; }
+  in_(t) { const { net } = this.a; return net.on ? net.mates.filter(p => p.on && p.card.bed && hypot(p.x - t.x, p.z - t.z) < .8) : []; }
+  // how high he lies: in a bunk bed the lower one, or the upper one when somebody has that
+  lies(t) { return t.y + (t.k === 'bedroll' ? .075 : t.k !== 'fbunk' ? .475 : this.in_(t).some(p => p.y < t.y + .9) ? 1.355 : .475); }
   empty(t) { const b = this.s.box['j' + t.id]; return !b || this.a.loot.bare(b); }
   // ---------- building ----------
   // where it is going to stand: in front of him, its front towards him
@@ -102,7 +105,7 @@ export class Joiner {
     if (u === 'keep' || u === 'cool') return this.open(t); if (u === 'stove') return t.f > 0 ? a.kitchen.open(this.hearth(t)) : this.feed(t); if (u === 'light') return this.wick(t); if (u === 'tank') return this.drink(t); if (u === 'power') return toast(`${Math.round((t.e || 0) / 14 * 100)}% in the battery. ${a.estate.power(t.x, t.z) ? 'Lamps and fridges within 25 metres run on it.' : 'It charges when the sun shines.'}`); if (u === 'work') return a.go(this.stand(t), () => { a.free(); a.open('bench'); });
     const w = this.by(t); if (w) return toast(`${w} is there.`, 1); if (a.carry.lug) a.carry.drop(); const out = [me.p.x, me.p.z];
     if (u === 'sit') return a.go([t.x + sin(t.a) * .04, t.z + cos(t.a) * .04, t.a], () => a.perform('sit', { loop: 1, kind: 'sit', seat: 1, out, dy: t.k === 'farm' ? 0 : -.03 }), { ghost: 1 });
-    const no = a.rooms.wary(); if (no) return toast(`${no}.`, 1); if (sim.s.needs.tired < .18) return toast('Not tired enough to sleep.'); a.go(this.side(t), () => { if (t.k === 'fbed' && a.shops.in && !a.shops.in.base) a.rooms.den(a.shops.in); a.perform('sleep', { loop: 1, kind: 'sleep', bed: [t.x, t.y + (t.k === 'bedroll' ? .075 : .475), t.z, t.a], out }); });
+    const no = a.rooms.wary(); if (no) return toast(`${no}.`, 1); if (sim.s.needs.tired < .18) return toast('Not tired enough to sleep.'); a.go(this.side(t), () => { if (t.k === 'fbed' && a.shops.in && !a.shops.in.base) a.rooms.den(a.shops.in); a.perform('sleep', { loop: 1, kind: 'sleep', bed: [t.x, this.lies(t), t.z, t.a], out }); });
   }
   // ---------- fire, light and water ----------
   // a stove or a campfire he built, for the cooking screen
@@ -152,7 +155,7 @@ export class Joiner {
   }
   rollUp(t) { const { a } = this, g = t.g || 'pack.roll.Olive'; a.go(this.side(t), () => a.perform('kneel', { dur: 2.4, kind: 'work', bar: 'Rolling up the bedroll', end: () => { a.free(); if (this.by(t)) return a.toast(`${this.by(t)} is lying on it.`, 1); this.grab(t, () => { a.snd.play('rustle'); const { v, c } = apart(g); if (!wornIn(a.look(), 'pack')) { a.restyle({ pack: v, packCol: c }); a.toast('The bedroll is on his back.'); } else { a.dress.keep(g); a.toast('The bedroll is in his bag.'); } }); } })); }
   // a bench close enough to make things at
-  get place() { const { me } = this.a, t = this.s.things.find(t => t.k === 'fbench' && hypot(t.x - me.p.x, t.z - me.p.z) < 2.4 && abs(t.y - me.p.y) < 1); return t ? this.stand(t) : null; }
+  get place() { const { me } = this.a, t = this.s.things.find(t => t.k === 'fbench' && hypot(t.x - me.p.x, t.z - me.p.z) < 2.4 && abs(t.y - me.p.y) < 1); if (t) return this.stand(t); const g = this.a.base.near(me.p.x, me.p.z, 4, s => s.t === 'garage' && s.lv > 3 && s.p === undefined, me.p.y); if (!g) return null; const w = this.a.yard.benchAt(g); return hypot(w[0] - me.p.x, w[1] - me.p.z) < 2.4 ? w : null; }
   // the list of what he knows, for the building screen
   page(row) { const { sim } = this.a, L = this.known, tool = this.tool; return L.map(k => row(k, LUGS[k].n, JOIN[k].need, `${JOIN[k].note}.`, tool ? '' : 'Needs a screwdriver or a tool roll')).join('') + (L.length < 4 ? '<p>Take a piece of furniture apart with a screwdriver and he learns how it is made. Then he can build it anywhere.</p>' : ''); }
 }

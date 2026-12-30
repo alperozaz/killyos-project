@@ -77,7 +77,7 @@ export class Base {
   // ---------- anywhere but in the yard ----------
   // where a piece would go: { x, z, a, y, r, h, leg, why }. o: see fit() in field.js, and free(x, z): is there room for a body
   site(t, x, z, o) {
-    const B = BUILD[t]; let q; if (B.at) q = fit(this.list, t, x, z, o); else {
+    const B = BUILD[t]; let q; if (t === 'rain') return { x, z, a: 0, r: 0, y: o.floor(x, z, o.y), why: 'Only in the yard of the garage. A water tank does this elsewhere' }; if (B.at) q = fit(this.list, t, x, z, o); else {
       // loose pieces take the heading of what stands near them, and fences join on at the ends
       let a = o.a + o.turn * PI / 4, n = null, bd = 4; if (B4[t]) for (const s of this.list) if (own(s) && B4[s.t]) { const d = hypot(s.x - x, s.z - z); if (d < bd) { bd = d; n = s; } } if (n) a = n.a + o.turn * PI / 4; q = { x, z, a, r: 0, y: 0 }; if (B4[t]) { let best = .75, sx = 0, sz = 0; for (const e of this.ends(q = { ...q, t })) for (const s of this.list) if (own(s) && B4[s.t]) for (const f of this.ends(s)) { const d = hypot(f[0] - e[0], f[1] - e[1]); if (d < best) { best = d; sx = f[0] - e[0]; sz = f[1] - e[1]; } } q.x += sx; q.z += sz; delete q.t; }
       const w = widthOf(t) / 2, d = B.d / 2, L = [[0, 0], [-w, 0], [w, 0], ...d > .3 ? [[-w, -d], [w, -d], [w, d], [-w, d]] : []].map(([u, v]) => o.floor(...toW(q, u, v), o.y + .4)), lo = min(...L), hi = max(...L); q.y = t === 'garage' ? hi + .06 : B.flat || d > .3 ? L[0] : lo; q.why = hi - lo > (t === 'garage' ? .85 : d > .3 ? .5 : 1.1) ? t === 'garage' ? `The ground is not level enough: ${(hi - lo).toFixed(1)} m from corner to corner` : 'Too steep here' : null;

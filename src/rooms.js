@@ -102,7 +102,7 @@ export class Rooms {
   }
   // sit down on it, and then do something else there. key: what he does with his hands
   sit(s, f, then, key = 'sit', o = {}) { const { a } = this, { me } = a, q = this.seat(s, f); if (!q) return a.toast('Every chair is on the floor.', 1); if (a.carry.lug) a.carry.drop(); const out = [me.p.x, me.p.z], y = aisle(f).t === 'sofa' || aisle(f).t === 'arm' ? 0 : -.03; a.go(q, () => { a.perform(key, { loop: 1, kind: 'sit', seat: 1, out, dy: y, ...o }); then?.(); }, { ghost: 1 }); }
-  mag() { const { a } = this, m = a.me.act; a.perform('read', { ...this.keep(m), dur: 7, loop: 0, kind: 'sit', bar: 'Reading a magazine', end: () => { a.sim.take({ mag: 1 }); a.sim.add('boredom', -.5); a.sim.add('stress', -.16); a.sim.add('sad', -.06); this.lean(m); } }); }
+  mag() { const { a } = this, m = a.me.act; a.perform('read', { ...this.keep(m), dur: 7, loop: 0, kind: 'sit', bar: 'Reading a magazine', end: () => { a.sim.take({ mag: 1 }); a.sim.add('boredom', -.5); a.sim.add('stress', -.16); a.sim.add('sad', -.06); this.lean(m); const l = a.estate.read(); if (l) a.toast(`An old do-it-yourself page: he now knows how to make a ${l}.`); } }); }
   keep(m) { return m?.seat ? { seat: 1, out: m.out, dy: m.dy } : {}; }
   // back to just sitting there
   lean(m) { const { a } = this; if (m?.seat) a.perform('sit', { loop: 1, kind: 'sit', ...this.keep(m) }); else a.free(); a.draw(); a.save(); }
