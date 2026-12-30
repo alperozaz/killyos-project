@@ -25,6 +25,9 @@ const SHAPE = {
     k.add('jug', rbox(.155, .30, .262, .040, 0, .158, 0), rbox(.128, .05, .200, .020, 0, .318, -.012)); for (const y of [.085, .158, .231]) k.add('jug', rbox(.162, .014, .268, .006, 0, y, 0)); k.add('white', rod([0, .318, .096], [0, .352, .116], .030, .028, 10), box(.004, .10, .13, .0795, .162, 0), box(.004, .10, .13, -.0795, .162, 0));
     k.add('jug', pipe([[0, .325, -.098], [0, .392, -.090], [0, .402, -.040], [0, .398, .024], [0, .335, .044]], .0145, 14, 6));
   },
+  pail: k => {
+    const t = p => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(Math.max(q[0], .0001), q[1])), 18); k.add('blue', t([[0, .004], [.098, 0], [.103, .006], [.128, .232], [.134, .238], [.134, .246], [.126, .246], [.100, .012], [0, .012]])); k.add('steel', pipe([[-.130, .226, 0], [-.128, .300, 0], [-.090, .378, 0], [0, .402, 0], [.090, .378, 0], [.128, .300, 0], [.130, .226, 0]], .0042, 26, 5)); k.add('white', rod([-.045, .4015, 0], [.045, .4015, 0], .011, .011, 8));
+  },
   crate: k => {
     const W = .46, D = .38, H = .32; for (const x of [1, -1]) for (const z of [1, -1]) k.add('wood', box(.038, H, .038, x * (W / 2 - .032), H / 2, z * (D / 2 - .032))); for (const y of [.055, .160, .265]) for (const s of [1, -1]) k.add('ply', box(W, .088, .014, 0, y, s * (D / 2 - .006)), box(.014, .088, D - .03, s * (W / 2 - .006), y, 0));
     k.add('wood', box(W - .03, .014, D - .03, 0, .02, 0)); for (const s of [1, -1]) k.add('dark', pipe([[s * .232, .262, -.055], [s * .256, .222, -.03], [s * .256, .222, .03], [s * .232, .262, .055]], .008, 8, 5), box(.004, .06, .12, s * .234, .165, 0)); k.add('dark', box(.13, .05, .004, 0, .162, .191), box(.13, .05, .004, 0, .162, -.191));
@@ -39,7 +42,7 @@ const SHAPE = {
 };
 Object.assign(SHAPE, PIECESHAPE);
 // where a hand takes hold: height and how far towards the spout; for two hands, how far each is from the middle
-const GRIP = { jerry: [.432, -.016], water: [.402, -.010], batt: [.228, 0], gasb: [.580, 0], skate: [.075, 0] }, HUG = { cycle: .20, crate: .262, tyre: .318, wheel: .318, mwheel: .330, rad: .290 }; for (const k in MADE) if (MADE[k].hug) HUG[k] = MADE[k].hug; for (const k in CARGO) HUG[k] = CARGO[k].hug;
+const GRIP = { jerry: [.432, -.016], water: [.402, -.010], pail: [.402, 0], batt: [.228, 0], gasb: [.580, 0], skate: [.075, 0] }, HUG = { cycle: .20, crate: .262, tyre: .318, wheel: .318, mwheel: .330, rad: .290 }; for (const k in MADE) if (MADE[k].hug) HUG[k] = MADE[k].hug; for (const k in CARGO) HUG[k] = CARGO[k].hug;
 // a van's wheel is bigger than a car's, and a lorry's bigger again
 // a skateboard hangs from his hand nose up, its top against his leg
 const UPRIGHT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0)));
@@ -53,7 +56,7 @@ export class Carry {
   get kg() { const l = this.lug; return l ? partKg(l) || LUGS[l.k].kg[0] + LUGS[l.k].kg[1] * (l.l || 0) : 0; }
   get two() { return this.lug ? LUGS[this.lug.k].two || 0 : 0; }
   name(t) { return (WEAPONS[t.k] || {}).name?.toLowerCase() || (isRoll(t) ? specOf(t).n : t.k === 'wheel' && ROLLS[t.q] ? ROLLS[t.q].n : LUGS[t.k].n.toLowerCase()); }
-  full(t) { if (isRoll(t)) return this.a.roll.about(t); if (kitOf(t)) return `fits ${goesOn(kitOf(t))}`;  return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : t.k === 'water' ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
+  full(t) { if (isRoll(t)) return this.a.roll.about(t); if (kitOf(t)) return `fits ${goesOn(kitOf(t))}`;  return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : LUGS[t.k].wet ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
   text(t) { const f = this.full(t); return this.name(t) + (f ? ` (${f})` : ''); }
   model(k, t) { if (k.includes(':')) { const [a, c, p] = k.split(':'); k = a; t = { k, c, p: +p }; } if (isRoll({ k })) { const b = build(t || { k }); b.pose({ steer: .30, crank: .5 }); return b.g; } const x = kitOf({ k }); if (x || k === 'wheel') { const g = new THREE.Group(), m = new THREE.InstancedMesh(x ? loose(x) : wheelOf(t?.c || 'car', t?.q), this.a.city.street.car, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); return g; } return k === 'bedroll' ? bedroll(t || {}) : WEAPONS[k] ? this.a.arms.lying(k) : t ? sized(mk(SHAPE[k]), t) : mk(SHAPE[k]); }
   // everything of one kind, wherever it is: [thing, where, x, z]
@@ -72,10 +75,10 @@ export class Carry {
       if (lug.k === 'jerry' && lug.l > .05) a.cars.near(3, c => { if (c.wreck !== undefined || c.by) return; const p = a.cars.cap(c), d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z)), f = a.cars.tank(c); if (d < 1.05 && !(f > a.drive.tank(c) - .5)) put(d * .7, { id: 'pourcar', c, label: `Pour into the ${a.drive.name(c)}${f === null ? '' : ` (${f.toFixed(1)} of ${a.drive.tank(c)} L)`}` }); });
       a.cars.near(3, c => { for (const p of a.cars.offer(c)) { const d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1); if (d < .92 && a.cars.room(c, lug, undefined, p)) put(max(.07, d * .7 - .05), { id: 'stow', c, p, label: `Put the ${n} ${a.cars.into(c, p)}` }); } });
       if (a.net.guest && lug.k === 'jerry' && lug.l > .05 && s.gen.fuel < GEN - .1) { const d = hypot(max(0, abs(x - 5.6) - .43), max(0, abs(z - .4) - .28)); if (d < .95) put(d, { id: 'genfill', label: `Pour into the generator (${s.gen.fuel.toFixed(1)} of ${GEN} L)` }); }
-      if (lug.k === 'water') { const d = hypot(x - 3.9, z + 2.45); if (d < 1.1) if (lug.l >= 1 && s.water < BARREL) put(d * .5, { id: 'barrel', label: 'Empty the water can into the barrel' }); else if (lug.l < 1 && s.water >= 1) put(d * .5, { id: 'draw', label: 'Fill the water can from the barrel' }); }
+      if (LUGS[lug.k].wet) { const d = hypot(x - 3.9, z + 2.45); if (d < 1.1) if (lug.l >= 1 && s.water < BARREL) put(d * .5, { id: 'barrel', label: `Empty the ${n} into the barrel` }); else if (lug.l < 1 && s.water >= 1) put(d * .5, { id: 'draw', label: `Fill the ${n} from the barrel` }); }
       if (lug.k === 'crate' && hypot(x - .15, z + 2.55) < 1.1) put(.1, { id: 'break', label: 'Break the crate up for planks' });
       if (this.two && !LUGS[lug.k].roll) for (const p of base.list) if (p.t === 'fire' && p.p === undefined && p.up === undefined && hypot(p.x - x, p.z - z) < 1.15) put(.1, { id: 'burn', p, label: `Burn the ${n}` });
-      if (!best && lug.k === 'water' && lug.l >= 1 && s.needs.thirst > .2) put(3, { id: 'sip', label: 'Drink from the water can' });
+      if (!best && LUGS[lug.k].wet && lug.l >= 1 && s.needs.thirst > .2) put(3, { id: 'sip', label: `Drink from the ${n}` });
       if (!best && LUGS[lug.k].roll === 2 && !a.city.room(x, z, 0, me.p.y)) put(3, { id: 'ride', t: lug, label: 'Ride the skateboard' });
       return best && { ...best, d: bd };
     }
@@ -105,8 +108,8 @@ export class Carry {
     if (o.id === 'unstrap') { const r = s.bikes[o.i]; this.toBike(o, -.62, () => a.claim('v|bike' + o.i, () => a.perform('lash', { off: () => a.net.drop('v|bike' + o.i), dur: .9, kind: 'work', bar: 'Undoing the straps', end: () => { if (!s.lug && r.load) { s.lug = r.load; r.load = null; this.took(); } done(); } }))); return 1; }
     if (o.id === 'genfill') { a.go([5.6, me.p.z > .4 ? 1.24 : -.42, me.p.z > .4 ? PI : 0], () => { POUR.y = .74; POUR.z = .66; const g = s.gen; this.flow(GEN - g.fuel, n => { g.fuel += n; }, 'Fuelling the generator', () => done(`About ${Math.round(g.fuel / .25)} hours of fuel in the generator.`)); }); return 1; }
     if (o.id === 'barrel') { a.go([3.55, -2.4, PI / 2], () => { POUR.y = 1.10; POUR.z = .60; this.flow(BARREL - s.water, n => { s.water = min(BARREL, s.water + n); }, 'Filling the barrel', () => { s.water = Math.round(s.water); done(`${s.water} cups in the barrel.`); }); }); return 1; }
-    if (o.id === 'draw') { a.go([3.55, -2.4, PI / 2], () => a.perform('search', { dur: 3, kind: 'work', bar: 'Filling the water can', end: () => { const n = min(s.lug.max || LUGS.water.max, s.water); s.water -= n; s.lug.l = n; snd.play('slosh'); done(); } })); return 1; }
-    if (o.id === 'fount') { a.go([me.p.x, me.p.z, atan2(o.p.x - me.p.x, o.p.z - me.p.z)], () => a.perform('search', { dur: 4, kind: 'work', bar: 'Filling the water can', end: () => { s.lug.l = LUGS.water.max; snd.play('slosh'); done('Full. Forty cups for the barrel at home.'); } })); return 1; }
+    if (o.id === 'draw') { a.go([3.55, -2.4, PI / 2], () => a.perform('search', { dur: 3, kind: 'work', bar: `Filling the ${this.name(s.lug)}`, end: () => { const n = min(LUGS[s.lug.k].max, s.water); s.water -= n; s.lug.l = n; snd.play('slosh'); done(); } })); return 1; }
+    if (o.id === 'fount') { a.go([me.p.x, me.p.z, atan2(o.p.x - me.p.x, o.p.z - me.p.z)], () => a.perform('search', { dur: 4, kind: 'work', bar: `Filling the ${this.name(s.lug)}`, end: () => { s.lug.l = LUGS[s.lug.k].max; snd.play('slosh'); done(`Full. ${s.lug.l} cups of it.`); } })); return 1; }
     if (o.id === 'sip') { a.perform('drink', { end: () => { if (s.lug) s.lug.l = max(0, s.lug.l - 1); a.sim.add('thirst', -.45); done(); } }); return 1; }
     if (o.id === 'break') { a.go([.15, -2.38, PI], () => a.perform('craft', { dur: 3.4 / a.sim.rate('build'), skill: 'build', kind: 'work', bar: 'Claw hammer: breaking the crate up', end: () => { s.lug = null; a.sim.give({ plank: 3, nails: 6 }); snd.play('done'); done('Three planks and a few nails.'); } })); return 1; }
     if (o.id === 'burn') { const t = s.lug; s.lug = null; o.p.fuel = min(24, (o.p.fuel || 0) + (t.k === 'tyre' ? 10 : 8)); snd.play('set'); done(t.k === 'tyre' ? 'Thick black smoke, and it will burn for hours.' : 'That will burn for a while.'); return 1; }
@@ -114,7 +117,7 @@ export class Carry {
   toBike(o, lz, then) { const { a } = this, q = a.bs[o.i], side = o.lx < 0 ? -1 : 1, [x, z] = a.bikeLocal(side * .64, lz, q); a.go([x, z, q.yaw - side * PI / 2], then); }
   fillBike(o) { const { a, s } = this, q = a.bs[o.i], r = s.bikes[o.i], B = called(r); if (q.on) return a.toast('Kill the engine first.', 1); this.toBike(o, .12, () => { POUR.y = this.top(a.bikes3d[o.i], [.04, .12, .20]); POUR.z = .66; this.flow(TANK - r.fuel, n => { r.fuel += n; }, `Filling the ${B}`, () => { a.free(); a.toast(`${B}: ${r.fuel.toFixed(1)} of ${TANK} litres. ${s.lug?.l > .05 ? `${s.lug.l.toFixed(1)} left in the can.` : 'The can is empty.'}`); a.draw(); a.save(); }); }); }
   // it runs out as he pours, so stopping halfway leaves the rest in the can
-  flow(room, give, bar, end) { const { a } = this, t = this.lug, K = LUGS[t.k], n = min(room, t.l), rate = K.max / 11, dur = .75 + n / rate; let was = 0; POUR.l = t.l / K.max; a.perform('pour', { dur, kind: 'work', bar, tick: u => { const k = clamp((u * dur - .55) / (dur - .75)), d = (k - was) * n; was = k; t.l = max(0, t.l - d); give(d); POUR.l = t.l / K.max; this.wet = k > 0 && k < 1; }, end: () => { this.wet = 0; if (t.l < .02) t.l = 0; end(); } }); }
+  flow(room, give, bar, end) { const { a } = this, t = this.lug, K = LUGS[t.k], fuel = t.k === 'jerry', neat = !fuel || a.sim.n('funnel') > 0, lost = neat ? 0 : .06, n = min(room / (1 - lost), t.l), rate = K.max / (fuel && neat ? 8 : 11), dur = .75 + n / rate; let was = 0; POUR.l = t.l / K.max; a.perform('pour', { dur, kind: 'work', bar, tick: u => { const k = clamp((u * dur - .55) / (dur - .75)), d = (k - was) * n; was = k; t.l = max(0, t.l - d); give(d * (1 - lost)); POUR.l = t.l / K.max; this.wet = k > 0 && k < 1; }, end: () => { this.wet = 0; if (t.l < .02) t.l = 0; end(); } }); }
   took() { const { snd } = this.a; this.a.me.weapon &&= this.two ? 0 : WEAPONS[this.a.sim.weapon].long || WEAPONS[this.a.sim.weapon].both ? 0 : 1; if (this.lug.l > 1) snd.play('slosh'); snd.play('set', .5); }
   // then: what he goes on to do with it. slot: whose place a weapon takes, when he has been told
   lift(t, then, slot) {
@@ -167,7 +170,7 @@ export class Carry {
       else if (w === 'pour') { const [X, Y, Z] = POUR.at; p.set(x + X * c + Z * n, me.p.y + Y, z - X * n + Z * c); q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), POUR.a)); }
       else { const X = K.two ? .66 : .50, Z = .04; p.set(x + X * c + Z * n, 0, z - X * n + Z * c); p.y = city.floor(p.x, p.z, me.p.y); }
       this.k = min(1, this.k + dt / .2); if (this.k < 1 && from.p.x < 1e8) { const u = this.k * this.k * (3 - 2 * this.k); g.position.lerpVectors(from.p, p, u); g.quaternion.copy(from.q).slerp(q, u); } else { g.position.copy(p); g.quaternion.copy(q); }
-      const J = this.jet; J.visible = !!(w === 'pour' && this.wet); if (J.visible) { J.position.set(0, .385, .172).applyQuaternion(g.quaternion).add(g.position); J.scale.set(1, .10, 1); J.material.color.setHex(lug.k === 'water' ? 0x9cc4d4 : 0xb08a3a); }
+      const J = this.jet; J.visible = !!(w === 'pour' && this.wet); if (J.visible) { J.position.set(0, .385, .172).applyQuaternion(g.quaternion).add(g.position); J.scale.set(1, .10, 1); J.material.color.setHex(K.wet ? 0x9cc4d4 : 0xb08a3a); }
     } else { this.now = ''; this.jet.visible = false; } this.last = lug;
     for (const [t, g] of mesh) if (!seen.has(t)) { g.removeFromParent(); mesh.delete(t); }
   }

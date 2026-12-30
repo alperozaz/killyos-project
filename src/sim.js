@@ -7,6 +7,7 @@ import { MORE, ALSO, GOODS, BULK, MADE } from './armoury.js';
 import { strays, CANS } from './wild.js';
 import { CARGO } from './tuning.js';
 import { CRAFTS } from './crude.js';
+import { LARDER, DISH, mealName, clocked } from './meals.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 // Needs run 0 (fine) to 1 (critical). Modelled on Project Zomboid's moodle system.
 export const NEEDS = {
@@ -22,14 +23,14 @@ export const NEEDS = {
 export const level = v => v > .9 ? 4 : v > .7 ? 3 : v > .5 ? 2 : v > .3 ? 1 : 0;
 export const TOOLS = { socket: 'Socket set', spanner: 'Combination spanners', screwdriver: 'Screwdrivers', plugsocket: 'Plug socket', brush: 'Wire brush', gauge: 'Feeler gauge', levers: 'Tyre levers', pump: 'Foot pump', breaker: 'Chain breaker', multimeter: 'Multimeter', iron: 'Soldering iron', hammer: 'Claw hammer', scraper: 'Gasket scraper', hands: 'Bare hands', gun: 'Spray gun' };
 export const ITEMS = { beans: ['Canned beans', 'food'], peaches: ['Canned peaches', 'food'], beer: ['Beer', 'food'], coffee: ['Cold coffee', 'food'], plug: ['Spark plug', 'part'], cleaner: ['Carb cleaner', 'part'], acid: ['Battery acid', 'part'], oil: ['Engine oil (litre)', 'part'], lube: ['Chain lube', 'part'], patch: ['Tube patch', 'part'], gasket: ['Head gasket', 'part'], bulb: ['Headlight bulb', 'part'], loom: ['Wiring loom', 'part'], sand: ['Sandpaper', 'part'], polish: ['Metal polish', 'part'], pads: ['Brake pads', 'part'], paint: ['Spray paint', 'part'], rubber: ['Inner tube scrap', 'raw'], glue: ['Rubber cement', 'raw'], card: ['Gasket sheet', 'raw'], wire: ['Copper wire', 'raw'], tape: ['Electrical tape', 'raw'], plank: ['Plank', 'raw'], nails: ['Nails', 'raw'], pistol: ['9 mm pistol', 'weapon'], shotgun: ['Double-barrel shotgun', 'weapon'], rifle: ['Hunting rifle', 'weapon'], g3: ['G3 army rifle', 'weapon'], rounds: ['9 mm rounds', 'ammo'], cart: ['7.62 rifle cartridges', 'ammo'], shells: ['Shotgun shells', 'ammo'], bat: ['Nail bat', 'weapon'], axe: ['Axe', 'weapon'], crowbar: ['Crowbar', 'weapon'], sheet: ['Corrugated sheet', 'raw'], scrap: ['Scrap metal', 'raw'], barb: ['Barbed wire', 'raw'], tin: ['Empty can', 'raw'], log: ['Log', 'raw'], rag: ['Clean rag', 'raw'], seed: ['Seed potato', 'raw'], bandage: ['Bandage', 'aid'], disinfect: ['Disinfectant', 'aid'], pills: ['Antibiotics', 'aid'], potato: ['Potato', 'food'], crisps: ['Crisps', 'food'], link: ['Master link', 'part'], roll: ['Tool roll', 'part'], tuna: ['Tinned tuna', 'food'], olives: ['Jar of olives', 'food'], pasta: ['Makarna, uncooked', 'food'], simit: ['Stale simit', 'food'], bread: ['Hard bread', 'food'], sucuk: ['Sucuk', 'food'], cheese: ['Old kaşar', 'food'], apple: ['Wrinkled apple', 'food'], tomato: ['Soft tomato', 'food'], choc: ['Chocolate bar', 'food'], lokum: ['Box of lokum', 'food'], wbot: ['Bottled water', 'food'], cola: ['Can of cola', 'food'], raki: ['Rakı', 'food'], mag: ['Magazine', 'food'], asp: ['Painkillers', 'aid'], biscuit: ['Biscuits', 'food'], honey: ['Jar of honey', 'food'], milk: ['Long-life milk', 'food'], juice: ['Carton of juice', 'food'], nuts: ['Hazelnuts', 'food'], ration: ['Army ration', 'food'], baton: ['Police baton', 'weapon'], faxe: ['Fire axe', 'weapon'], curtain: ['Curtain', 'raw'], linen: ['Bed sheet', 'raw'], ebot: ['Empty bottle', 'raw'], pbot: ['Empty plastic bottle', 'raw'], ejar: ['Empty jar', 'raw'], gbot: ['Bottle of water', 'food'], wjar: ['Jar of water', 'food'], drag: ['Dirty rag', 'raw'], stone: ['Stone', 'raw'], fuel: ['Bottle of petrol', 'raw'], bomb: ['Petrol bomb', 'ammo'], scissors: ['Scissors', 'tool'], needle: ['Needle and thread', 'tool'], opener: ['Can opener', 'tool'], knife: ['Kitchen knife', 'weapon'] };
-Object.assign(ITEMS, PIECES); for (const k in GOODS) ITEMS[k] = GOODS[k].slice(0, 2);
+Object.assign(ITEMS, PIECES); for (const G of [GOODS, LARDER]) for (const k in G) ITEMS[k] = G[k].slice(0, 2);
 // what one of each weighs, in kilograms, and what he can bear: from EASY on it slows him, CAP is all he can lift
 export const KG = { roll: 2.4, beans: .45, peaches: .5, beer: .55, coffee: .28, plug: .06, cleaner: .4, acid: 1, oil: .9, lube: .35, patch: .06, gasket: .1, bulb: .04, loom: .25, sand: .03, polish: .2, pads: .3, paint: .45, rubber: .1, glue: .05, card: .1, wire: .3, tape: .08, plank: 1.5, nails: .01, rounds: .012, cart: .025, shells: .045, sheet: 2.6, scrap: 1, barb: .9, tin: .05, log: 8, rag: .08, seed: .1, bandage: .05, disinfect: .2, pills: .04, asp: .03, potato: .18, crisps: .08, link: .02, tuna: .19, olives: .5, pasta: .5, simit: .12, bread: .35, sucuk: .3, cheese: .35, apple: .16, tomato: .14, choc: .1, lokum: .35, wbot: .52, cola: .35, raki: .7, mag: .2, biscuit: .2, honey: .45, milk: 1.05, juice: 1.05, nuts: .25, ration: .8, curtain: 1.2, linen: .8, ebot: .3, pbot: .03, ejar: .22, gbot: .8, wjar: .6, drag: .08, stone: .35, fuel: .7, bomb: .75, scissors: .12, needle: .02, opener: .1 }, EASY = 14, CAP = 26;
-Object.assign(KG, PIECEKG); for (const k in GOODS) KG[k] = GOODS[k][2];
+Object.assign(KG, PIECEKG); for (const G of [GOODS, LARDER]) for (const k in G) KG[k] = G[k][2];
 // keys and patterns of locks: one kind for every car and motorcycle there is, named after it. keys.js says how
 let call = () => ''; export const naming = f => { call = f; };
-const turned = (o, make) => Object.setPrototypeOf(o, new Proxy({}, { get(_, k) { return typeof k === 'string' && /^(key|cast)\../.test(k) ? make(...k.split(/\.(.*)/s)) : Object.prototype[k]; } }));
-turned(ITEMS, (kind, id) => [call(kind, id), 'tool']); turned(KG, () => .03);
+const turned = (o, make) => Object.setPrototypeOf(o, new Proxy({}, { get(_, k) { return typeof k === 'string' && /^(key|cast|meal)\../.test(k) ? make(...k.split(/\.(.*)/s)) : Object.prototype[k]; } }));
+turned(ITEMS, (kind, id) => kind === 'meal' ? [mealName('meal.' + id), 'food'] : [call(kind, id), 'tool']); turned(KG, kind => kind === 'meal' ? .42 : .03);
 const S = (tool, text, t, use) => ({ tool, text, t, use });
 const clean = (what, tool = 'socket') => [S(tool, `Unbolt and check the ${what}`, 3), S('brush', 'Brush off the scale', 4, { sand: 1 }), S('hands', 'Polish and refit', 3, { polish: 1 })];
 // low: kneel beside it. pos: where to stand in bike space [x, z]
@@ -65,7 +66,7 @@ export const SLOTS = [['Right shoulder', 1], ['Left shoulder', 1], ['Right side'
 // a weapon is a thing of its own: k what it is, e how sound it is, m how many rounds are in it
 export const weapon = (k, e = 1, m) => ({ k, e, ...(WEAPONS[k].gun ? { m: m ?? WEAPONS[k].mix[0] + (Math.random() * (WEAPONS[k].mix[1] - WEAPONS[k].mix[0] + 1) | 0) } : 0) });
 // things too big for a pocket. r, h: size on the ground. two: takes both arms. max: what it holds. kg: empty, and for each unit inside
-export const LUGS = { jerry: { n: 'Jerrycan', r: .17, h: .45, max: 20, u: 'L', kg: [4, .75] }, water: { n: 'Water can', r: .16, h: .42, max: 40, u: 'cups', kg: [1.2, .3] }, crate: { n: 'Crate', r: .27, h: .33, two: 1, kg: [9, 0] }, tyre: { n: 'Tyre', r: .31, h: .136, two: 1, kg: [8, 0] }, cycle: { n: 'Bicycle', r: .28, h: .74, two: 1, roll: 1, long: 1.6, kg: [13, 0] }, skate: { n: 'Skateboard', r: .16, h: .13, roll: 2, flat: 1, kg: [2.8, 0] } };
+export const LUGS = { jerry: { n: 'Jerrycan', r: .17, h: .45, max: 20, u: 'L', kg: [4, .75] }, water: { n: 'Water can', r: .16, h: .42, max: 40, u: 'cups', wet: 1, kg: [1.2, .3] }, pail: { n: 'Bucket', r: .15, h: .27, max: 16, u: 'cups', wet: 1, kg: [.9, .3] }, crate: { n: 'Crate', r: .27, h: .33, two: 1, kg: [9, 0] }, tyre: { n: 'Tyre', r: .31, h: .136, two: 1, kg: [8, 0] }, cycle: { n: 'Bicycle', r: .28, h: .74, two: 1, roll: 1, long: 1.6, kg: [13, 0] }, skate: { n: 'Skateboard', r: .16, h: .13, roll: 2, flat: 1, kg: [2.8, 0] } };
 Object.assign(LUGS, BULK, MADE, CARGO);
 export const WOUNDS = { scratch: { name: 'Scratch', hp: .04, bleed: .02, germs: .004, heal: 10, pain: .08 }, cut: { name: 'Deep cut', hp: .09, bleed: .13, germs: .012, heal: 36, pain: .18 }, bite: { name: 'Bite', hp: .14, bleed: .15, germs: .030, heal: 60, pain: .28 } };
 // where each bike lives in the garage: x, z, heading
@@ -122,7 +123,7 @@ export function migrate(s, pos) {
   if (!s) return s; if (s.bikes) { if (!s.shore) for (const r of s.bikes) if (!r.w) r.seen = 1; return equip(s); } const v = { ...vtwin(), cond: { ...vtwin().cond, ...s.cond }, prog: s.prog || {}, fuel: s.fuel ?? 1.6, cfg: s.cfg ? { ...s.cfg, model: 'vtwin' } : null }; if (pos && (Math.abs(pos[0]) > 5 || Math.abs(pos[1]) > 4.5)) v.pos = pos; for (const k in STOCK) s.inv[k] = (s.inv[k] || 0) + Math.ceil(STOCK[k] / 2); for (const k of ['cond', 'prog', 'fuel', 'cfg']) delete s[k]; s.bikes = [alpx(), v]; s.cur = 1; return equip(s);
 }
 export class Sim {
-  constructor(s) { this.s = s || fresh(); learnt(this.s); }
+  constructor(s) { this.s = s || fresh(); learnt(this.s); clocked(() => this.s.day * 24 + this.s.min / 60); }
   // how good he is at something, 0 to 1, and doing some more of it (skills.js). rate: how fast he works at it, tired and sad as he may be
   skill(k) { return skilled(k, this.s.skills[k]); }
   did(k, n) { const S = this.s.skills, a = gradeOf(this.skill(k)); S[k] = Math.min(SKILLS[k].full, (S[k] || 0) + n); const b = gradeOf(this.skill(k)); if (b > a) this.grew?.(k, b); }
@@ -215,7 +216,7 @@ export class Sim {
   get top() { const c = this.bk.cond; return this.alp ? (c.frontWheel < .3 ? 3.2 : 50.5) * (.8 + .2 * clamp(c.engine)) : (c.frontWheel < .3 ? 3.2 : 25) * (.55 + .45 * clamp(c.engine)); }
 }
 // ---------- finds ----------
-export const isDrink = k => /^(beer|coffee|wbot|cola|raki|milk|juice|gbot|wjar)$/.test(k);
+export const isDrink = k => /^(beer|coffee|wbot|cola|raki|milk|juice|gbot|wjar)$/.test(k) || k.startsWith('meal.') && !!DISH[k.split('.')[1]]?.drink;
 // what is left in his hand when it is eaten or drunk, what an empty holds when it is filled at a tap, and the tins that do not open by themselves
 export const EMPTY = { beans: 'tin', peaches: 'tin', tuna: 'tin', corn: 'tin', chick: 'tin', dolma: 'tin', jam: 'ejar', cola: 'tin', coffee: 'tin', beer: 'ebot', raki: 'ebot', gbot: 'ebot', wbot: 'pbot', olives: 'ejar', honey: 'ejar', wjar: 'ejar' }, FILL = { pbot: 'wbot', ebot: 'gbot', ejar: 'wjar' }, TINS = { beans: 1, peaches: 1, tuna: 1, corn: 1, chick: 1, dolma: 1 };
 export const pickUp = l => { const o = {}; for (const [q, p, n = 1] of l) if (Math.random() < p) { const L = q.split('|'), k = L[Math.random() * L.length | 0]; o[k] = 1 + (Math.random() * n | 0); } return o; };

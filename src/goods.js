@@ -1,6 +1,7 @@
 // What stands in the shops: which aisle belongs to which trade, what each one still holds, and every product and fixture as a few chunky shapes.
 // What you see is what you get: the useful things on a shelf are exactly the ones a search will find there.
 import { FINDS } from './crude.js';
+import { LARDERS } from './meals.js';
 import * as THREE from 'three';
 import { AMMO } from './armoury.js';
 import { LAYER as L } from './facade.js';
@@ -116,8 +117,9 @@ export const LOW = { disp: 1.0, table: .78, desk: .78, sdesk: .72, exam: .82, be
 // things you cannot see into are always worth a look
 export const SHUT = { till: 1, drawer: 1, locker: 1, cab: 1, desk: 1, depot: 1, truck: 1, ...ROOMSHUT, ...OPAQUE };
 // what he makes bows and arrows of, put in with the rest (crude.js)
-for (const k in FINDS) if (AISLE[k]) AISLE[k].more = FINDS[k];
+for (const L of [FINDS, LARDERS]) for (const k in L) if (AISLE[k]) AISLE[k].more = [...(L === FINDS ? [] : FINDS[k] || []), ...L[k]];
 const sticks = (c, tip, n = 5) => [.5, (A, a, h, o) => { for (let i = 0; i < n; i++) A.box(a + (i % 2) * .02, h + (i > 2 ? .014 : 0), o - .05 + (i % 3) * .035, .44, .012, .012, i % 2 ? c : tip); }];
+Object.assign(P, { rice: pack('#efe9d8', .13, .2, .08), lentil: pack('#d8702a', .13, .19, .08), tea: pack('#a8241c', .11, .14, .07), onion: ball('#b8843f', .05), frying: flask('#d8b02a', '#e0b020', .045, .19, .06), pot: [.27, (A, a, h, o) => { A.can(a, h, o, .115, .13, '#a9adb0', { n: 9, cap: '#3a3c3e' }); A.box(a, h + .1, o, .3, .02, .03, '#2a2a2b'); }], lighter: tiny('#c4351f', '#b9bdc0'), soap: tiny('#8ab48a', '#e6efe0'), funnel: [.17, (A, a, h, o) => A.can(a, h, o, .03, .13, '#d8702a', { n: 8, r1: .075, cap: '#8a4418' })], hose: coil('#3f6a4a', .12, .07, '#26322a'), pail: [.29, (A, a, h, o) => { A.can(a, h, o, .10, .22, '#3f6f8a', { n: 9, r1: .13, cap: '#1c2c34' }); }] });
 Object.assign(P, { arrow: sticks('#b08a58', '#a4825a'), arrowm: sticks('#b08a58', '#9aa3a8'), arrowf: sticks('#b08a58', '#d8d0bc'), stick: sticks('#8a6a45', '#7a5c3a', 6), string: coil('#c9b896', .07, .05, '#8a7a5a'), feather: tiny('#e8e4da') });
 export const aisle = f => AISLE[f.t] || AISLE.bric;
 // what a fixture holds, fixed for good by where it stands
