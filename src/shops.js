@@ -1,7 +1,7 @@
 // The shops: what state they were left in, what stands inside, and what is still worth taking.
 import * as THREE from 'three';
 import { LAYER as L, CUT, FALL, Quads } from './facade.js';
-import { ITEMS } from './sim.js';
+import { ITEMS, LUGS } from './sim.js';
 import { PEER } from './anims.js';
 import { doorCol } from './blocks.js';
 import { facility } from './rooms.js';
