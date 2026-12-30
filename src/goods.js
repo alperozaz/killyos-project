@@ -1,5 +1,6 @@
 // What stands in the shops: which aisle belongs to which trade, what each one still holds, and every product and fixture as a few chunky shapes.
 // What you see is what you get: the useful things on a shelf are exactly the ones a search will find there.
+import { FINDS } from './crude.js';
 import * as THREE from 'three';
 import { AMMO } from './armoury.js';
 import { LAYER as L } from './facade.js';
@@ -109,10 +110,14 @@ export const STORE = {
 export const LOW = { disp: 1.0, table: .78, desk: .78, sdesk: .72, exam: .82, bed: .62, stove: .92, cab: 1.35, depot: .95, crate: 1.0, stackup: .9, sofa: .8, till: 1.0, ...ROOMLOW }, FLAT = { table: 1, desk: 1, sdesk: 1, exam: 1 };
 // things you cannot see into are always worth a look
 export const SHUT = { till: 1, drawer: 1, locker: 1, cab: 1, desk: 1, depot: 1, truck: 1, ...ROOMSHUT };
+// what he makes bows and arrows of, put in with the rest (crude.js)
+for (const k in FINDS) if (AISLE[k]) AISLE[k].more = FINDS[k];
+const sticks = (c, tip, n = 5) => [.5, (A, a, h, o) => { for (let i = 0; i < n; i++) A.box(a + (i % 2) * .02, h + (i > 2 ? .014 : 0), o - .05 + (i % 3) * .035, .44, .012, .012, i % 2 ? c : tip); }];
+Object.assign(P, { arrow: sticks('#b08a58', '#a4825a'), arrowm: sticks('#b08a58', '#9aa3a8'), arrowf: sticks('#b08a58', '#d8d0bc'), stick: sticks('#8a6a45', '#7a5c3a', 6), string: coil('#c9b896', .07, .05, '#8a7a5a'), feather: tiny('#e8e4da') });
 export const aisle = f => AISLE[f.t] || AISLE.bric;
 // what a fixture holds, fixed for good by where it stands
 // the fronts of shops still hold most of it. Homes and back rooms have been gone through more than once
-export function stock(s, f) { if (f.has) return f.has; const A = aisle(f), r = dice(s.x, f.i + 1 + (s.lv || 0) * 97, s.z), o = {}, gone = r() < (s.k === 'home' || f.back ? .45 : .15) && f.t !== 'engine'; for (const [q, p, n = 1, stay] of A.L) { const a = r(), b = r(); if (gone && !stay || a >= p) continue; const [k, m] = q.includes('|') ? [q.split('|')[a / p * q.split('|').length | 0], n] : [q, n]; o[k] = (o[k] || 0) + (m > 9 ? round(m * (.4 + b * .6)) : 1 + (b * m | 0)); } if (A.feed) for (const k in A.feed) if (o[k]) { const q = A.feed[k]; o[q] = (o[q] || 0) + round((4 + r() * 10) * (q === 'r22' ? 3 : 1)); } if (!gone) clothes(A, r, o); if (s.k === 'gendarme') for (const [a, b] of [['vest.police', 'vest.gend'], ['hat.cap.Navy', 'hat.beret.Forest'], ['hat.riot.Navy', 'hat.riot.Forest'], ['legs.cargo.Navy', 'legs.cargo.Olive'], ['top.bomber.Navy', 'top.bomber.Olive']]) if (o[a]) { o[b] = (o[b] || 0) + o[a]; delete o[a]; } return f.has = o; }
+export function stock(s, f) { if (f.has) return f.has; const A = aisle(f), r = dice(s.x, f.i + 1 + (s.lv || 0) * 97, s.z), o = {}, gone = r() < (s.k === 'home' || f.back ? .45 : .15) && f.t !== 'engine'; for (const [q, p, n = 1, stay] of A.L) { const a = r(), b = r(); if (gone && !stay || a >= p) continue; const [k, m] = q.includes('|') ? [q.split('|')[a / p * q.split('|').length | 0], n] : [q, n]; o[k] = (o[k] || 0) + (m > 9 ? round(m * (.4 + b * .6)) : 1 + (b * m | 0)); } if (A.feed) for (const k in A.feed) if (o[k]) { const q = A.feed[k]; o[q] = (o[q] || 0) + round((4 + r() * 10) * (q === 'r22' ? 3 : 1)); } if (!gone) clothes(A, r, o); if (A.more && !gone) { const w = dice(s.x + 31.7, f.i + 1 + (s.lv || 0) * 97, s.z); for (const [k, p, n = 1] of A.more) { const a = w(), b = w(); if (a < p) o[k] = (o[k] || 0) + 1 + (b * n | 0); } } if (s.k === 'gendarme') for (const [a, b] of [['vest.police', 'vest.gend'], ['hat.cap.Navy', 'hat.beret.Forest'], ['hat.riot.Navy', 'hat.riot.Forest'], ['legs.cargo.Navy', 'legs.cargo.Olive'], ['top.bomber.Navy', 'top.bomber.Olive']]) if (o[a]) { o[b] = (o[b] || 0) + o[a]; delete o[a]; } return f.has = o; }
 
 // the chairs at a table or a desk, in its own frame: [along, out, which way they face, toppled]
 export function chairs(s, f) { const t = aisle(f).t, along = abs(f.side) === 1, w = along ? f.d : f.w, d = along ? f.w : f.d, r = dice(s.z, f.i + 31, s.x), home = s.k === 'home'; if (t === 'desk') return [[.1, d / 2 + .3, PI + (r() - .5) * .5, 0]]; if (t !== 'table') return []; const L = [-1, 1].map(j => [j * (w / 2 + (home ? .2 : .3)), (r() - .5) * .2, -j * PI / 2 + (r() - .5) * (home ? .25 : .5), !home && r() < .25 ? 1 : 0]); if (home && w > 1.3) for (const j of [-1, 1]) L.push([(r() - .5) * .3, j * (d / 2 + .2), j > 0 ? PI : 0, 0]); return L; }

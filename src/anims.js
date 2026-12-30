@@ -99,8 +99,10 @@ const HELD = { // right hand, then the way the weapon points (clubs) or shoots (
 };
 // through the scope sits lower than over a bare rib
 HELD.rifle = { up: [...HELD.shotgun.up.slice(0, 2), [-.040, -.180, .20], [.008, .012, 1]], low: HELD.shotgun.low }; HELD.g3 = { up: [...HELD.shotgun.up.slice(0, 2), [-.040, -.158, .20], [.008, .010, 1]], low: HELD.shotgun.low };
+// stances of their own, and what the hands of an archer are doing: d how far it is drawn, nock 0..1 the next arrow on its way, shake how tired the arm is, hurl a spear is up instead of a bottle (crudemoves.js)
+export const STANCE = {}, DRAW = { d: 0, nock: 1, shake: 0, set: 0, hurl: 0 };
 export function stance(p, { kind, up = 0, low = 0, eye = null, pitch = 0, load = 0, kick = 0, still = 1, t = 0 }) {
-  const w = max(up, low); if (w <= .001) return; if (kind === 'fists') return guard(p, up, eye, pitch, still, t); const K = HELD[kind], gun = !K.fd, u = up / w, e = eye ? 2 : 0, base = eye || [p.hipX, 1.468 + p.hipY, p.hipZ + .02], cp = cos(pitch), sp = sin(pitch), turn = v => [v[0], v[1] * cp + v[2] * sp, v[2] * cp - v[1] * sp], sway = sin(t * 1.5) * .004;
+  const w = max(up, low); if (STANCE[kind]) return STANCE[kind](p, { kind, up, low, eye, pitch, load, kick, still, t }); if (w <= .001) return; if (kind === 'fists') return guard(p, up, eye, pitch, still, t); const K = HELD[kind], gun = !K.fd, u = up / w, e = eye ? 2 : 0, base = eye || [p.hipX, 1.468 + p.hipY, p.hipZ + .02], cp = cos(pitch), sp = sin(pitch), turn = v => [v[0], v[1] * cp + v[2] * sp, v[2] * cp - v[1] * sp], sway = sin(t * 1.5) * .004;
   // shoulders square up to the gun, or wind back behind the club
   const y = kind === 'pistol' ? .05 : gun ? -.42 : kind === 'two' ? -.34 : -.26; p.spRY = lerp(p.spRY, y * .6, up); p.hipRY = lerp(p.hipRY, y * .4, up * still); p.hdRY = lerp(p.hdRY, -y, up); p.spRX = lerp(p.spRX, gun ? .10 - pitch * .3 : .10, up); p.hdRX = lerp(p.hdRX, -.10, up); p.spRZ *= 1 - up * .8; p.hipRZ *= 1 - up * still * .6;
   p.fLz += .16 * up * still; p.fRz -= .13 * up * still; p.fRp += .20 * up * still; p.fRy += .018 * up * still; p.fRx += .03 * up * still; p.hipY -= .045 * up * still;
@@ -333,7 +335,7 @@ ANIMS.whet = { name: 'Work along it', loop: 1, period: .8, ev: [[.3, 'whet']], f
 // A throw, overarm. cock: the arm drawn back while he picks his spot, the other one out in front. w: how far along that is
 const FLING = (r, tilt = 0) => [[tilt, cos(r), sin(r)], [1, .1, 0]];
 export function cock(p, w, eye, pitch = 0, t = 0) {
-  if (w < .01) return; const sway = sin(t * 2.1) * .006; if (eye) { const B = front(p, eye, pitch), [f, d] = FLING(-.25, .1); hold(p, 'R', w, B.turn([-.215, -.125 + sway, .37]).map((v, i) => v + B.at[i]), norm(B.turn(f)), norm(B.turn(d)), .72); p.eRx = lerp(p.eRx, .8, w); p.eRy = lerp(p.eRy, -.6, w); return; }
+  if (DRAW.hurl) return STANCE.hurl(p, w, eye, pitch, t); if (w < .01) return; const sway = sin(t * 2.1) * .006; if (eye) { const B = front(p, eye, pitch), [f, d] = FLING(-.25, .1); hold(p, 'R', w, B.turn([-.215, -.125 + sway, .37]).map((v, i) => v + B.at[i]), norm(B.turn(f)), norm(B.turn(d)), .72); p.eRx = lerp(p.eRx, .8, w); p.eRy = lerp(p.eRy, -.6, w); return; }
   p.spRY = lerp(p.spRY, -.34, w); p.hipRY = lerp(p.hipRY, -.20, w); p.hdRY += .50 * w; p.spRX = lerp(p.spRX, -.05, w); p.fLz += .10 * w; p.fRz -= .08 * w; const [f, d] = FLING(-.45, -.1), h = p.hipY; hold(p, 'R', w, [-.40, 1.63 + h + sway, -.12], norm(f), norm(d), .72); hold(p, 'L', w * .8, [.10, 1.36 + h, .42], [-.1, .25, 1], [-1, .2, 0], .35); p.eRx = lerp(p.eRx, .95, w); p.eRy = lerp(p.eRy, .1, w);
 }
 ANIMS.toss = { name: 'Throw', dur: .66, at: .24, ev: [[.18, 'swish']], f: (p, t, E) => {
@@ -402,7 +404,7 @@ Object.assign(ANIMS, {
   cook: { name: 'Cook', loop: 1, prop: 'spoon', pan: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.075, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },
   idlewarm: { name: 'Warm his hands', loop: 1, f: (p, t) => { stand(p, t); const r = .012 * sin(t * 7); p.spRX = .16; p.hdRX = .22; hold(p, 'R', 1, [-.13 + r, .98, .36], [.12, .35, .9], [.85, .4, -.1], .12); hold(p, 'L', 1, [.13 - r, .98, .36], [-.12, .35, .9], [-.85, .4, -.1], .12); } },
 });
-export { upper, resetPose, newPose, mixPose };
+export { upper, resetPose, newPose, mixPose, fist, front, HELD };
 // ---------- off the ground ----------
 // over a wall. a: how far to it, d: the whole way, k: how far along he is, h: the top of it and y: his soles, both in the world, up: how high he is lifted, 0 to 1,
 // v: the pace he came at, ph: where in his stride he was, u: how far through it, w: how thick it is

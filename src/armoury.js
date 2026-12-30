@@ -2,6 +2,7 @@
 // as: the pose it is held in and the sights it is drawn to (props.js). auto: it goes on firing while the button is held. mix: how many rounds are in it when it is found
 // cut: a blade that opens cans and cuts cloth. chop: fells a tree. edge: can be sharpened. grip: the handle can be taped. two: swung with both hands
 // up: rides head up on his back. down: hangs head down at his side, as a blade does in its sheath
+import { CRUDE, STUFF } from './crude.js';
 export const MORE = {
   // out of kitchens, sheds and children's rooms
   hbat: { name: 'Baseball bat', long: 1, two: 1, grip: 1, dmg: 42, reach: 1.62, knock: .38, wear: .006, heavy: 1.0 },
@@ -41,6 +42,8 @@ export const MORE = {
   mpt55: { name: 'MPT-55 army rifle', q: 'MPT-55', long: 1, gun: 1, as: 'g3', auto: 1, snd: 'crack', jolt: .030, ammo: 'r556', mag: 30, mix: [5, 15], dmg: 88, reach: 42, knock: .44, wear: .0008, heavy: 1.1, gap: .085, load: 1.6, loud: 86, spread: .021, pellets: 1 },
   mpt76: { name: 'MPT-76 army rifle', q: 'MPT-76', long: 1, gun: 1, as: 'g3', auto: 1, snd: 'crack', jolt: .058, ammo: 'cart', mag: 20, mix: [4, 9], dmg: 124, reach: 44, knock: .62, wear: .0008, heavy: 1.25, gap: .095, load: 1.8, loud: 92, spread: .021, pellets: 1 },
 };
+// what he makes himself (crude.js)
+Object.assign(MORE, CRUDE);
 // what the first weapons can do besides: the same words as above
 export const ALSO = { knife: { cut: 1, edge: 1, grip: 1 }, axe: { up: 1, two: 1, chop: 1, edge: 1, grip: 1 }, faxe: { up: 1, two: 1, chop: 1, edge: 1, grip: 1 }, bat: { two: 1, grip: 1 }, baton: { grip: 1, down: 1 }, pistol: { as: 'pistol', mix: [3, 8] }, shotgun: { as: 'shotgun', mix: [1, 1] }, rifle: { as: 'rifle', mix: [1, 3] }, g3: { as: 'g3', auto: 1, gap: .11, mix: [4, 12] } };
 export const GOODS = {
@@ -49,8 +52,9 @@ export const GOODS = {
   foul: ['Fouled spark plug', 'part', .06], mbatt: ['Motorcycle battery', 'part', 2.6], mflat: ['Flat motorcycle battery', 'part', 2.6], mchain: ['Drive chain', 'part', 1.4], carbv: ['Carburettor', 'part', 1.3], carba: ['Throttle body', 'part', .9],
   corn: ['Canned sweetcorn', 'food', .35], chick: ['Canned chickpeas', 'food', .45], dolma: ['Tinned dolma', 'food', .40], jam: ['Jar of jam', 'food', .45], halva: ['Halva', 'food', .30], soup: ['Packet soup', 'food', .07],
 };
+Object.assign(GOODS, STUFF);
 // which ammunition is for what, in words
-export const AMMO = ['rounds', 'r765', 'r38', 'r45', 'r22', 'r556', 'r39', 'cart', 'shells'];
+export const AMMO = ['rounds', 'r765', 'r38', 'r45', 'r22', 'r556', 'r39', 'cart', 'shells', 'arrow', 'arrowm', 'arrowf', 'bolt', 'boltm', 'boltf'];
 // parts of machines and pieces of furniture, too big for a pocket. r, h: size on the ground. two: takes both arms. kg: empty, and for each unit inside
 // what he builds himself. w, d: across and deep. hug: how far his hands are from the middle when he carries it. fix: too big to carry. flat: he can walk over it
 export const MADE = {

@@ -3,12 +3,15 @@
 import { wallAt, outOf, FH } from './inside.js';
 import * as THREE from 'three';
 import { ware } from './wares.js';
-import { ITEMS, EMPTY, TINS } from './sim.js';
+import { ITEMS, EMPTY, TINS, WEAPONS } from './sim.js';
+import { DRAW } from './anims.js';
 import { BODY } from './coachwork.js';
 const { min, max, hypot, abs, sin, cos, atan2, sqrt, round, floor, random, PI } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), G = 9.8, bell = () => random() + random() - 1, STEP = 1 / 40;
 const GLASS = { glass: 1, r: 22, pull: .22, what: 'breaking glass', win: 1, dmg: 9, knock: .22 }, HEAVY = { r: 14, pull: .12, what: 'a full can', win: 1, dmg: 13, knock: .30, snd: 'thud' }, SOFT = { r: 6, pull: 0, what: 'a soft thud', win: 0, dmg: 1, knock: 0, snd: 'thud' };
 // R: how far, r: heard so far from where it lands, win: chance that a window goes, glass: it breaks itself
 const THROW = {
+  // his spear: taken off him, not out of the bag
+  spear: { R: 24, r: 7, pull: 0, what: 'a spear', win: .8, dmg: 105, knock: .5, arm: 1 },
   tin: { R: 15, r: 17, pull: .16, what: 'a rattling can', win: .5, dmg: 3, knock: .04, snd: 'cans', hop: 2 }, ebot: { ...GLASS, R: 17 }, ejar: { ...GLASS, R: 15 }, stone: { R: 20, r: 13, pull: .10, what: 'a thrown stone', win: 1, dmg: 12, knock: .25, snd: 'thud', hop: 1 }, pbot: { ...SOFT, R: 9, hop: 1 }, bomb: { ...GLASS, R: 16, fire: 1 },
   // fuse: seconds until it goes off, wherever it has come to lie by then
   gren: { R: 25, r: 75, pull: 1.3, what: 'an explosion', win: .9, dmg: 5, knock: .1, snd: 'clank', hop: 2, fuse: 3.6 }, stun: { R: 25, r: 48, pull: .5, what: 'a stun grenade', win: .9, dmg: 4, knock: .1, snd: 'clank', hop: 2, fuse: 2.2 }, smoke: { R: 24, r: 11, pull: 0, what: 'a hissing can', win: .8, dmg: 4, knock: .1, snd: 'clank', hop: 2, fuse: 1.8 },
@@ -22,27 +25,30 @@ export class Toss {
   }
   can(k) { return !!THROW[k]; }
   // what it does where it lands, in a few words
-  say(k) { const T = THROW[k]; return `${T.fuse ? `Goes off ${T.fuse.toFixed(1)} seconds after he lets go. ` : T.fire ? 'Burns where it lands. ' : T.glass ? 'Breaks. ' : ''}Heard ${T.r} m off from there`; }
-  list() { const { sim } = this.a; return FIRST.filter(k => sim.n(k) > 0); }
+  say(k) { const T = THROW[k]; return T.arm ? 'It can be pulled out again' : `${T.fuse ? `Goes off ${T.fuse.toFixed(1)} seconds after he lets go. ` : T.fire ? 'Burns where it lands. ' : T.glass ? 'Breaks. ' : ''}Heard ${T.r} m off from there`; }
+  list() { return FIRST.filter(k => this.has(k)); }
+  // in the bag, or a spear at his shoulder
+  has(k) { const { sim } = this.a; return THROW[k].arm ? !!sim.worn(k) : sim.n(k) > 0; }
+  get spear() { return this.on && !!THROW[this.k]?.arm; }
   // ---------- in hand ----------
   toggle() {
-    const { a } = this, { me } = a; if (this.on) return this.off(); if (me.mode !== 'free' || me.dead) return; const L = this.list(); if (L.length) return this.ready(L.includes(this.last) ? this.last : L[0]); this.gather(() => this.ready('stone'));
+    const { a } = this, { me } = a; if (this.on) return this.off(); if (me.mode !== 'free' || me.dead) return; const L = this.list(); if (me.weapon && a.arms.k === 'spear') return this.ready('spear'); if (L.length) return this.ready(L.includes(this.last) ? this.last : L[0]); this.gather(() => this.ready('stone'));
   }
   // bare ground outside always has a stone in it
   get outside() { const { a } = this, { me } = a; return !a.city.room(me.p.x, me.p.z, 0, me.p.y) && !a.inside(me.p) && !(me.wet > .3); }
-  gather(then) { const { a } = this, { me, sim } = a; if (me.mode !== 'free' || me.swim) return; if (!this.outside) return a.toast('Nothing to throw. Empty bottles and cans will do, and outside there are stones.'); a.perform('search', { dur: 1.1, kind: 'work', hush: 1, bar: 'Looking for a stone', end: () => { a.free(); sim.keep('stone', 1); a.snd.play('stuff'); a.draw(); a.save(); then?.(); } }); }
+  gather(then) { const { a } = this, { me, sim } = a; if (me.mode !== 'free' || me.swim) return; if (!this.outside) return a.toast('Nothing to throw. Empty bottles and cans will do, and outside there are stones.'); a.perform('search', { dur: 1.1, kind: 'work', hush: 1, bar: 'Looking for a stone', end: () => { a.free(); sim.keep('stone', 1); if (a.city.kind(me.p.x, me.p.z) === 3 && random() < .4) { sim.keep('feather', 2); a.toast('A stone, and two gull feathers.'); } a.snd.play('stuff'); a.draw(); a.save(); then?.(); } }); }
   ready(k) {
-    const { a } = this, { me, sim, arms, carry } = a; if (me.mode !== 'free' || me.dead) return; if (me.swim) return a.toast('Not in the water.'); if (carry.two) return a.toast(`Put the ${carry.name(carry.lug)} down first.`); if (!THROW[k] || !(sim.n(k) > 0)) return; if (!this.on) { this.was = undefined; if (me.weapon && sim.item) { this.was = sim.s.at; arms.stowAway(); } } a.builder.stop(); a.choose.close(); a.lower(); if (!this.on) this.tapped = null; this.on = 1; this.k = this.last = k; a.snd.play('stuff', .6);
+    const { a } = this, { me, sim, arms, carry } = a; if (me.mode !== 'free' || me.dead) return; if (me.swim) return a.toast('Not in the water.'); if (carry.two) return a.toast(`Put the ${carry.name(carry.lug)} down first.`); if (!THROW[k] || !this.has(k)) return; if (!this.on) { this.was = undefined; if (me.weapon && sim.item) { this.was = sim.s.at; arms.stowAway(); } } a.builder.stop(); a.choose.close(); a.lower(); if (!this.on) this.tapped = null; this.on = 1; this.k = this.last = k; a.snd.play('stuff', .6);
     if (!this.told) { this.told = 1; a.toast(a.coarse ? 'Tap where it should go, then Throw.' : a.eyes.on ? 'Click to throw. R brings something else, right click puts it away.' : 'Point and click. R brings something else, right click puts it away.'); }
   }
   off(quiet) { if (!this.on) return; this.on = 0; this.T = this.end = null; const { a } = this, n = this.was; this.was = undefined; if (!quiet && n !== undefined && a.sim.s.slots[n] && a.me.mode === 'free' && !a.me.weapon) a.arms.draw(n); else if (!quiet) a.snd.play('stuff', .5); }
   next() { const L = this.list(); if (L.length < 2) return this.a.toast('Nothing else to throw.'); this.ready(L[(L.indexOf(this.k) + 1) % L.length]); }
   // the line under the picture while something is in his hand
-  get label() { const { a, k } = this, T = THROW[k], n = a.sim.n(k), e = this.end?.kind; return `${ITEMS[k][0]}${n > 1 ? `, ${n}` : ''}. ${e === 'pane' ? this.end.W.b ? 'The boards will stop it' : T.win >= 1 ? 'Breaks the window' : T.win ? 'May break the window' : 'Will not break the window' : e === 'dead' ? 'Hits one of them' : e === 'car' ? T.win >= .5 ? 'Hits the car. There may be an alarm' : 'Hits the car' : `Heard ${T.r} m off from there`}`; }
+  get label() { const { a, k } = this, T = THROW[k], n = a.sim.n(k), e = this.end?.kind; if (T.arm) return `${ITEMS[k][0]}. ${e === 'dead' ? 'Hits one of them' : e === 'pane' ? this.end.W.b ? 'Sticks in the boards' : 'Goes through the window' : e === 'water' ? 'Lands in the water' : 'Lands there. It can be pulled out again'}`; return `${ITEMS[k][0]}${n > 1 ? `, ${n}` : ''}. ${e === 'pane' ? this.end.W.b ? 'The boards will stop it' : T.win >= 1 ? 'Breaks the window' : T.win ? 'May break the window' : 'Will not break the window' : e === 'dead' ? 'Hits one of them' : e === 'car' ? T.win >= .5 ? 'Hits the car. There may be an alarm' : 'Hits the car' : `Heard ${T.r} m off from there`}`; }
   // the thing as it lies in his palm: along the hand, held in the middle
   model(k) { return this.models[k] ??= this.make(k); }
   make(k) { const g = new THREE.Group(), m = ware(k), b = new THREE.Box3().setFromObject(m); m.rotation.x = PI / 2; m.position.z = -(b.max.y + b.min.y) * .5 + .01; g.add(m); return g; }
-  get hand() { return this.on && !this.gone && this.a.me.mode === 'free' ? this.model(this.k) : null; }
+  get hand() { return this.on && !this.spear && !this.gone && this.a.me.mode === 'free' ? this.model(this.k) : null; }
 
   // ---------- where to ----------
   get from() {
@@ -56,7 +62,7 @@ export class Toss {
   // a finger says where, and then another button throws
   tap(x, y) { this.tapped = this.pick([x, y]); this.wait = 0; }
   // the point under the cursor, on the land itself
-  under(x, y) {
+  below(x, y) {
     const { cam, me, city, shops } = this.a, up = shops.in ? .3 : .6; this.ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); const { origin: o, direction: d } = this.ray.ray; if (d.y > -.02) return null; let h = me.p.y, X, Z; for (let i = 0; i < 6; i++) { const s = (h - o.y) / d.y; X = o.x + d.x * s; Z = o.z + d.z * s; h = city.floor(X, Z, shops.in && city.room(X, Z, 0, me.p.y) ? me.p.y + up : max(me.p.y, city.land(X, Z)) + .6); } return { x: X, y: h, z: Z };
   }
   aim() {
@@ -67,13 +73,13 @@ export class Toss {
   pick([cx, cy]) {
     const { a } = this, { me, horde, cam, city, windows } = a, R = this.far(this.k), on = (x, y, z) => { this.v.set(x, y, z).project(cam); return hypot((this.v.x + 1) / 2 * innerWidth - cx, (1 - this.v.y) / 2 * innerHeight - cy); }; let T = null, bd = 34;
     for (const q of horde.list) { if (q.st === 'dead' || hypot(q.x - me.p.x, q.z - me.p.z) > R || q.inView <= 0) continue; const y = q.g + (q.crawl || LOW.has(q.st) ? .2 : 1.2), d = on(q.x, y, q.z); if (d < bd) { bd = d; T = { x: q.x, y, z: q.z, q }; } } if (T) return T; const px = innerHeight / (cam.top - cam.bottom || 9) * (cam.zoom || 1);
-    const g = this.under(cx, cy); if (!g) return null; bd = 1e9; for (const c of city.around(g.x, g.z, 14)) for (const q0 of c.shops) { if (hypot((q0.mx ?? q0.x) - me.p.x, (q0.mz ?? q0.z) - me.p.z) > R + (q0.mr ?? q0.w) || !(q0.open || q0.k === 'home')) continue; const s = a.shops.in?.base === q0 ? a.shops.in : q0, inn = a.shops.in === s; for (const p of windows.of(s)) { const A = outOf(s, p), sn = sin(A), cs = cos(A), [x, z] = wallAt(s, p, p.u, 0), y = s.y + (p.lo + p.hi) / 2, side = (me.p.x - x) * sn + (me.p.z - z) * cs; if (hypot(x - me.p.x, z - me.p.z) > R || side > 0 === inn) continue; const d = on(x, y, z); if (d < bd && d < max(26, min(p.w, p.hi - p.lo) * .5 * px)) { bd = d; T = { x, y, z, p, s }; } } }
+    const g = this.below(cx, cy); if (!g) return null; bd = 1e9; for (const c of city.around(g.x, g.z, 14)) for (const q0 of c.shops) { if (hypot((q0.mx ?? q0.x) - me.p.x, (q0.mz ?? q0.z) - me.p.z) > R + (q0.mr ?? q0.w) || !(q0.open || q0.k === 'home')) continue; const s = a.shops.in?.base === q0 ? a.shops.in : q0, inn = a.shops.in === s; for (const p of windows.of(s)) { const A = outOf(s, p), sn = sin(A), cs = cos(A), [x, z] = wallAt(s, p, p.u, 0), y = s.y + (p.lo + p.hi) / 2, side = (me.p.x - x) * sn + (me.p.z - z) * cs; if (hypot(x - me.p.x, z - me.p.z) > R || side > 0 === inn) continue; const d = on(x, y, z); if (d < bd && d < max(26, min(p.w, p.hi - p.lo) * .5 * px)) { bd = d; T = { x, y, z, p, s }; } } }
     if (!T) a.cars.near(R, c => { const K = BODY[c.k === 'taxi' ? 'sedan' : c.k], e = hypot(c.x - me.p.x, c.z - me.p.z); if (!K || c.by || e > R || e < 1.6) return; const y = (c.y || 0) + (K.belt + max(...K.S.map(p => p[1]))) / 2, d = on(c.x, y, c.z); if (d < bd && d < 1.05 * px) { bd = d; T = { x: c.x, y, z: c.z, c }; } }); return T || g;
   }
   // the push it needs to get there: flat for something close, a high arc for something far
   // the ground or the storey below a point in the air
   under(x, z, y, k) { const { city } = this.a; return city.floor(x, z, city.room(x, z, 0, y - 1.4) ? y - 1.4 : y + k); }
-  push(f, T, k) { const R = this.far(k); let dx = T.x - f[0], dz = T.z - f[2], d = hypot(dx, dz) || .01, dy = T.y - f[1]; if (d > R) { dx *= R / d; dz *= R / d; d = R; T.far = 1; if (!T.q && !T.p && !T.c) dy = this.under(f[0] + dx, f[2] + dz, this.a.me.p.y + .9, 1.1) - f[1]; } const t = T.p || T.q || T.c ? max(.22, d / (6.6 + d * .45)) : max(.34, d / (5 + d * .32)), v = [dx / t, (dy + G / 2 * t * t) / t, dz / t]; return v; }
+  push(f, T, k) { const R = this.far(k); let dx = T.x - f[0], dz = T.z - f[2], d = hypot(dx, dz) || .01, dy = T.y - f[1]; if (d > R) { dx *= R / d; dz *= R / d; d = R; T.far = 1; if (!T.q && !T.p && !T.c) dy = this.under(f[0] + dx, f[2] + dz, this.a.me.p.y + .9, 1.1) - f[1]; } const t = THROW[k].arm ? max(.16, d / (10 + d * .42)) : T.p || T.q || T.c ? max(.22, d / (6.6 + d * .45)) : max(.34, d / (5 + d * .32)), v = [dx / t, (dy + G / 2 * t * t) / t, dz / t]; return v; }
   // through his own eyes: the way he looks, and a little up
   fling(f, k) { const { eyes } = this.a, p = clamp(eyes.pitch + .16, -1.2, 1.1), v = sqrt(this.far(k) * G) * .96; return [sin(eyes.yaw) * cos(p) * v, sin(p) * v, cos(eyes.yaw) * cos(p) * v]; }
   // the whole way, until something stops it. [x, y, z] in steps of a fortieth of a second, and what it comes up against. ghost: the dead in the way count
@@ -93,12 +99,14 @@ export class Toss {
 
   // ---------- away ----------
   go() {
-    const { a } = this, { me } = a; if (!this.on || this.gone || me.swing > 0 || me.mode !== 'free' || this.w < .6) return; if (!a.eyes.on && !this.T) return; me.swingK = 'toss'; me.swing = 1e-6 + a.anims.toss.dur; me.swingE = 0; me.rate = 1; me.from = 0; me.aim = a.eyes.on ? null : this.yaw; this.hold = a.anims.toss.at; this.mark = this.T; a.snd.play('whoosh', .7);
+    const { a } = this, { me } = a; if (!this.on || this.gone || me.swing > 0 || me.mode !== 'free' || this.w < .6) return; if (!a.eyes.on && !this.T) return; const act = this.spear ? 'hurl' : 'toss'; me.swingK = act; me.swing = 1e-6 + a.anims[act].dur; me.swingE = 0; me.rate = 1; me.from = 0; me.aim = a.eyes.on ? null : this.yaw; this.hold = a.anims[act].at; this.mark = this.T; a.snd.play('whoosh', .7);
   }
   release() {
-    const { a, k } = this, { me, sim, eyes } = a, f = this.from; if (!(sim.n(k) > 0)) return; let v; const w = this.wild; if (eyes.on || !this.mark) v = this.fling(f, k); else { const T = { ...this.mark }; if (T.q) { T.x = T.q.x; T.z = T.q.z; } const d = hypot(T.x - f[0], T.z - f[2]) * w * .9; T.x += bell() * d; T.z += bell() * d; if (T.p || T.q || T.c) T.y += bell() * d * .6; v = this.push(f, T, k); } if (eyes.on) v = v.map(q => q * (1 + bell() * w)); sim.take({ [k]: 1 }); sim.exert(.018); sim.did('toss', 1); this.gone = .5; this.start(k, f, v, [me.p.x, me.p.z]); const n = q => round(q * 100) / 100; a.net.ev({ t: 'toss', k, a: f.map(n), v: v.map(n) }, f[0], f[2], 90); a.draw(); a.save();
+    const { a, k } = this, { me, sim, eyes } = a, f = this.from; if (!this.has(k)) return; let v; const w = this.wild; if (eyes.on || !this.mark) v = this.fling(f, k); else { const T = { ...this.mark }; if (T.q) { T.x = T.q.x; T.z = T.q.z; } const d = hypot(T.x - f[0], T.z - f[2]) * w * .9; T.x += bell() * d; T.z += bell() * d; if (T.p || T.q || T.c) T.y += bell() * d * .6; v = this.push(f, T, k); } if (eyes.on) v = v.map(q => q * (1 + bell() * w)); if (THROW[k].arm) return this.spear_(f, v); sim.take({ [k]: 1 }); sim.exert(.018); sim.did('toss', 1); this.gone = .5; this.start(k, f, v, [me.p.x, me.p.z]); const n = q => round(q * 100) / 100; a.net.ev({ t: 'toss', k, a: f.map(n), v: v.map(n) }, f[0], f[2], 90); a.draw(); a.save();
   }
   start(k, f, v, o, hop = 0, ghost = 0) { const m = ware(k), g = new THREE.Group(), b = new THREE.Box3().setFromObject(m); m.position.y = -(b.max.y + b.min.y) / 2; g.add(m); g.position.set(...f); this.scene.add(g); const A = { k, g, hop, ghost, t: 0, spin: hop ? 7 : 11 + random() * 5, dir: atan2(v[0], v[2]), ...this.fly(f, v, 0, o) }; g.rotation.y = A.dir; A.fuse = THROW[k].fuse; this.air.push(A); return A; }
+  // the spear leaves his hand and his shoulder, and flies as an arrow does
+  spear_(f, v) { const { a } = this, { me, sim } = a, S = sim.s.slots, n = S.findIndex(i => i?.k === 'spear'), i = S[n]; S[n] = null; this.was = undefined; a.arms.change(); sim.exert(.05); sim.did('toss', 1); this.gone = .55; const l = sim.skill('toss'); a.bows.launch({ k: 'spear', f, v, e: i.e, dmg: WEAPONS.spear.cast * (.7 + .3 * i.e) * (1 + .35 * l), knock: .5, at: [me.p.x, me.p.z] }); }
   // somebody else threw it: only the look of it
   see(o) { if (!THROW[o.k] || !Array.isArray(o.a) || !Array.isArray(o.v) || this.air.length > 30) return; const n = L => [0, 1, 2].map(i => clamp(+L[i] || 0, -1e5, 1e5)), v = n(o.v); if (hypot(...v) > 40) return; this.start(o.k, n(o.a), v, undefined, 0, 1); }
 
@@ -111,7 +119,7 @@ export class Toss {
     if (kind === 'pane') { if (E.W.b) { snd.play('wood', vol); kind = 'wall'; } else if (!ghost && random() < T.win) { windows.force(E.s); windows.crack(E.s, E.p); soft = 1; } else if (!ghost || T.win < 1) snd.play('thud', vol * .6); else soft = 1; }
     if (kind === 'car' && !ghost) this.car(E, T, vol); else if (kind === 'car') snd.play('clang', vol * .6);
     if (T.glass) {
-      snd.play('glass', vol); fx.burst('glass', E.x, E.y + .05, E.z, E.nx * .5, E.nz * .5, 16, .7); if (EMPTY[k] && !T.fire) fx.burst('water', E.x, E.y + .1, E.z, E.nx * .3, E.nz * .3, 7, .4); speak(T.r, T.pull, T.what); if (T.fire) this.burn(E.x + E.nx * .4, E.z + E.nz * .4, this.under(E.x + E.nx * .4, E.z + E.nz * .4, E.y, .5), ghost); return;
+      snd.play('glass', vol); fx.burst('glass', E.x, E.y + .05, E.z, E.nx * .5, E.nz * .5, 16, .7); if (EMPTY[k] && !T.fire) fx.burst('water', E.x, E.y + .1, E.z, E.nx * .3, E.nz * .3, 7, .4); speak(T.r, T.pull, T.what); if (T.fire && !ghost) this.burn(E.x + E.nx * .4, E.z + E.nz * .4, this.under(E.x + E.nx * .4, E.z + E.nz * .4, E.y, .5), ghost); return;
     }
     if (!A.quiet && !T.fuse) speak(T.r * (A.hop ? .7 : 1), A.hop ? 0 : T.pull, T.what); snd.play(T.snd, vol * (A.hop ? .55 : 1)); if (kind !== 'dead') fx.burst('dust', E.x, E.y + .04, E.z, E.nx * .3, E.nz * .3, 4, .4);
     // through the pane, off the wall, or on along the ground
@@ -124,12 +132,13 @@ export class Toss {
     const { a } = this, { cars, snd, fx, horde } = a, { c } = E, up = E.high && T.win && random() < T.win && c.wreck === undefined && !c.smashed; if (!up) { snd.play('clang', vol * .8); horde.noise(E.x, E.z, 14, .1, 'a hit car'); return; }
     snd.play('glass', vol); fx.burst('glass', E.x, E.y, E.z, E.nx * .5, E.nz * .5, 14, .6); horde.noise(E.x, E.z, 20, .25, 'breaking glass'); c.smashed = 1; const tight = cars.shutTight(c), p = cars.places(c).filter(p => p.id === 'door' && !p.i).sort((p, q) => hypot(p.x - E.x, p.z - E.z) - hypot(q.x - E.x, q.z - E.z))[0]; if (p) for (const d of cars.parts(cars.make(c), p)) if (d.glass) d.glass.visible = false; if (tight) { cars.rec(c)[0] |= 1; if (random() < .4) { a.yard.alarm = { x: c.x, z: c.z, t: 16, n: 0 }; a.toast('That set the alarm off. They will all go there.', 1); } }
   }
-  burn(x, z, y, ghost) { this.a.snd.play('whoosh'); this.a.shops.flash(this.v2.set(x, y + 1, z)); this.fires.push({ x, y, z, t: 15, n: 0, f: 0, ghost }); }
+  // whoever threw it says where it burns, so that it burns in the same spot for everybody. T: how long, R: how far across, high: up in a wall, still: without the roar
+  burn(x, z, y, ghost, { T = 15, R = 1.7, high = 0, still = 0 } = {}) { const { a } = this, wet = a.bows.rain(x, z, y); [x, y, z] = [x, y, z].map(v => round(v * 100) / 100); a.near(x, z, 40, g => a.snd.play(still ? 'flare' : 'whoosh', g)); a.shops.flash(this.v2.set(x, y + 1, z)); if (!ghost) a.net.ev({ t: 'fire', e: [x, y, z], T, R, h: high, q: still }, x, z, 170); if (wet > .8) T *= .4; this.fires.push({ x, y, z, t: T, T, R, high, n: 0, f: 0, ghost }); if (this.fires.length > 40) this.fires.shift(); }
 
   // ---------- every frame ----------
   update(dt, sit) {
-    const { a } = this, { me } = a; if (this.on && (me.mode !== 'free' || me.weapon || me.swim || me.dead || a.carry.two || a.builder.on || a.raised())) this.off(1); this.gone = max(0, this.gone - dt); this.w = clamp(this.w + (this.on && !a.panel ? dt / .18 : -dt / .22)); if (this.on && !this.gone && !(a.sim.n(this.k) > 0)) { const L = this.list(); L.length ? this.k = this.last = L[0] : this.off(); }
-    if (this.hold > 0 && (this.hold -= dt) <= 0) { if (this.on && me.swingK === 'toss') this.release(); } this.draw(this.on && !a.panel && !this.gone && !(this.hold > 0)); for (const A of [...this.air]) this.move(A, dt); for (const L of [...this.live]) if ((L.t -= dt) <= 0) { this.live.splice(this.live.indexOf(L), 1); L.m?.removeFromParent(); this.bang(L.k, L.x, L.y, L.z, L.ghost); } this.blaze(dt); this.haze(dt);
+    const { a } = this, { me } = a; if (this.on && (me.mode !== 'free' || me.weapon || me.swim || me.dead || a.carry.two || a.builder.on || a.raised())) this.off(1); this.gone = max(0, this.gone - dt); this.w = clamp(this.w + (this.on && !a.panel ? dt / .18 : -dt / .22)); if (this.on && !this.gone && !this.has(this.k)) { const L = this.list(); L.length ? this.k = this.last = L[0] : this.off(); }
+    if (this.hold > 0 && (this.hold -= dt) <= 0) { if (this.on && /toss|hurl/.test(me.swingK)) this.release(); } DRAW.hurl = this.spear || me.swing > 0 && me.swingK === 'hurl' ? 1 : 0; this.draw(this.on && !a.panel && !this.gone && !(this.hold > 0)); for (const A of [...this.air]) this.move(A, dt); for (const L of [...this.live]) if ((L.t -= dt) <= 0) { this.live.splice(this.live.indexOf(L), 1); L.m?.removeFromParent(); this.bang(L.k, L.x, L.y, L.z, L.ghost); } this.blaze(dt); this.haze(dt);
   }
   draw(on) {
     const { a, dots, ring } = this, { eyes } = a; if (!on) { dots.visible = ring.visible = false; return; } if (eyes.on || (this.wait -= 1) <= 0 || !this.end) { this.wait = 1; const T = this.T = this.aim(); if (T) { const { me } = a; if (hypot(T.x - me.p.x, T.z - me.p.z) > .4) this.yaw = atan2(T.x - me.p.x, T.z - me.p.z); } else if (!eyes.on) { dots.visible = ring.visible = false; return; } const f = this.from, F = this.fly(f, eyes.on ? this.fling(f, this.k) : this.push(f, T, this.k), 1, [a.me.p.x, a.me.p.z]); this.end = F.end; this.P = F.P; }
@@ -143,8 +152,8 @@ export class Toss {
   }
   // fire on the ground: it burns whoever stands in it, him too
   blaze(dt) {
-    const { a } = this, { me, horde, sim } = a; for (const F of [...this.fires]) { F.t -= dt; if (F.t <= 0) { this.fires.splice(this.fires.indexOf(F), 1); continue; } const r = 1.7 * min(1, (15 - F.t) * 3 + .3) * min(1, F.t / 3 + .3); F.f += dt * 85; while (F.f > 1) { F.f--; const g = random() * 6.3, d = sqrt(random()) * r; a.fx.flame(F.x + cos(g) * d, F.y + .04, F.z + sin(g) * d, 1.3 + (1 - d / r) * 1.5); if (random() < .10) a.smoke.puff(F.x + cos(g) * d, F.y + 1.1, F.z + sin(g) * d, .2, .1, 2.6); } if (hypot(F.x - me.p.x, F.z - me.p.z) < 40) { a.shops.flash(this.v2.set(F.x, F.y + .9, F.z)); a.shops.light.intensity = (15 + random() * 9) * min(1, F.t / 3); } if ((F.n -= dt) > 0) continue; F.n = .4; const e = hypot(F.x - me.p.x, F.z - me.p.z); if (e < 26) a.snd.play('rustle', .35 * (1 - e / 26)); if (F.ghost !== 1) for (const q of [...horde.list]) if (q.st !== 'dead' && hypot(q.x - F.x, q.z - F.z) < r + .2 && abs(q.g - F.y) < 1.2) horde.strike(q, 9, 0, 0, { knock: .10, push: 0 });
-      if (e < r && abs(me.p.y - F.y) < 1 && !me.dead && !me.cab) { sim.hurt(.035); sim.add('pain', .06); a.flash(.7); if (!F.told) { F.told = 1; a.snd.play('oof'); a.toast('He is standing in the fire.', 1); } if (sim.s.hp <= 0) a.die(); } }
+    const { a } = this, { me, horde, sim } = a, many = max(1, this.fires.length * .5); for (const F of [...this.fires]) { F.t -= dt * (1 + 5 * a.bows.rain(F.x, F.z, F.y)); if (F.t <= 0) { this.fires.splice(this.fires.indexOf(F), 1); continue; } const r = F.R * min(1, (F.T - F.t) * 3 + .3) * min(1, F.t / 3 + .3); if (hypot(F.x - me.p.x, F.z - me.p.z) < 60) F.f += dt * min(85, 24 + 36 * F.R) / many; if (a.bows.rain(F.x, F.z, F.y) > .1 && random() < dt * 9) a.smoke.puff(F.x, F.y + .4, F.z, .2, .1, 1.6); while (F.f > 1) { F.f--; const g = random() * 6.3, d = sqrt(random()) * r; a.fx.flame(F.x + cos(g) * d, F.y + .04, F.z + sin(g) * d, (1.3 + (1 - d / r) * 1.5) * min(1, .35 + F.R * .4)); if (random() < .10) a.smoke.puff(F.x + cos(g) * d, F.y + 1.1, F.z + sin(g) * d, .2, .1, 2.6); } if (hypot(F.x - me.p.x, F.z - me.p.z) < 40) { a.shops.flash(this.v2.set(F.x, F.y + .9, F.z)); a.shops.light.intensity = (15 + random() * 9) * min(1, F.t / 3) * min(1, .3 + F.R * .42); } if ((F.n -= dt) > 0) continue; F.n = .4; const e = me.wheels ? 99 : hypot(F.x - me.p.x, F.z - me.p.z); if (e < 26) a.snd.play('rustle', .35 * (1 - e / 26)); if (F.high) continue; if (!F.ghost) for (const q of [...horde.list]) if (q.st !== 'dead' && hypot(q.x - F.x, q.z - F.z) < r + .2 && abs(q.g - F.y) < 1.2) { a.bows.ignite(q, 5); if (F.R > 1) horde.strike(q, 9, 0, 0, { knock: .10, push: 0 }); }
+      if (e < r && abs(me.p.y - F.y) < 1 && !me.dead && !me.cab) { sim.hurt(.035 * min(1, .45 + F.R * .35)); sim.add('pain', .06); a.flash(.7); if (!F.told) { F.told = 1; a.snd.play('oof'); a.toast('He is standing in the fire.', 1); } if (sim.s.hp <= 0) a.die(); } }
   }
   // ---------- grenades ----------
   // the thrower's game deals with the dead, everybody's own game with himself

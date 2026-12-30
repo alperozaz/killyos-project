@@ -9,9 +9,10 @@ export const SKILLS = {
   sneak: { n: 'Sneaking', g: 'Body', full: 900, by: 'Sneak', has: 'Sneaks faster, is heard and seen less', i: 'M4 15c2-1 3-3 3-6l4 1c0 3 1 4 4 5l5 1v3H4zM4 19h16' },
   fists: { n: 'Bare hands', g: 'Fighting', full: 160, by: 'Land punches, shoves and kicks', has: 'Hits harder and tires less', i: 'M6 11V8a1.5 1.5 0 0 1 3 0V7a1.5 1.5 0 0 1 3 0v0a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v6c0 4-2 6-6 6s-6-3-6-6z' },
   blunt: { n: 'Clubs and bars', g: 'Fighting', full: 160, by: 'Land blows with a bat, bar, baton or wrench', has: 'Hits harder and faster, and the weapon lasts longer', i: 'M4 20l9-9M12 12c-1-3 4-8 7-8 1 0 1 1 1 1 0 3-5 8-8 7z' },
-  blade: { n: 'Axes and knives', g: 'Fighting', full: 160, by: 'Land blows with an axe or a knife', has: 'Hits harder and faster, and the edge lasts longer', i: 'M5 21 15 7M12 6c3-3 6-3 8-2-1 3-1 6-3 8-1-2-3-4-5-6z' },
+  blade: { n: 'Axes, knives and spears', g: 'Fighting', full: 160, by: 'Land blows with an axe, a knife or a spear', has: 'Hits harder and faster, and the edge lasts longer', i: 'M5 21 15 7M12 6c3-3 6-3 8-2-1 3-1 6-3 8-1-2-3-4-5-6z' },
   shoot: { n: 'Shooting', g: 'Fighting', full: 140, by: 'Hit them with a gun', has: 'Steadier aim and faster reloading', i: 'M3 9h16v4h-6l-1 3H8l-1 4H4l1-7H3zM19 10h2' },
-  toss: { n: 'Throwing', g: 'Fighting', full: 90, by: 'Throw bottles, cans and stones', has: 'Throws further and closer to the mark', i: 'M16 8a3 3 0 1 0 0-.01zM3 20c1-6 4-10 9-12M3 20l5-1M3 20l-1-5' },
+  bow: { n: 'Archery', g: 'Fighting', full: 130, by: 'Hit them with a bow, a crossbow or a slingshot', has: 'Draws faster, holds steadier, hits harder, and more arrows come out whole', i: 'M6 3c8 2 13 7 15 15M6 3 21 18M3 21 15 9M15 9h-4M15 9v4M3 21v-3M3 21h3' },
+  toss: { n: 'Throwing', g: 'Fighting', full: 90, by: 'Throw bottles, cans, stones and spears', has: 'Throws further and closer to the mark', i: 'M16 8a3 3 0 1 0 0-.01zM3 20c1-6 4-10 9-12M3 20l5-1M3 20l-1-5' },
   drive: { n: 'Driving', g: 'Vehicles', full: 1300, by: 'Drive a car, van or truck', has: 'Turns tighter, brakes shorter, burns less fuel, breaks less in a crash', i: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2M7.5 14h.01M16.5 14h.01' },
   ride: { n: 'Motorcycling', g: 'Vehicles', full: 1300, by: 'Ride a motorcycle', has: 'Turns tighter, brakes shorter, copes with sand and burns less fuel', i: 'M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 16l4-6h5l3 6M10 10l3 6M15 10l-1-3h3' },
   cycle: { n: 'Cycling', g: 'Vehicles', full: 1100, by: 'Ride a bicycle, jump and do tricks on it', has: 'Rides faster, tires later, jumps higher and lands more of what he tries', i: 'M6 20a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 20a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 16.5 9.5 9h6L18 16.5M9.5 9l3 7.5H6M12.5 16.5 15.5 9M15 6h3' },
@@ -32,7 +33,7 @@ export const grade = l => { let i = 0; while (i < 4 && l >= AT[i + 1]) i++; retu
 // from the one number there used to be. It came from repairs, building and the bench
 export function learnt(s) { if (s.skills) return s.skills; const o = s.skills = {}, q = +s.skill || 0; delete s.skill; if (q > 0) for (const [k, m] of [['mech', .032], ['build', .014], ['craft', .016]]) o[k] = +need(k, min(.8, q * m)).toFixed(1); return o; }
 // which one a weapon belongs to
-export const armOf = (k, W) => W?.gun ? 'shoot' : k === 'fists' ? 'fists' : W?.cut || W?.chop ? 'blade' : 'blunt';
+export const armOf = (k, W) => W?.bow ? 'bow' : W?.gun ? 'shoot' : k === 'fists' ? 'fists' : W?.cut || W?.chop || W?.point ? 'blade' : 'blunt';
 export function skillsPage(sim) {
   const S = learnt(sim.s), G = {}; for (const k in SKILLS) (G[SKILLS[k].g] ??= []).push(k); const now = k => level(k, S[k]);
   const best = Object.keys(SKILLS).filter(k => grade(now(k))).sort((a, b) => now(b) - now(a)).slice(0, 3).map(k => SKILLS[k].n.toLowerCase());

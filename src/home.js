@@ -1,4 +1,5 @@
 // The houses: how the rooms behind a front door are laid out, what stands in them, and what is kept in each piece.
+import { FINDS } from './crude.js';
 import { find } from './garb.js';
 import { plan, settle, against } from './inside.js';
 const { min, max, abs, floor, round, PI } = Math, H = (a, b = 0, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
@@ -24,6 +25,7 @@ export const ROOMS = {
   h_sword: { t: 'swords', n: 'sword on the wall', L: [['yatagan|kilic|katana|kilic|yatagan', 1, 1, 1], ['bayonet', .16]], W: [] }, h_guns: { t: 'gunwall', n: 'gun rack', L: [['shotgun|lr22|mauser|autosg|shotgun|pump', 1, 1, 1], ['hknife', .40], ['gunkit', .45]], feed: { shotgun: 'shells', lr22: 'r22', mauser: 'cart', autosg: 'shells', pump: 'shells' }, W: [] },
   h_books: { t: 'gon', n: 'bookcase', c: '#6b4a2f', L: [['mag', .5, 2], ['tape', .1], ['raki', .08], ['bayonet', .025], ['gunkit', .02]], F: ['_book', '_book', '_paper'], W: [['eyewear', .08]] },
 };
+for (const k in FINDS) if (ROOMS[k]) ROOMS[k].more = FINDS[k];
 export const ROOMLOW = { dbed: .62, tub: .58, tv: .5, chest: .92, shoes: .95, arm: .9, low: .42, night: .5, wc: .8, wash: .86, soba: 1.0, plant: 1.1, guitar: 1.05, set: .8, bench: .9 }, ROOMSHUT = { ward: 1, chest: 1, kitch: 1, fridge: 1, basin: 1, night: 1, wash: 1 };
 // clothes left in one piece of furniture
 export function clothes(A, r, o) { for (const [k, p] of A.W || []) { const a = r(), id = find(k.split(','), r); if (a < p && id) o[id] = 1; } }

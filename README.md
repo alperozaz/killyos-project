@@ -51,6 +51,9 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/loot.js`, `src/wares.js` | The loot window and the bag: containers, dragging, weight, heaps on the ground; the shape and icon of every item |
 | `src/reach.js` | What the cursor is on: the lit edge, the name tag, and walking over to use it |
 | `src/choose.js` | The list a right click, or holding F, opens: everything that can be done with that thing, what it costs, and why not |
+| `src/crude.js`, `src/crudeparts.js`, `src/crudemoves.js` | Weapons he makes himself: the tables and recipes, their shapes, and how he moves with them |
+| `src/bows.js` | Drawing and aiming, everything that flies and can be seen flying, stuck arrows, thrown spears, what burns |
+| `src/bench.js` | The workbench page: what he knows how to make, what is missing, and the work |
 | `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
 | `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
 | `src/spares.js` | Batteries, wheels, radiators, plugs, bulbs and oil out of one vehicle and into another |
@@ -93,10 +96,11 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
 | Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off. On a bicycle or board Space jumps, and E, Q and C do tricks | M map, I bag, H health, B build |
+| Bow and slingshot: hold the button to draw, let go to shoot. R lets the string down, or changes the arrow | | |
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload | | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
-| G with free hands: something to throw. Point and click, R for the next thing, right click or X to put it away | | |
+| G with free hands: something to throw; with the spear in hand, the spear. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
@@ -120,13 +124,27 @@ Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, a
 
 ## Skills
 
-There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, throwing, driving, riding, cycling, skateboarding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
+There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, archery, throwing, driving, riding, cycling, skateboarding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
 
 ## Weapons and equipment
 
 Eighteen things to strike with and thirteen to fire, on top of the ones he starts out with, each with its own weight, reach, noise and ammunition; the tables are in `src/armoury.js`. Kitchens have knives, cleavers, pans and tin openers, bedrooms and wardrobes now and then a bat, sheds and workshops hammers, hatchets, shovels and pipes. Here and there a sword hangs on a living-room wall, or a gun rack. The MP5, the G3, the AK-47 and the two MPT rifles go on firing for as long as the button is held.
 
 The gendarmerie and the army have what belongs to them: weapon racks and ammunition crates, bulletproof vests, helmets, uniforms, berets, hand grenades, stun and smoke grenades. Dead policemen and soldiers carry some of it on them, and wear the vest that makes them harder to bring down. A vest stops most bites to the chest and sides and some to the shoulders, a helmet most of those to the head.
+
+## Weapons he makes himself
+
+Slingshot, spear and bow are known from the start and need only a knife or a saw: right click the wood, the string or the feathers in the bag. The rest is learnt by getting better at archery or at making things, and is made at a workbench: metal-tipped and fire arrows, the crossbow and its bolts, and a shotgun out of a steel pipe. The workbench lists all of it, and says what he has to be good at for what he cannot make yet. The better he is at making things, the sounder the weapon.
+
+- **Materials.** Sticks come off any tree, or out of a plank. Rags twist into string. Feathers are in the pillows of every bed he strips, and on the beach. Hardware, sports, craft and hunting shops and workshops hold a few of all these.
+- **Bow.** The longer the draw, the harder and straighter it shoots; it is at full draw after about a second. Held longer, the arm begins to shake and tires, and in the end it gives out. A single click draws two thirds and lets go. The slingshot works the same way with stones.
+- **Crossbow.** R spans it, which takes some seconds. Then it stays ready, and can be shot lying down.
+- **Arrows** are seen flying, and drop with distance: aim higher for what is far off. From above, dots show the way. They stick in walls, trees, the ground and bodies, and F pulls them out. Wooden ones snap one time in four, metal-tipped ones seldom, both less with practice. A bowstring is heard 5 m off, a crossbow 8, so nobody comes for it. One of the dead that has noticed nothing takes much more harm.
+- **Fire** arrows, and petrol bombs, set the dead and the ground alight. The dead burn for some seconds and most do not survive it. Rain puts every fire out within a few seconds, and in the rain a fire arrow does not light at all. Whoever stands in a fire is burnt, friends included.
+- **Spear.** It thrusts at two metres, one at a time, and every third thrust is a lunge. G raises it for a throw; it stands where it struck and is taken back with F.
+- **Pipe shotgun.** One shell at a time, a wide spread, and now and then the shell sticks (R). Worn down to a third it may burst in his hands. Wire round the breech, or cleaning, keeps it sound.
+
+All but the slingshot hang at his shoulders, and every one of them takes two hands. The tables are in `src/crude.js`. `Bows.launch()` takes an arrow from anybody, not only from him, and `Bows.lob()` finds the way to a mark. A stuck arrow is a heap of one with a direction (`st`), arrows in one of the dead are kept under the letter a and its number, and a burning one says so in its movement record, so all of it is shared like everything else on the ground.
 
 ## Notes to the developer
 
@@ -198,7 +216,7 @@ What he has once taken apart with a screwdriver he can build: chair, low table, 
 
 G takes something in hand: cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
 
-The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
+The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time, or until rain puts it out, sets the dead alight and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
 
 ## Cars and motorcycles
 
