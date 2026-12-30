@@ -270,7 +270,7 @@ A right click on anything in the bag, on a shelf or in a box lists what it is go
 
 ## Building
 
-B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, Appliances, Crafting, Lighting, Farming and Garage, a picture of every piece, a search box, and what is missing in red. Furniture can be put together anywhere with a screwdriver or a tool roll. Everything that stays put needs a **crafting table within 25 metres**: the workbench he makes himself, a finished garage of his own, or a bench in the building he is in. What lies in his own chests, crates and shelves within 14 metres counts as if he had it with him.
+B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, Appliances, Crafting, Lighting, Farming, Garage and Renovation, a picture of every piece, a search box, and what is missing in red. Furniture can be put together anywhere with a screwdriver or a tool roll. Everything that stays put needs a **crafting table within 25 metres**: the workbench he makes himself, a finished garage of his own, or a bench in the building he is in. What lies in his own chests, crates and shelves within 14 metres counts as if he had it with him.
 
 - **A house of his own.** Floors, walls, walls with a window or a door, open frames, roofs, stairs, steps and railings snap to a plan of two-metre squares that takes the direction of the first piece. The first floor stands on short legs above uneven ground; R lifts it a little. Storeys go on top of walls and frames, and stairs lead up. When what holds a floor is knocked away or falls to the dead, it comes down with everything on it.
 - **Turning.** R turns a piece by a quarter or an eighth, Shift+R by fifteen degrees. Furniture puts its back to the nearest wall.
@@ -282,6 +282,16 @@ B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, A
 The dead walk up his stairs and through a door he left open. With no way in they hammer at the wall between them and him, and one wall lasts a single one of them about two minutes. `src/build.js` lists the pieces and what they cost, `src/pieces.js` draws them, `src/field.js` says where they may stand, what they block and which way leads through them, and `src/estate.js` has the Build screen, the power, the water and what holds up what.
 
 What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench, gun cabinet. A weapon rack he can build from the start. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
+
+### Renovation
+
+Any house with rooms can be made fit to live in again. The outer and inner walls stay where they are.
+
+- **The Renovation tab** works on the room he stands in: sweep it out and wipe it down with rags, paint the walls, hang wallpaper, tile them, or put up wooden panels, or lay a new floor of boards, parquet or tiles. Every choice has a picture. Paint wants a roller, or a rag and more time; wallpaper wants scissors or a knife. Paint, wallpaper, tiles, rollers and window panes are found in hardware shops, sheds and workshops. A room that has been done up lifts his mood a little.
+- **Moving furniture.** A right click on a piece, then "Move it": it follows the cursor, R turns it, a click sets it down. It has to stand free, and may not block a door. What was in it stays in it, and a bed he has claimed stays claimed. Heavy pieces he built himself move the same way.
+- **Windows.** A pane can be taken out whole and put in elsewhere. Four nails and a pane make a broken window whole again.
+
+All of it is the same for everyone in the world and is kept with it. `src/renew.js` has the materials and the work, `src/decorate.js` the goods.
 
 ## Throwing
 

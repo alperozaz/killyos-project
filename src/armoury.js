@@ -3,6 +3,7 @@
 // cut: a blade that opens cans and cuts cloth. chop: fells a tree. edge: can be sharpened. grip: the handle can be taped. two: swung with both hands
 // up: rides head up on his back. down: hangs head down at his side, as a blade does in its sheath
 import { CRUDE, STUFF } from './crude.js';
+import { WARES } from './decorate.js';
 export const MORE = {
   // out of kitchens, sheds and children's rooms
   hbat: { name: 'Baseball bat', long: 1, two: 1, grip: 1, dmg: 42, reach: 1.62, knock: .38, wear: .006, heavy: 1.0 },
@@ -52,7 +53,7 @@ export const GOODS = {
   foul: ['Fouled spark plug', 'part', .06], mbatt: ['Motorcycle battery', 'part', 2.6], mflat: ['Flat motorcycle battery', 'part', 2.6], mchain: ['Drive chain', 'part', 1.4], carbv: ['Carburettor', 'part', 1.3], carba: ['Throttle body', 'part', .9],
   corn: ['Canned sweetcorn', 'food', .35], chick: ['Canned chickpeas', 'food', .45], dolma: ['Tinned dolma', 'food', .40], jam: ['Jar of jam', 'food', .45], halva: ['Halva', 'food', .30], soup: ['Packet soup', 'food', .07],
 };
-Object.assign(GOODS, STUFF);
+Object.assign(GOODS, STUFF, WARES);
 // which ammunition is for what, in words
 export const AMMO = ['rounds', 'r765', 'r38', 'r45', 'r22', 'r556', 'r39', 'cart', 'shells', 'arrow', 'arrowm', 'arrowf', 'bolt', 'boltm', 'boltf'];
 // parts of machines and pieces of furniture, too big for a pocket. r, h: size on the ground. two: takes both arms. kg: empty, and for each unit inside

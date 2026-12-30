@@ -1,8 +1,9 @@
 // The houses: how the rooms behind a front door are laid out, what stands in them, and what is kept in each piece.
 import { FINDS } from './crude.js';
+import { WHERE } from './decorate.js';
 import { LARDERS } from './meals.js';
 import { find } from './garb.js';
-import { plan, settle, against } from './inside.js';
+import { plan, settle, against, roomAt } from './inside.js';
 import { decor, tube } from './decor.js';
 const { min, max, abs, floor, round, PI } = Math, H = (a, b = 0, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
 // what may turn up where. L: [thing, chance, most]. W: [kinds of clothing, chance]
@@ -28,6 +29,7 @@ export const ROOMS = {
   h_books: { t: 'gon', n: 'bookcase', c: '#6b4a2f', L: [['mag', .5, 2], ['tape', .1], ['raki', .08], ['bayonet', .025], ['gunkit', .02]], F: ['_book', '_book', '_paper'], W: [['eyewear', .08]] },
 };
 for (const L of [FINDS, LARDERS]) for (const k in L) if (ROOMS[k]) ROOMS[k].more = [...(L === FINDS ? [] : FINDS[k] || []), ...L[k]];
+for (const k in WHERE) if (ROOMS[k]) ROOMS[k].more = [...(ROOMS[k].more || []), ...WHERE[k]];
 export const ROOMLOW = { dbed: .62, tub: .58, tv: .5, chest: .92, shoes: .95, arm: .9, low: .42, night: .5, wc: .8, wash: .86, soba: 1.0, plant: 1.1, guitar: 1.05, set: .8, bench: .9 }, ROOMSHUT = { ward: 1, chest: 1, kitch: 1, fridge: 1, basin: 1, night: 1, wash: 1 };
 // clothes left in one piece of furniture
 export function clothes(A, r, o) { for (const [k, p] of A.W || []) { const a = r(), id = find(k.split(','), r); if (a < p && id) o[id] = 1; } }
@@ -87,6 +89,7 @@ const KILIM = [['#7a2420', '#c9a24a', '#26324a', '#d8c8a0'], ['#2f4a5a', '#c9b98
 export function trims(q, s, y, at, C, L, wid, base) {
   const h = (a, b) => H(s.x, s.z + (s.lv || 0) * 1.3, a * 3.1 + b), bx = (u, v, w, d, y0, t, c, l = L.white) => { const [x, z] = at(u, v); q.box(x, y + y0, z, w, t, d, s.a, C(c), l, l); };
   for (const [i, k] of (s.trim || []).entries()) {
+    if (/^(blood|drag|splat|suitcase|shoes)$/.test(k.t) && roomAt(s, k.u, k.v)?.own?.e) continue;
     if (s.fresh && k.t === 'lamp' && k.big) { const id = q.id; q.id = base; tube(q, s, k, y, at); q.id = id; continue; } if ((s.fresh || k.t !== 'pic') && decor(q, s, k, i, y, at, wid, base)) continue;
     if (k.t === 'rug') { const [a, b, c, g] = KILIM[(h(k.c, 1) * KILIM.length | 0)], long = k.w > k.d; bx(k.u, k.v, k.w, k.d, .002, .010, a); bx(k.u, k.v, k.w - .22, k.d - .22, .012, .003, b); bx(k.u, k.v, k.w - .34, k.d - .34, .015, .003, c); const n = 5, l = (long ? k.w : k.d) - .5; for (let j = 0; j < n; j++) { const o = -l / 2 + l * (j + .5) / n; bx(k.u + (long ? o : 0), k.v + (long ? 0 : o), long ? l / n * .5 : k.w - .5, long ? k.d - .5 : l / n * .5, .018, .003, j % 2 ? g : a); bx(k.u + (long ? o : 0), k.v + (long ? 0 : o), long ? l / n * .22 : k.w - .9, long ? k.d - .9 : l / n * .22, .021, .003, j % 2 ? a : b); } for (const e of [-1, 1]) bx(k.u + (long ? e * (k.w / 2 + .03) : 0), k.v + (long ? 0 : e * (k.d / 2 + .03)), long ? .06 : k.w - .04, long ? k.d - .04 : .06, .002, .006, '#d8cfb4'); }
     else if (k.t === 'tile') { const [a, b] = [['#b9a98c', '#8f7f66'], ['#c9d2d0', '#93a3a6'], ['#a8928a', '#77645e']][k.c ? 1 : h(6, 6) < .5 ? 0 : 2]; bx(k.u, k.v, k.w, k.d, .001, .005, a); const n = round(k.w / .42), m = round(k.d / .42); for (let j = 1; j < n; j++) bx(k.u - k.w / 2 + k.w * j / n, k.v, .018, k.d, .005, .002, b); for (let j = 1; j < m; j++) bx(k.u, k.v - k.d / 2 + k.d * j / m, k.w, .018, .005, .002, b); }
