@@ -162,3 +162,5 @@ export function lights(g, f, lv) {
     const small = WET[q.t] || q.t === 'wcs'; L.push({ i: w.i ?? (lv ? k : 40 + k), ins: max(0, (w.c + (w.sl || 0) * (at - w.at) - c) * w.o), sl: w.sl || 0, a: w.a, c, at, w: small ? .7 : W, o: w.o, lo: small ? 1.35 : .92, hi: 2.16, rm: q });
   } return L;
 }
+// for the newer plans in plots.js
+export { wall, place, well, windowsOf, dim, other, cutAt, WET, LAND, WIDE };

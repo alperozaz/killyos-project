@@ -3,6 +3,7 @@
 import { LOOKS, SNOW, SNOWED } from './season.js';
 import * as THREE from 'three';
 import * as T from './tex.js';
+import { PAPERS } from './papers.js';
 const W = 128, { min, max, floor, sin, PI } = Math, INK = '#141312';
 const F = (s, w = 700) => `${w} ${s}px "Saira Extra Condensed","Arial Narrow",sans-serif`;
 // g colour, m mask, r random. k() cuts a rectangle out of the tinted area
@@ -89,7 +90,7 @@ const SHEETS = {
   pane: [o => { o.k(0, 0, W, W); o.b('#dfeaf0', 0, 0, W, W); const { m } = o; m.fillStyle = '#181818'; m.fillRect(0, 0, W, W); m.fillStyle = '#4a4a4a'; m.beginPath(); m.moveTo(22, 0); m.lineTo(50, 0); m.lineTo(16, W); m.lineTo(-12, W); m.fill(); m.fillStyle = '#343434'; m.beginPath(); m.moveTo(62, 0); m.lineTo(70, 0); m.lineTo(36, W); m.lineTo(28, W); m.fill(); }, o => { o.k(0, 0, W, W); o.b('#dfeaf0', 0, 0, W, W); const { m, g } = o; m.fillStyle = '#1c1c1c'; m.fillRect(0, 0, W, W); m.fillStyle = '#404040'; m.beginPath(); m.moveTo(70, 0); m.lineTo(112, 0); m.lineTo(78, W); m.lineTo(36, W); m.fill(); g.fillStyle = '#c5261b'; g.fillRect(12, 20, 34, 30); m.fillStyle = '#e8e8e8'; m.fillRect(12, 20, 34, 30); g.fillStyle = '#fff'; g.font = F(22); g.fillText('AÇIK', 14, 43, 30); }],
   shard: [o => { o.k(0, 0, W, W); o.b('#e4eef2', 0, 0, W, W); const { m } = o; m.fillStyle = '#585858'; for (const P of [[0, 0, 78, 0, 40, 26, 50, 60, 20, 44, 14, 88, 0, 70], [W, W, 66, W, 90, 98, 100, 108, W, 58], [0, W, 0, 104, 22, 118, 30, W], [W, 0, W, 30, 112, 18, 104, 0]]) { m.beginPath(); for (let i = 0; i < P.length; i += 2) m[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); m.fill(); } }],
 };
-export const LAYER = {}; let count = 0; for (const k in SHEETS) { LAYER[k] = [count, SHEETS[k].length]; count += SHEETS[k].length; }
+export const LAYER = {}; let count = 0; Object.assign(SHEETS, PAPERS); for (const k in SHEETS) { LAYER[k] = [count, SHEETS[k].length]; count += SHEETS[k].length; }
 let stack = null;
 export function sheets() {
   if (stack) return stack; const D = new Uint8Array(W * W * 4 * count), n = T.noise(W, 5, 811), [c, g] = T.canvas(W), [c2, m] = T.canvas(W); let l = 0;
