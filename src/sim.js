@@ -154,8 +154,8 @@ export class Sim {
     const c = s.chill, t = s.heat; if (c > .2) { a('tired', .05 * c); a('stress', .06 * c); a('sad', .05 * c); a('hunger', .012 * c); } if (c > .8) this.hurt((c - .8) * .3 * h); if (t > .3) { a('thirst', .06 * t); a('tired', .04 * t); if (t > .9) this.hurt(.02 * h); }
   }
   // ---------- health ----------
-  wound(k, at) { const w = WOUNDS[k]; this.s.wounds.push({ k, at, bleed: 1, on: 0, clean: 0, germs: k === 'bite' ? .1 : 0, h: 0 }); this.hurt(w.hp); this.add('pain', w.pain); this.add('stress', .08); }
-  hurt(d) { this.s.hp = clamp(this.s.hp - d); }
+  wound(k, at) { if (this.god) return; const w = WOUNDS[k]; this.s.wounds.push({ k, at, bleed: 1, on: 0, clean: 0, germs: k === 'bite' ? .1 : 0, h: 0 }); this.hurt(w.hp); this.add('pain', w.pain); this.add('stress', .08); }
+  hurt(d) { if (this.god) return; this.s.hp = clamp(this.s.hp - d); }
   heal(h, sl) {
     const s = this.s, N = s.needs; if (s.hp <= 0) return; s.meds = Math.max(0, s.meds - h); for (const w of s.wounds) { const W = WOUNDS[w.k]; if (!w.on) { s.hp -= W.bleed * w.bleed * h; w.bleed = Math.max(0, w.bleed - h * (w.k === 'scratch' ? 1 : .05)); } if (w.on || !w.bleed) w.h += h * (sl ? 1.6 : 1) * (w.st ? 1.5 : 1) * (1 + .4 * (w.q || 0)); if (w.on) w.old = (w.old || 0) + h; const foul = this.foul(w); w.germs = clamp(w.germs + h * (s.meds || w.clean && !foul ? -.05 : W.germs * (foul ? .9 : w.on ? .45 : 1))); } s.wounds = s.wounds.filter(w => w.h < WOUNDS[w.k].heal || w.germs > .1);
     const sick = this.sick; if (sick > .35) { s.hp -= h * .05 * sick; this.add('tired', h * .03); } if (N.hunger > .97) s.hp -= h * .03; if (N.thirst > .97) s.hp -= h * .06; if (!this.bleeding && sick < .35 && N.hunger < .7 && N.thirst < .7) s.hp += h * .035 * (sl ? 1.7 : 1); s.hp = clamp(s.hp);

@@ -5,6 +5,7 @@ import { G } from './world.js';
 import { WET } from './paint.js';
 import { stats, HOODED, HOLDS, POUCH } from './garb.js';
 import { yearAt, warmth, seasonOf, seaCold, tell, SEASON } from './season.js';
+import { SKIES } from './skies.js';
 const { min, max, abs, sin, cos, PI, floor, round, hypot } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 
 
@@ -39,18 +40,20 @@ export class Weather {
   }
   get year() { return this.pinned?.q ?? yearAt(this.hours); }
   get hours() { const s = this.a.sim.s; return s.day * 24 + s.min / 60; }
+  // held at one kind of weather from the console, at whatever warmth the hour has. Snow needs frost
+  held(s) { const S = SKIES[s.air_?.k]?.[1]; if (!S) return null; const { t } = skyAt(this.hours, s.sky ?? 37); return { snow: 0, ...S, t: S.snow ? min(t, -2) : S.rain ? max(t, 2.5) : t }; }
   // what his clothes do, all together: how warm they are, and how much rain and wind they keep off
   wear() {
     const { a } = this, l = a.look(), ride = !!a.riding && l.helmet !== 'none', up = l.hood === 'up' && HOODED[l.top] && !ride, of = s => stats(s, s === 'hat' && l.hat === 'capback' ? 'cap' : l[s]), top = of('top'), shirt = of('shirt'), legs = of('legs'), shoes = of('shoes'), gloves = of('gloves'), mask = of('mask'), head = ride ? of('helmet') : of('hat'), hood = up ? [0, .18, top[2], top[3]] : [0, 0, 0, 0], H = i => max(head[i], hood[i]);
     return { clo: top[1] + shirt[1] + legs[1] + shoes[1] + gloves[1] + mask[1] + head[1] + hood[1] + of('pack')[1] + of('gear')[1] + of('vest')[1], rain: H(2) * .22 + max(top[2], shirt[2]) * .46 + legs[2] * .22 + shoes[2] * .10, wind: H(3) * .15 + max(top[3], shirt[3]) * .55 + legs[3] * .22 + shoes[3] * .04 + gloves[3] * .04 };
   }
   update(dt) {
-    const { a, u } = this, { me, sim, shops } = a, n = this.now = this.pinned || skyAt(this.hours, sim.s.sky ?? 37), home = a.inside(me.p), room = shops.in, roof = home || !!room, shed = roof ? null : a.city.sheltered(me.p), eyes = a.eyes.on, sp = a.riding ? abs(a.riding.v) : 0, fire = a.base.fires?.some(f => hypot(f.x - me.p.x, f.z - me.p.z) < 3.2) ? 1 : a.rooms.near(me.p) ? .4 : 0, warm = home && fire || a.rooms.warm;
+    const { a, u } = this, { me, sim, shops } = a, n = this.now = this.pinned || this.held(sim.s) || skyAt(this.hours, sim.s.sky ?? 37), home = a.inside(me.p), room = shops.in, roof = home || !!room, shed = roof ? null : a.city.sheltered(me.p), eyes = a.eyes.on, sp = a.riding ? abs(a.riding.v) : 0, fire = a.base.fires?.some(f => hypot(f.x - me.p.x, f.z - me.p.z) < 3.2) ? 1 : a.rooms.near(me.p) ? .4 : 0, warm = home && fire || a.rooms.warm;
     // the ground gets wet in minutes and takes hours to dry
     if (this.last === undefined || abs(this.hours - this.last) > .3) WET.value = max(...[0, 1, 2].map(h => clamp(skyAt(this.hours - h, sim.s.sky ?? 37).rain * 2.2 - h * .3))); else WET.value = clamp(WET.value + (n.rain > .04 ? dt / 60 * (1.5 + n.rain * 5) : -dt / 60 * .35)); this.last = this.hours;
     { const l = a.look(); sim.holds = (HOLDS[l.pack] || 0) + (POUCH[l.vest] || 0); sim.heavy = l.vest === 'plate' ? 1.18 : 1; } sim.air = { t: n.t + (roof ? 3.5 : 0) + (warm ? 6 : 0) + fire * 11, wind: roof ? 0 : n.wind * .7 + sp, rain: roof || shed ? 0 : n.snow ? n.rain * .35 : n.rain, roof, fire, swim: me.swim ? 1 : 0, busy: me.v > .3 && !sp ? .6 : 0, w: this.wear(), sea: seaCold(yearAt(this.hours)) }; this.shelter += ((roof ? 1 : shed ? .6 : 0) - this.shelter) * min(1, dt * 6);
     // clouds dim the sun and grey the sky
-    { const H = this.hours, q = yearAt(H), sn = this.pinned?.lies ?? snowAt(H, sim.s.sky ?? 37); this.q = q; this.lies = sn; tell(this.pinned?.q ?? q, sn); }
+    { const H = this.hours, q = yearAt(H), sn = this.pinned?.lies ?? max(snowAt(H, sim.s.sky ?? 37), n.lies || 0); this.q = q; this.lies = sn; tell(this.pinned?.q ?? q, sn); }
     const k = n.cloud, W = a.world; W.sun.intensity *= 1 - .74 * k; W.hemi.intensity *= 1 + (.42 - .16 * n.rain) * k * (1 - .8 * W.dark); this.grey.setScalar((W.hemi.color.r + W.hemi.color.g + W.hemi.color.b) / 3); W.hemi.color.lerp(this.grey, k * .55); W.sun.color.lerp(this.grey, k * .4);
     a.snd.rain?.(n.snow ? 0 : n.rain, this.shelter, n.wind);
     const on = n.rain > .04; this.drops.visible = this.rings.visible = on; if (!on) { this.was = null; return; } this.fall(dt, eyes ? a.eyes.at : a.view.c, eyes, n); const f = u.c.value, day = clamp(W.hemi.intensity * .55, .25, 1); u.sn.value = n.snow; u.a.value = (n.snow ? .8 : .17 + .13 * n.rain) * (a.calm ? .7 : 1); u.tint.value.setRGB(.70 * day, .77 * day, .84 * day); this.drops.geometry.setDrawRange(0, 2 * round(N * clamp(.25 + .75 * n.rain)));
@@ -73,7 +76,7 @@ export class Weather {
   // the next change worth knowing about
   // the rain, and how long the season has left
   forecast() { const S = seasonOf(this.a.sim.s.day), cap = w => w[0].toUpperCase() + w.slice(1); return `${this.ahead()} ${cap(S.next)} begins ${S.left > 1 ? `in ${S.left} days` : 'tomorrow'}.`; }
-  ahead() { const s = this.a.sim.s.sky ?? 37, h0 = this.hours, wet = skyAt(h0, s).rain > .04; for (let i = 1; i < 40; i++) { const n = skyAt(h0 + i, s); if (n.rain > .04 !== wet) { const t = i < 3 ? 'within the hour or two' : i < 9 ? `in about ${i} hours` : i < 24 ? 'by this time tomorrow' : 'the day after tomorrow'; return wet ? `The rain stops ${t}.` : `${n.snow ? 'Snow' : 'Rain'} ${t}.`; } } return wet ? 'No end to the rain.' : 'Dry for the next day and a half.'; }
+  ahead() { if (this.held(this.a.sim.s)) return 'The weather holds.'; const s = this.a.sim.s.sky ?? 37, h0 = this.hours, wet = skyAt(h0, s).rain > .04; for (let i = 1; i < 40; i++) { const n = skyAt(h0 + i, s); if (n.rain > .04 !== wet) { const t = i < 3 ? 'within the hour or two' : i < 9 ? `in about ${i} hours` : i < 24 ? 'by this time tomorrow' : 'the day after tomorrow'; return wet ? `The rain stops ${t}.` : `${n.snow ? 'Snow' : 'Rain'} ${t}.`; } } return wet ? 'No end to the rain.' : 'Dry for the next day and a half.'; }
   // how he is doing against it, for the clothes and health screens
   card() {
     const { sim } = this.a, A = sim.air; if (!A) return ''; const S = seasonOf(sim.s.day); const W = this.wear(), d = sim.feel(A, 1.9), s = sim.s, say = (s.chill || 0) > .62 ? 'He is shivering' : (s.chill || 0) > .2 ? 'He is cold' : (s.heat || 0) > .3 ? 'He is too hot' : d < -7 ? 'Far too thin for this' : d < -2 ? 'A bit thin for this' : d > 12 ? 'Far too warm for this' : d > 6 ? 'A bit warm for this' : 'Right for this weather', bar = (n, v) => `<span class="lv"><i>${n}</i><u><em style="width:${round(clamp(v) * 100)}%"></em></u></span>`;

@@ -100,6 +100,11 @@ Everybody has it at their next start, up to five minutes later. A push without a
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
+## Console
+For trying things out. The key left of 1 opens it, and so does Options. Playing alone you always have it; on a server only its owner does.
+
+It has a page each for items, vehicles, the dead, places, time and weather, and him. Everything on them can be clicked: search every item and take 1, 5, 20 or 100 of it, put a sound vehicle with a key and a full tank in front of him, bring any motorcycle, put the dead round him or make them all go, click on the map to be there at once (whatever he rides or drives comes along), set the hour, the season and the weather, heal him, or make sure nothing hurts him. The same can be typed in the line at the bottom: `give beans 5`, `car van red`, `zombie 5`, `tp garage`, `time 21:30`, `weather storm`, `god`. `help` lists them all. With friends the clock and the weather change for everybody, and a friend can be fetched or visited.
+
 ## Starting
 
 A new game begins on the town beach at 07:20 with wet clothes, empty hands and no shelter. Any building that can be entered will do for one: sleep in it once, or choose "Make this his shelter" at its front door, and it is marked on the map. The garage stands where it always did with a little less in it, for whoever finds it. Saves from before this keep the garage. Options, Start over offers the beach or the garage.
