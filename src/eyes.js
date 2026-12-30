@@ -51,7 +51,12 @@ export class Eyes {
   down(dt, aim) {
     const { me, hero } = this.a, E = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), a = E((-this.pitch - .08) / .5) * (1 - aim), b = E((-this.pitch - .75) / .45), row = (n, i) => lerp(DOWN[n][0][i], DOWN[n][1][i], b) * a, foot = me.mode === 'free' && !(me.sw > .35) && !(me.lie > .3), n = me.mode === 'roll' && this.a.roll.board ? 'none' : sat(me) ? 'sit' : 'none';
     const r = this.row ??= DOWN.none[0].slice(); for (let i = 0; i < r.length; i++) r[i] = damp(r[i], foot ? lerp(row('foot', i), row('low', i), me.crouch) : row(n, i), 16, dt); this.wide = damp(this.wide || 0, 8 * a, 16, dt);
-    hero.bow = { hipZ: r[0], spRX: r[1], hipRX: r[2], fLz: r[3], fRz: r[3], oLz: r[6], oRz: r[6], oLy: r[6] * .3, oRy: r[6] * .3 }; return r;
+    hero.bow = { hipZ: r[0], spRX: r[1], hipRX: r[2], fLz: r[3], fRz: r[3], oLz: r[6], oRz: r[6], oLy: r[6] * .3, oRy: r[6] * .3 }; this.reach(dt, foot, a); return r;
+  }
+  // his own arms: looking down, or running, they come forward and out from behind his chest, so he sees them. What he holds in both hands moves over in one piece
+  reach(dt, foot, a) {
+    const { me, hero, carry } = this.a, run = foot ? clamp((me.v - 2.4) / 1.6, 0, 1) : 0, d = foot ? a : 0, armed = me.weapon && this.a.grip() !== 'fists' && !carry.lug; this.arm = damp(this.arm || 0, d, 10, dt); this.pump = damp(this.pump || 0, run, 6, dt); const w = this.arm, u = max(w, this.pump), b = hero.bow; if (u < .002) return;
+    for (const [s, m] of [['L', 1], ['R', -1]]) { b[`h${s}x`] = .075 * w + .02 * u; b[`h${s}y`] = .10 * w + .33 * this.pump * (1 - w); b[`h${s}z`] = .15 * w + .25 * this.pump * (1 - w); b[`e${s}x`] = .7 * w; b[`e${s}y`] = -.3 * w; b[`t${s}`] = -.55 * w; b[`w${s}`] = -.14 * w; b[`c${s}`] = -.08 * w; if (armed) { b[`o${s}x`] = -.075 * w; b[`o${s}y`] += .05 * w; b[`e${m > 0 ? 'L' : 'R'}x`] = .5 * w; } }
   }
   // after he has been posed: put the camera behind his eyes
   place(dt, { aspect, aim = 0, hour, dir, haze, clouds, grey = 0 }) {
