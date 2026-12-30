@@ -91,13 +91,18 @@ const SHEETS = {
   shard: [o => { o.k(0, 0, W, W); o.b('#e4eef2', 0, 0, W, W); const { m } = o; m.fillStyle = '#585858'; for (const P of [[0, 0, 78, 0, 40, 26, 50, 60, 20, 44, 14, 88, 0, 70], [W, W, 66, W, 90, 98, 100, 108, W, 58], [0, W, 0, 104, 22, 118, 30, W], [W, 0, W, 30, 112, 18, 104, 0]]) { m.beginPath(); for (let i = 0; i < P.length; i += 2) m[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); m.fill(); } }],
 };
 export const LAYER = {}; let count = 0; Object.assign(SHEETS, PAPERS); for (const k in SHEETS) { LAYER[k] = [count, SHEETS[k].length]; count += SHEETS[k].length; }
-let stack = null;
+let stack = null, grain = null;
+// a sample of one of them in a colour, for a button: [layer] or its number. With a second one the lower half is that
+export function swatch(a, ca, b, cb) {
+  const S = 56, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = S; const one = (l, col, y, h) => { l = Array.isArray(l) ? l[0] : l; let k, n = l; for (k in SHEETS) { if (n < SHEETS[k].length) break; n -= SHEETS[k].length; } const [p, g] = T.canvas(W), [, m] = T.canvas(W), o = kit(g, m, T.rng(900 + l * 17)); o.n = grain ??= T.noise(W, 5, 811); SHEETS[k][n](o); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, W, W); x.save(); x.beginPath(); x.rect(0, y, S, h); x.clip(); x.drawImage(p, 0, 0, W, W, 0, 0, S, S); x.restore(); };
+  one(a, ca, 0, S); if (b !== undefined) { one(b, cb, S * .42, S * .58); x.fillStyle = 'rgba(30,22,16,.5)'; x.fillRect(0, S * .42 - 1, S, 1.5); } return c.toDataURL();
+}
 export function sheets() {
   if (stack) return stack; const D = new Uint8Array(W * W * 4 * count), n = T.noise(W, 5, 811), [c, g] = T.canvas(W), [c2, m] = T.canvas(W); let l = 0;
   for (const k in SHEETS) for (const f of SHEETS[k]) { const o = kit(g, m, T.rng(900 + l * 17)); o.n = n; f(o); const a = g.getImageData(0, 0, W, W).data, b = m.getImageData(0, 0, W, W).data; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = (l * W * W + (W - 1 - y) * W + x) * 4; D[j] = a[i]; D[j + 1] = a[i + 1]; D[j + 2] = a[i + 2]; D[j + 3] = b[i]; } l++; }
   const t = stack = new THREE.DataArrayTexture(D, W, W, count); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-// ---------- what stands between the camera and the hero dissolves
+// ---------- what stands between the camera and the room he is in dissolves. Out of doors nothing opens up round him
 // see: hero in view space. cut: [radius on screen, cos pitch, sin pitch, 1 while indoors]
 export const CUT = { see: { value: new THREE.Vector3() }, cut: { value: new THREE.Vector4(3, .8, .6, 0) }, lid: { value: new THREE.Vector2(-1, 0) }, near: { value: new THREE.Vector3(0, 0, 0) }, hole: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 1)) }, holeR: { value: Array.from({ length: 10 }, () => new THREE.Vector2()) }, holes: { value: 0 }, glow: { value: .4 } };
 // denQ: the one room he stands in, inside that place: from and to across it, from and to away from its front
@@ -107,7 +112,7 @@ export const DEN = { den: { value: new THREE.Vector4(0, 0, 0, 1) }, denR: { valu
 export const cutHead = `uniform vec3 see;uniform vec4 cut,den,denR;uniform vec2 denV;
 bool dith(float k){vec2 q=mod(floor(gl_FragCoord.xy),2.);return k*.98>(q.x*2.+q.y*3.-4.*q.x*q.y+.5)/4.;}
 bool inDen(vec3 w,float low){if(denR.w<.02||w.y<denR.z+low)return false;vec2 a=w.xz-denV*(w.y-min(w.y,denR.z+3.))-den.xy,b=w.xz-denV*(w.y-denR.z)-den.xy;mat2 M=mat2(den.w,-den.z,-den.z,-den.w);a=M*a-vec2(0.,denR.y*.5);b=M*b-vec2(0.,denR.y*.5);vec2 e=vec2(denR.x,denR.y*.5)+.13,v=b-a;v+=vec2(1e-5)*(step(0.,v)*2.-1.);vec2 p=(-e-a)/v,q=(e-a)/v,l=min(p,q),h=max(p,q);return max(max(l.x,l.y),0.)<=min(min(h.x,h.y),1.)&&dith(denR.w*1.04);}
-`, cutBody = (r, foot, over, mine) => `${mine ? '' : `if(inDen(vW,${over ? '2.1' : foot}))discard;`}{vec3 d=-vViewPosition-see;float up=d.y*cut.y+d.z*cut.z+.9,fr=d.z*cut.y-d.y*cut.z,k=(1.-smoothstep(${r}*.70,${r},length(d.xy*vec2(1.,.82))))*${over ? `step(2.1,up)*step(0.,d.z)` : `smoothstep(.15,.7,fr)*step(${foot},up)`}${mine ? '*step(fallY+1.02,vW.y)*step(abs(d.x)*2.4+.1,fr)' : '*(1.-denR.w)'};if(dith(k))discard;}`;
+`, cutBody = (r, foot, over, mine) => `${mine ? '' : `if(inDen(vW,${over ? '2.1' : foot}))discard;`}`;
 // while riding, whatever hides the road ahead opens up. rdT: that road drawn from above. rdH: ground height, 1/64 of it per unit round rdB.z
 // rdA: [corner x, z, 1 / size, strength]. rdB: [x and z the view slides per metre down, ground at the rider]
 export const ROAD = { rdT: { value: null }, rdH: { value: null }, rdA: { value: new THREE.Vector4(0, 0, .01, 0) }, rdB: { value: new THREE.Vector3() } };

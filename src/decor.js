@@ -18,6 +18,8 @@ export function coat(s, r) {
   else if (TWO[r.t] || r.t === 'hall' && s.k !== 'home') { o.h = 1.2; o.lo = plain(pick(OIL, own(16))); o.hi = plain('#e6e1d0'); o.foot = '#6a5a48'; o.floor = [L.terra, c_('#cfc8b8')]; if (r.t === 'dorm' || r.t === 'office' && own(17) < .5) o.floor = [L.fwood, [1, 1, 1]]; }
   else if (HOMELY[r.t]) { if (room < (vill ? .3 : .62) || r.t === 'guest') o.hi = [one('paper', floor(own(18) * 1.5 + room * 2) % 3), c_(pick(PAPER, (own(19) + room * .7) % 1)), 1.25]; if (vill) { o.floor = [L.board, c_(wood)]; if (own(20) < .4) { o.h = 1; o.lo = plain(pick(OIL, own(21))); } } else o.floor = [L.parq, c_(wood)]; }
   else { o.floor = vill ? own(22) < .5 ? [L.board, c_(wood)] : [L.terra, c_('#cfc8b8')] : own(22) < .5 ? [L.parq, c_(wood)] : [one('karo', 0), c_(pick(KARO, own(23)))]; if (/^(closet|dress|pantry|linen)$/.test(r.t)) o.foot = null; }
+  // what he has made of it since
+  const n = r.own; if (n) { if (n.hi) { o.h = n.h; o.lo = n.lo; o.hi = n.hi; o.foot = n.foot; } if (n.floor) o.floor = n.floor; if (n.e) for (const q of ['lo', 'hi', 'floor']) if (o[q] && !(q === 'floor' ? n.floor : n.hi)) o[q] = [o[q][0], o[q][1].map(v => min(1, v * 1.12 + .02)), ...o[q].slice(2)]; }
   return r.coat = o;
 }
 // the stretches of a wall and the room each lies in. a: axis it runs along, c: where the room behind it is measured

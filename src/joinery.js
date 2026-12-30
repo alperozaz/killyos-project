@@ -131,6 +131,8 @@ export class Joiner {
   grab(t, then) { const { a } = this, { net } = a, go = () => { a.carry.lose(t); then(); a.draw(); a.save(); }; if (!this.s.things.includes(t)) return; if (!net.on) return go(); net.grab('things', t, ok => { if (ok) go(); else a.toast('Somebody else has it already.', 1); }); }
   // apart again: everything that went into it comes back
   pull(t) { const { a } = this, { sim } = a, J = JOIN[t.k], n = LUGS[t.k].n.toLowerCase(); a.go(this.stand(t, 1), () => a.perform('search', { dur: J.t * .6 / sim.rate('build'), skill: 'build', kind: 'work', bar: J.bare ? `Taking the ${n} apart` : `${cap(this.tool)}: taking the ${n} apart`, end: () => { a.free(); if (!this.empty(t)) return a.toast('Empty it first.', 1); this.grab(t, () => { sim.give(J.need); a.snd.play('set'); a.toast(`${cap(listed(J.need))}.${a.arms.left()}${this.told(this.learn([t.k]))}`); }); } })); }
+  // too heavy to carry, but it slides
+  move(t, q) { const { a } = this, kg = LUGS[t.k].kg[0], d = hypot(q.x - t.x, q.z - t.z); a.go(this.stand(t, 1), () => a.perform('pry', { dur: (1.2 + kg / 18 + d * .5) / a.sim.rate('strong'), skill: 'strong', kind: 'work', bar: `Moving the ${LUGS[t.k].n.toLowerCase()}`, end: () => { a.free(); if (!this.s.things.includes(t)) return; Object.assign(t, { x: +q.x.toFixed(3), y: +q.y.toFixed(3), z: +q.z.toFixed(3), a: q.a }); a.snd.play('set'); if (kg > 24) a.horde.noise(a.me.p.x, a.me.p.z, 8, .02, 'thud'); a.draw(); a.save(); } })); }
   // everything a right click offers on a piece he or a friend has built
   menu(t, add, up, say) {
     const { a } = this, { sim } = a, K = LUGS[t.k], J = JOIN[t.k], tool = this.tool, full = this.empty(t) ? '' : 'Empty it first', w = this.a.rooms.wary();
@@ -142,6 +144,7 @@ export class Joiner {
     if (J.use === 'tank') { const n = Math.floor(t.l || 0); add('Drink', () => this.drink(t), { sub: `${n} of ${J.max} cups in it`, no: n ? '' : 'It is empty' }); const lug = this.s.lug; if (lug && LUGS[lug.k].wet) add(`Empty the ${LUGS[lug.k].n.toLowerCase()} into it`, () => a.go(this.stand(t), () => { a.free(); const m = min(lug.l || 0, J.max - (t.l || 0)); lug.l -= m; t.l = +((t.l || 0) + m).toFixed(2); a.snd.play('slosh'); a.save(); }), { no: lug.l >= 1 ? n >= J.max ? 'The tank is full' : '' : 'There is no water in it' }); }
     if (J.use === 'power') add('How is it doing?', null, { no: `${Math.round((t.e || 0) / 14 * 100)}% in the battery` });
     if (J.use === 'work') { add('Work at it', () => this.use(t)); for (const r of a.recipes().slice(0, 5)) add(`Make: ${r.name.toLowerCase()}`, () => a.craft(r), { sub: listed(r.need) }); }
+    if (K.fix) add('Move it', () => a.builder.shove(t), { sub: K.kg[0] > 24 ? 'Heavy. Heard 8 m off' : 'R turns it', no: w || (t.f > 0 && J.use === 'stove' ? 'It is burning' : this.s.lug ? 'His hands are full' : bar ? 'It is locked' : '') });
     if (!K.fix) add(say('pick it up'), up(), { sub: `${K.kg[0]} kg, both arms`, no: full }); add(J.bare ? 'Take it apart' : 'Unscrew it', () => this.pull(t), { sub: `${cap(listed(J.need))}. Hardly a sound`, no: t.f > 0 && J.use === 'stove' ? 'It is burning' : J.bare ? '' : bar ? 'It is locked' : full || (tool ? '' : 'Needs a screwdriver or a tool roll') }); return t.lock ? bar ? `Locked by ${t.lock}` : 'Locked. He has the key' : J.note;
   }
   // ---------- furniture that was already there ----------

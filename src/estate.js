@@ -10,7 +10,7 @@ const { hypot, min, max, abs, floor, sin, cos, PI } = Math, cap = s => s.replace
 // how far from a crafting table he may build, how far a cable reaches, and how far he fetches planks from
 export const REACH = 25, CABLE = 25, STORE = 14;
 const SUN = 14, DRAW = { lamp: .10, ffridge: .16 };
-export const TABS = [['build', 'Building'], ['def', 'Defence'], ['furn', 'Furniture'], ['app', 'Appliances'], ['craft', 'Crafting'], ['light', 'Lighting'], ['farm', 'Farming'], ['garage', 'Garage']];
+export const TABS = [['build', 'Building'], ['def', 'Defence'], ['furn', 'Furniture'], ['app', 'Appliances'], ['craft', 'Crafting'], ['light', 'Lighting'], ['farm', 'Farming'], ['garage', 'Garage'], ['renew', 'Renovation']];
 const TOOLS = [['fix', 'Mend'], ['up', 'Reinforce'], ['down', 'Take down']];
 export class Estate {
   constructor(a) { Object.assign(this, { a, tab: 'build', find: '', pics: {}, t: 0, lights: [] }); a.city.built = a.base.field; a.base.fell = s => this.tumble(s); a.base.powered = s => this.power(s.x, s.z); a.base.more = () => this.lights; }
@@ -89,8 +89,8 @@ export class Estate {
   page() {
     const { a } = this, no = this.no(), f = this.find.trim().toLowerCase(), L = f ? this.all().filter(k => (this.name(k) + ' ' + (BUILD[k]?.note || JOIN[k].note)).toLowerCase().includes(f)) : this.all(this.tab), far = this.stores().length;
     return `<div class="tabs small">${TABS.map(([k, n]) => `<button data-a="btab" data-v="${k}" class="${!f && this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="find"><input id="bfind" type="search" placeholder="Search everything he can build" value="${this.find.replace(/"/g, '&quot;')}" aria-label="Search"><div class="chips">${TOOLS.map(([k, n]) => `<button data-a="raise" data-v="${k}">${n}</button>`).join('')}</div></div>
-      <div class="body" data-s="build"><p class="where${no ? ' no' : ''}">${no ? `${no}. Build one first: it is under Crafting. Furniture needs none.` : `Close enough to a crafting table to build.${far ? ` What lies in ${far === 1 ? 'the box' : `the ${far} boxes`} nearby counts too.` : ''}`}</p><div class="cards">${L.map(k => this.card(k)).join('') || '<p>Nothing by that name.</p>'}</div></div>`;
+      <div class="body" data-s="build">${!f && this.tab === 'renew' ? a.renew.page() : `<p class="where${no ? ' no' : ''}">${no ? `${no}. Build one first: it is under Crafting. Furniture needs none.` : `Close enough to a crafting table to build.${far ? ` What lies in ${far === 1 ? 'the box' : `the ${far} boxes`} nearby counts too.` : ''}`}</p><div class="cards">${L.map(k => this.card(k)).join('') || '<p>Nothing by that name.</p>'}</div>`}</div>`;
   }
   wire(P) { P.addEventListener('input', e => { if (e.target.id !== 'bfind') return; this.find = e.target.value; const at = e.target.selectionStart; this.a.redraw(); const i = document.getElementById('bfind'); i?.focus(); i?.setSelectionRange(at, at); }); P.addEventListener('keydown', e => { if (e.target.id === 'bfind') { e.stopPropagation(); if (e.key === 'Escape') e.target.blur(); } }); }
-  click(k, v) { if (k === 'btab') { this.tab = v; this.find = ''; this.a.redraw(); } else this.a.builder.start(v); }
+  click(k, v) { if (k === 'renew') this.a.renew.click(v); else if (k === 'btab') { this.tab = v; this.find = ''; this.a.redraw(); } else this.a.builder.start(v); }
 }
