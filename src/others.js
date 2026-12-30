@@ -6,7 +6,7 @@ import { Arms } from './arms.js';
 import { KEYS, newPose } from './rig.js';
 import { ANIMS, ss } from './anims.js';
 import { body } from './cars.js';
-import { TAKEN, bedOf } from './ward.js';
+import { TAKEN } from './ward.js';
 const { hypot, min, max, abs, sin, cos, atan2, PI, round } = Math, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, wrap = a => atan2(sin(a), cos(a)), turn = (a, b, t) => a + wrap(b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const KIND = { ride: 1, drive: 2, row: 3, pass: 4, roll: 5 }, SEAT = { bike: 1, auto: 2, boat: 3, pass: 4, roll: 5 }, ANG = 32767 / PI, FINE = 8192, SEE = 125;
 const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), ONE = new THREE.Vector3(), BACK = new THREE.Quaternion(0, 1, 0, 0);
@@ -54,11 +54,12 @@ export class Others {
   draw(dt) {
     const { a, net } = this, { me } = a; let built = 0; if (me.mode === 'pass' && me.host) this.ride(a.hero.group, me.host, dt, 1);
     for (const p of net.who.values()) {
-      if (p.dead) { p.deadT += dt; if (p.deadT > TAKEN && !p.s?.bed) { const B = bedOf(p.ward); p.s = { q: new THREE.Quaternion().setFromAxisAngle(UP, B[3]), lug: [[0, 0, 0], new THREE.Quaternion()], x: B[0], y: B[1], z: B[2], v: 0, f: 0, k: 0, bed: B }; p.x = B[0]; p.y = B[1]; p.z = B[2]; } if (!p.s && p.at) { const [x, z] = p.at; if (a.city.square(x, z)?.plan) { p.s = { q: new THREE.Quaternion(), lug: [[0, 0, 0], new THREE.Quaternion()], x, z, y: a.city.floor(x, z, 1e9), v: 0, f: 0, k: 0 }; p.x = x; p.z = z; p.y = p.s.y; } } } const s = p.s, d = s ? hypot(s.x - me.p.x, s.z - me.p.z) : 1e9;
+      if (p.dead) { p.deadT += dt; if (p.bed && p.deadT > TAKEN && !p.s?.bed) { const B = p.bed.at; p.s = { q: new THREE.Quaternion().setFromAxisAngle(UP, B[3]), lug: [[0, 0, 0], new THREE.Quaternion()], x: B[0], y: B[1], z: B[2], v: 0, f: 0, k: 0, bed: B }; p.x = B[0]; p.y = B[1]; p.z = B[2]; } if (!p.s && p.at && !p.off) { const [x, z] = p.at; if (a.city.square(x, z)?.plan) { p.s = { q: new THREE.Quaternion(), lug: [[0, 0, 0], new THREE.Quaternion()], x, z, y: a.city.floor(x, z, 1e9), v: 0, f: 0, k: 0 }; p.x = x; p.z = z; p.y = p.s.y; } } } const s = p.s, d = s ? hypot(s.x - me.p.x, s.z - me.p.z) : 1e9;
       if (d > 200 && p.H) this.forget(p); if (!s || d > SEE) { if (p.H) p.H.group.visible = false; if (p.lug) p.lug.visible = false; p.on = 0; continue; }
       if (!p.H) { if (built || !p.card.look) continue; built = 1; p.H = new Hero(p.card.look); a.scene.add(p.H.group); p.props = {}; p.pose = newPose(); p.relook = 0; p.rearm = 1; } else if (p.relook && !built) { built = 1; p.relook = 0; p.H.wear(p.card.look); }
       const { H, card } = p, G = H.group; p.on = 1; G.visible = true; if (H.riding !== !!(s.f & 1)) H.setRiding(!!(s.f & 1));
       if (p.dead && s.bed) { Object.assign(p.pose, newPose()); ANIMS.sleep.f(p.pose, p.deadT); G.position.set(s.x, s.y, s.z); G.quaternion.copy(s.q); H.update(dt, p.pose, true); this.hands(p, []); this.arms(p, 1); if (p.lug) p.lug.visible = false; continue; }
+      if (p.dead && a.fallen.shows(p.id)) { G.visible = false; p.on = 0; continue; }
       if (p.dead) { const t = min(p.deadT, ANIMS.die.dur); Object.assign(p.pose, newPose()); ANIMS.die.f(p.pose, t); G.position.set(s.x, s.y, s.z); if (s.k) { s.k = 0; G.rotation.set(0, 0, 0); } H.update(dt, p.pose, p.deadT > 1.2); this.hands(p, []); this.arms(p, 1); if (p.lug) p.lug.visible = false; continue; }
       if (!s.a) { G.visible = false; p.on = 0; continue; } const A = s.a.pose, B = s.b.pose; KEYS.forEach((k, i) => { p.pose[k] = lerp(A[i], B[i], s.u); }); if (!this.seat(p, G, s)) { G.position.set(s.x, s.y, s.z); G.quaternion.copy(s.q); } H.update(dt, p.pose, !!(s.f & 2)); this.hands(p, card.h || []); this.arms(p);
       if (p.lugk !== card.lug) { p.lug?.removeFromParent(); p.lug = null; p.lugk = card.lug; if (card.lug) { p.lug = a.carry.model(card.lug); a.scene.add(p.lug); } } if (p.lug) { p.lug.visible = !!s.has; if (s.has) { p.lug.position.set(...s.lug[0]); p.lug.quaternion.copy(s.lug[1]); } }

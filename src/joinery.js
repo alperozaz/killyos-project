@@ -77,6 +77,7 @@ export class Joiner {
     if (u === 'sit') return a.go([t.x + sin(t.a) * .04, t.z + cos(t.a) * .04, t.a], () => a.perform('sit', { loop: 1, kind: 'sit', seat: 1, out, dy: t.k === 'farm' ? 0 : -.03 }), { ghost: 1 });
     const no = a.rooms.wary(); if (no) return toast(`${no}.`, 1); if (sim.s.needs.tired < .18) return toast('Not tired enough to sleep.'); a.go(this.side(t), () => { if (t.k === 'fbed' && a.shops.in && !a.shops.in.base) a.rooms.den(a.shops.in); a.perform('sleep', { loop: 1, kind: 'sleep', bed: [t.x, t.y + (t.k === 'bedroll' ? .075 : .475), t.z, t.a], out }); });
   }
+  claim(t) { return { k: 'thing', id: t.id, n: t.k === 'bedroll' ? 'his bedroll' : 'the bed he built', st: () => this.side(t), at: () => [t.x, t.y + (t.k === 'bedroll' ? .075 : .475), t.z, t.a] }; }
   open(t, grab) { const { a } = this, { loot } = a, k = this.key(t), n = LUGS[t.k].n; if (grab) loot.grab = 1; a.go(this.stand(t, t.k === 'fshelf'), () => { const b = loot.book(k, () => ({})); PEER.y = t.y - a.me.p.y + .8; PEER.z = .5; PEER.low = 0; loot.look({ key: k, name: n, i: b.i, w: b.w, none: 'Empty. Drag something across to keep it here.', shut: () => { if (loot.bare(b)) delete this.s.box[k]; a.save(); } }, 'peer', .4); }); }
   // hands on it: nobody else may have been quicker
   grab(t, then) { const { a } = this, { net } = a, go = () => { a.carry.lose(t); then(); a.draw(); a.save(); }; if (!this.s.things.includes(t)) return; if (!net.on) return go(); net.grab('things', t, ok => { if (ok) go(); else a.toast('Somebody else has it already.', 1); }); }
@@ -85,9 +86,9 @@ export class Joiner {
   // everything a right click offers on a piece he or a friend has built
   menu(t, add, up, say) {
     const { a } = this, { sim } = a, K = LUGS[t.k], J = JOIN[t.k], tool = this.tool, full = this.empty(t) ? '' : 'Empty it first', w = this.a.rooms.wary();
-    if (t.k === 'bedroll') { add('Sleep on it', () => this.use(t), { no: w || (sim.s.needs.tired < .18 ? 'Not tired enough' : '') }); add('Roll it up', () => this.rollUp(t), { sub: wornIn(a.look(), 'pack') ? 'Goes into his bag' : 'Goes on his back' }); return 'Something to sleep on, anywhere'; }
+    if (t.k === 'bedroll') { add('Sleep on it', () => this.use(t), { no: w || (sim.s.needs.tired < .18 ? 'Not tired enough' : '') }); a.death.offer(add, this.claim(t)); add('Roll it up', () => this.rollUp(t), { sub: wornIn(a.look(), 'pack') ? 'Goes into his bag' : 'Goes on his back' }); return 'Something to sleep on, anywhere'; }
     if (J.use === 'sit') { add('Sit down', () => this.use(t), { sub: 'Rests him and lifts his mood' }); for (const e of a.edible(2)) add(`Sit down and ${e.v} the ${e.n}`, () => { this.use(t); const go = () => { if (a.me.act?.seat) a.consume(e.k); else if (a.me.mode !== 'free') setTimeout(go, 120); }; setTimeout(go, 120); }, { sub: 'Better than standing up' }); }
-    if (J.use === 'sleep') add('Sleep', () => this.use(t), { no: w || (sim.s.needs.tired < .18 ? 'Not tired enough' : '') }); if (J.use === 'keep') { add(full ? 'Look inside' : 'Put things in', () => this.open(t)); if (full) add('Take everything', () => this.open(t, 1)); }
+    if (J.use === 'sleep') { add('Sleep', () => this.use(t), { no: w || (sim.s.needs.tired < .18 ? 'Not tired enough' : '') }); a.death.offer(add, this.claim(t)); } if (J.use === 'keep') { add(full ? 'Look inside' : 'Put things in', () => this.open(t)); if (full) add('Take everything', () => this.open(t, 1)); }
     if (J.use === 'work') { add('Work at it', () => this.use(t)); for (const r of a.recipes().slice(0, 5)) add(`Make: ${r.name.toLowerCase()}`, () => a.craft(r), { sub: listed(r.need) }); }
     if (!K.fix) add(say('pick it up'), up(), { sub: `${K.kg[0]} kg, both arms`, no: full }); add('Unscrew it', () => this.pull(t), { sub: `${cap(listed(J.need))}. Hardly a sound`, no: full || (tool ? '' : 'Needs a screwdriver or a tool roll') }); return J.note;
   }

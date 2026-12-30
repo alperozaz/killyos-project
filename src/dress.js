@@ -1,7 +1,7 @@
 // What he has on: the clothes screen, putting pieces on and taking them off, hoods up and down, caps the right way round and back to front.
 import { ITEMS, KG } from './sim.js';
 import { ARMOUR, PIECES, SLOT, HOODED, HOLDS, isGarb, apart, wornIn, stats } from './garb.js';
-const { round, min, max } = Math, FIXED = { shirt: 1, legs: 1, shoes: 1 }, ORDER = ['hat', 'eyewear', 'mask', 'vest', 'top', 'shirt', 'gloves', 'legs', 'shoes', 'pack', 'gear', 'helmet'], low = id => PIECES[id][0].toLowerCase().replace('t-shirt', 'T-shirt'), kg = w => w < .095 ? `${round(w * 1000)} g` : `${w.toFixed(1)} kg`;
+const { round, min, max } = Math, ORDER = ['hat', 'eyewear', 'mask', 'vest', 'top', 'shirt', 'gloves', 'legs', 'shoes', 'pack', 'gear', 'helmet'], low = id => PIECES[id][0].toLowerCase().replace('t-shirt', 'T-shirt'), kg = w => w < .095 ? `${round(w * 1000)} g` : `${w.toFixed(1)} kg`;
 // a cap by its two ways round
 const HARDHAT = h => h === 'brim' || h === 'helm' || h === 'riot';
 const turned = l => l.hat === 'capback' ? 1 : 0;
@@ -20,7 +20,7 @@ export class Dress {
     if (!--o[id]) delete o[id]; if (at === 'box') a.loot.took(); if (s === 'gear' && l.gear === 'all') for (const g of ['watch', 'knees', 'belt', 'tyre']) this.keep(`gear.${g}`); else if (old) this.keep(old, at === 'inv' ? 'inv' : ''); this.sel = ['worn', s]; this.change(look); a.toast(old ? `${PIECES[id][0]} on, ${low(old)} off.` : `${PIECES[id][0]} on.`);
   }
   strip(s) {
-    const { a, l } = this, id = this.on(s); if (FIXED[s]) return; if (s === 'gear' && l.gear === 'all') for (const g of ['watch', 'knees', 'belt', 'tyre']) this.keep(`gear.${g}`); else if (id) { if (s === 'top' && l.patch !== 'none') (a.sim.s.patches ??= {})[id] = l.patch; this.keep(id); }
+    const { a, l } = this, id = this.on(s); if (s === 'gear' && l.gear === 'all') for (const g of ['watch', 'knees', 'belt', 'tyre']) this.keep(`gear.${g}`); else if (id) { if (s === 'top' && l.patch !== 'none') (a.sim.s.patches ??= {})[id] = l.patch; this.keep(id); }
     this.sel = null; this.change({ [s]: 'none', ...(s === 'top' ? { patch: 'none', hood: 'down' } : {}) }); a.toast(`${id ? PIECES[id][0] : 'The lot'} off.`);
   }
   // off his back and into the bag, or on the ground when the bag is full
@@ -36,7 +36,7 @@ export class Dress {
       const id = this.on(key), lot = key === 'gear' && l.gear === 'all'; if (!id && !lot) return { title: SLOT[key], info: 'Nothing', L }; const v = l[key];
       if (HOODED[v]) add(l.hood === 'up' ? 'Hood down' : 'Hood up', () => this.hood(), { sub: l.hood === 'up' ? '' : 'Keeps rain and wind off his head', no: l.hood !== 'up' && HARDHAT(l.hat) ? 'Not over that hat' : '' }); if (['cap', 'angry', 'capback'].includes(v)) add(turned(l) ? 'Turn it to the front' : 'Turn it backwards', () => this.cap());
       if (id && v === 'roll' && key === 'pack') add('Lay it out and sleep on it', () => this.a.joiner.layOut(id, 'worn'), { sub: 'Anywhere he likes' });
-      add('Take it off', () => this.strip(key), { sub: FIXED[key] ? '' : 'Goes into his bag', no: FIXED[key] ? 'Put another one on instead' : '' }); return { title: lot ? 'Watch, pads, belt and tyre' : PIECES[id][0], info: this.word(id), L };
+      add('Take it off', () => this.strip(key), { sub: 'Goes into his bag' }); return { title: lot ? 'Watch, pads, belt and tyre' : PIECES[id][0], info: this.word(id), L };
     }
     const { s } = apart(key), old = this.on(s), n = this.from(at)?.[key] || 0, bed = key.startsWith('pack.roll'); if (bed) add('Lay it out to sleep on', () => this.a.joiner.layOut(key, at === 'him' ? 'bag' : at)); add(bed ? 'Tie it on his back' : 'Wear it', () => this.wear(at, key), { sub: old ? `The ${low(old)} comes off` : '' }); if (at === 'box') add('Take it', () => this.a.loot.take(key, 1)); else if (this.a.panel === 'loot' && at === 'him') add('Put it in', () => this.a.loot.put(key, 1)); else add('Put it down', () => this.drop(at === 'him' ? 'bag' : at, key), { sub: n > 1 ? `One of ${n}` : '' });
     return { title: PIECES[key][0], info: this.word(key), L };
@@ -58,6 +58,6 @@ export class Dress {
   act(i) { const q = this.sel && this.list(...this.sel).L[i]; if (q && !q.no) q.act(); }
   wire(P) {
     const cell = e => e.target.closest?.('.cell[data-w]'); P.addEventListener('contextmenu', e => { if (cell(e)) e.preventDefault(); }); P.addEventListener('pointerdown', e => { const { a } = this; if (a.choose.on) a.choose.close(); const c = cell(e); if (c && e.button === 2) this.menu(c.dataset.w, c.dataset.i, e.clientX, e.clientY); }, true);
-    P.addEventListener('click', e => { const c = cell(e); if (!c) return; const { w: at, i } = c.dataset, k = at + i, now = e.timeStamp, twice = this.last[1] === k && now - this.last[0] < 380; this.last = twice ? [0, ''] : [now, k]; if (twice) { this.sel = null; return at === 'worn' ? FIXED[i] ? this.a.draw() : this.strip(i) : this.wear(at, i); } this.sel = this.sel?.[0] === at && this.sel[1] === i ? null : [at, i]; this.a.snd.play('ui'); this.a.draw(); P.querySelector(`.cell[data-w="${at}"][data-i="${i}"]`)?.focus({ preventScroll: true }); });
+    P.addEventListener('click', e => { const c = cell(e); if (!c) return; const { w: at, i } = c.dataset, k = at + i, now = e.timeStamp, twice = this.last[1] === k && now - this.last[0] < 380; this.last = twice ? [0, ''] : [now, k]; if (twice) { this.sel = null; return at === 'worn' ? this.strip(i) : this.wear(at, i); } this.sel = this.sel?.[0] === at && this.sel[1] === i ? null : [at, i]; this.a.snd.play('ui'); this.a.draw(); P.querySelector(`.cell[data-w="${at}"][data-i="${i}"]`)?.focus({ preventScroll: true }); });
   }
 }

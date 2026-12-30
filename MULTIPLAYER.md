@@ -7,8 +7,9 @@ The claude.ai page cannot connect to a server, so it stays the way to play alone
 ## The rules
 
 - Friends cannot hurt each other, except by accident with a vehicle or a shot. The fire of a petrol bomb burns whoever stands in it, too. A thrown bottle or stone does nothing to a friend.
-- Whoever dies lies in the hospital in Kilyos, next to the garage, until a friend comes to the bed and gets them up. They get up with nothing but keep what they have learnt. The bag stays where they fell, for four days of game time. Friends, then "Show me the way to the hospital", sets the arrow.
-- When nobody is on their feet, everybody in the hospital comes round at six the next morning. With `"wake": "now"` in `config.json` they do so after five minutes of game time, friend or no friend.
+- Whoever dies chooses a bed: their own, if they have made one theirs ("Set as base bed" on a right click), or the nearest hospital. They get up by themselves after one minute in their own bed and after two in a hospital, or as soon as a friend comes to the bed. Friends, then "Show me the way to the bed", sets the arrow. What they have learnt stays with them.
+- Their body gets up a minute after they died and walks about with everything they had on it. Anybody may put it down and search it. It never disappears with things still on it.
+- With `"wake": "now"` in `config.json` nobody has to wait in bed.
 - N writes a note for the developer. The server keeps them all, with the place each was written at, in `notes.txt` in the data folder. "Copy all notes" in the same box copies them, to be pasted into the chat with Claude.
 - The world starts from the owner's save, garage included. Everybody else starts on the beach.
 - Only people the owner lets in can use the garage: Friends, then "Let into the garage".

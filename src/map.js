@@ -1,7 +1,6 @@
 // The folding map: every street, building and shop in play, north up, drawn from the same tiles the streets are built from.
 // Also the street plate, compass and pin arrow on the main screen.
 import { load } from './city.js';
-import { WARD } from './ward.js';
 import { TILE } from './paint.js';
 import { ICON, kindOf, badge, iconURL } from './icons.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, round, log2 } = Math, $ = id => document.getElementById(id);
@@ -83,7 +82,7 @@ export class MapScreen {
     const den = a.sim.s.den; if (den) { const [x, y] = this.at(den.x, den.z); g.fillStyle = '#2f7a3a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 9, y + 7); g.lineTo(x - 9, y - 2); g.lineTo(x, y - 9); g.lineTo(x + 9, y - 2); g.lineTo(x + 9, y + 7); g.closePath(); g.fill(); g.stroke(); g.font = FONT(17, 700); g.textAlign = 'left'; text('Shelter', x + 14, y + 1, '#1d5527'); }
     a.bikes().concat(a.cans()).forEach(q => { if (hypot(q.x, q.z - 3) < 18) return; const [x, y] = this.at(q.x, q.z); g.fillStyle = '#1f1b18'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.stroke(); g.font = FONT(17, 700); text(q.n, x + 11, y + 1, '#1f1b18'); });
     const p = this.pin; if (p) { const [x, y] = this.at(p.x, p.z); g.strokeStyle = '#fff'; g.lineWidth = 8; const X = () => { g.beginPath(); g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y + 9); g.moveTo(x + 9, y - 9); g.lineTo(x - 9, y + 9); g.stroke(); }; X(); g.strokeStyle = '#c5161d'; g.lineWidth = 4.5; X(); }
-    { const L = [...a.net.who.values()].filter(p => p.dead).map(p => p.name); if (L.length) { const [x, y] = this.at(WARD[0], WARD[1]); g.fillStyle = '#7a3fb0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fill(); g.stroke(); g.font = FONT(18, 700); g.textAlign = 'left'; text(`${L.length > 3 ? `${L.length} friends` : L.join(', ')}, in bed`, x + 13, y + 1, '#4d1f78'); } }
+    for (const p of a.net.who.values()) if (p.dead && p.bed) { { const [x, y] = this.at(p.bed.at[0], p.bed.at[2]); g.fillStyle = '#7a3fb0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fill(); g.stroke(); g.font = FONT(18, 700); g.textAlign = 'left'; text(`${p.name}, in bed`, x + 13, y + 1, '#4d1f78'); } }
     for (const p of a.net.mates) { const [x, y] = this.at(p.x ?? p.at[0], p.z ?? p.at[1]); g.fillStyle = '#7a3fb0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.fill(); g.stroke(); g.font = FONT(18, 700); g.textAlign = 'left'; text(p.name, x + 13, y + 1, '#4d1f78'); }
     { const [x, y] = hero, yaw = a.me.yaw, vx = sin(yaw), vz = cos(yaw); g.save(); g.translate(x, y); g.rotate(atan2(vx * e[0] + vz * e[1], vx * n[0] + vz * n[1])); g.fillStyle = '#1d62c4'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     // scale bar and north

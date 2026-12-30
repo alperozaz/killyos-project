@@ -1,7 +1,7 @@
 // Playing together. The server keeps the place; here his copy of it is kept in step, what he does is told to the others, and what they do is passed on.
 // Alone, everything in here answers at once and sends nothing.
 import { PACE } from './season.js';
-import { FLOORS, TAKEN, WARD, anew, bedOf, kept } from './ward.js';
+import { TAKEN, kept } from './ward.js';
 import { COUNTS, Shadow, listOf, personOf, split, trim } from './share.js';
 import { Others } from './others.js';
 import { PARK } from './sim.js';
@@ -20,7 +20,7 @@ export const stranger = () => { const r = randomLook(), o = { ...FRESH_LOOK }; f
 export class Net {
   constructor(a, line) {
     Object.assign(this, { a, on: !!line, id: 0, owner: true, guest: true, keeper: true, rate: PACE, who: new Map(), people: [], dead: 0, q: 0, n: 0, waits: new Map(), held: new Map(), mine: new Map(), plus: new Map(), bod: {}, name: '', lost: 0 }); if (!line) return;
-    const { hi } = line; Object.assign(this, { line, id: hi.id, name: hi.name, server: hi.server, link: hi.link || '', owner: hi.owner, guest: hi.guest, most: hi.most, dead: hi.dead, ward: hi.ward || 0, lone: 0, notes: hi.notes || 0, keeperId: hi.keeper, keeper: hi.keeper === hi.id, rate: hi.rate, t: hi.clock.day * DAY + hi.clock.min, srv: hi.clock.day * DAY + hi.clock.min, tag: hi.id.toString(36) + Math.random().toString(36).slice(2, 6), ids: 0, rounds: ROUNDS.map(([t, c]) => ({ e: t, t: Math.random() * t, c })), pub: {}, pubT: 0, saveT: 3, ui: 0, uiT: 0, moveT: 0, zT: 0, near: 0, gone: [], shotT: {} });
+    const { hi } = line; Object.assign(this, { line, id: hi.id, name: hi.name, server: hi.server, link: hi.link || '', owner: hi.owner, guest: hi.guest, most: hi.most, dead: hi.dead, bed: hi.bed || null, notes: hi.notes || 0, keeperId: hi.keeper, keeper: hi.keeper === hi.id, rate: hi.rate, t: hi.clock.day * DAY + hi.clock.min, srv: hi.clock.day * DAY + hi.clock.min, tag: hi.id.toString(36) + Math.random().toString(36).slice(2, 6), ids: 0, rounds: ROUNDS.map(([t, c]) => ({ e: t, t: Math.random() * t, c })), pub: {}, pubT: 0, saveT: 3, ui: 0, uiT: 0, moveT: 0, zT: 0, near: 0, gone: [], shotT: {} });
     this.sh = new Shadow(); this.sh.start(hi.world); for (const p of hi.players) this.meet(p); for (const k in hi.world.bod) this.bod[k] = { i: hi.world.bod[k].i || {}, w: listOf(hi.world.bod[k].w || []) };
   }
   // once the game stands
@@ -39,7 +39,7 @@ export class Net {
   // a friend within arm's reach who is bleeding, when there is something to stop it with
   needy() { const { me, sim } = this.a; if (!(sim.n('bandage') > 0)) return null; return this.mates.find(p => p.on && p.card.wn && !p.card.seat && hypot(p.x - me.p.x, p.z - me.p.z) < 1.35 && abs(p.y - me.p.y) < 1) || null; }
   // a friend in a hospital bed he stands at
-  patient() { const { me } = this.a; let o = null, m = 1.5; for (const p of this.who.values()) if (p.dead && p.deadT > TAKEN) { const B = bedOf(p.ward), d = min(hypot(B[4] - me.p.x, B[5] - me.p.z), hypot(B[0] - me.p.x, B[2] - me.p.z)); if (d < m && abs(me.p.y - B[1]) < 1.2) { m = d; o = p; } } return o; }
+  patient() { const { me } = this.a; let o = null, m = 1.5; for (const p of this.who.values()) if (p.dead && p.bed && p.deadT > TAKEN) { const B = p.bed.at, d = min(hypot(B[4] - me.p.x, B[5] - me.p.z), hypot(B[0] - me.p.x, B[2] - me.p.z)); if (d < m && abs(me.p.y - B[1]) < 1.2) { m = d; o = p; } } return o; }
   asleep() { if (!this.on) return ''; const L = this.mates.filter(p => !p.card.away), z = L.filter(p => p.card.zz).length + 1; return L.length ? `, ${z} of ${L.length + 1} asleep` : ''; }
   called(id) { return this.who.get(id)?.name || 'Somebody'; }
 
@@ -95,7 +95,7 @@ export class Net {
   box_(D, k, op, d) { if (op === '-') { const b = D[k]; if (b) { for (const i in b.i) delete b.i[i]; b.w.length = 0; delete D[k]; } return; } const b = D[k] ??= { i: {}, w: [] }; if (op === '+') return Net.count(b.i, d); if (d.w) b.w.splice(0, 1e9, ...listOf(d.w)); if (d.i) { for (const i in b.i) delete b.i[i]; Object.assign(b.i, d.i); } }
   at_box(k, op, d, s, a) { this.box_(s.box, k, op, d); a.cars.came(k); }
   at_bod(k, op, d, s, a) { this.box_(this.bod, k, op, d); const q = a.horde.ids.get(+k); if (q) this.pockets(q); }
-  pockets(q) { const b = this.bod[q.id]; if (!b) return; q.pack = b; q.looted = a_bare(b) ? 1 : 0; }
+  pockets(q) { if (q.his) return; const b = this.bod[q.id]; if (!b) return; q.pack = b; q.looted = a_bare(b) ? 1 : 0; }
   // what a dead one had on him, decided by whoever looks first
   pack(q, make) { return q.pack ??= this.on ? this.bod[q.id] ??= make() : make(); }
   // q in front: the rooms of a home. ^ and a number behind: a floor above, which is only of interest once it has been laid out
@@ -119,7 +119,7 @@ export class Net {
   live(c, k) { const s = this.a.sim.s, o = c === 'inv' ? s.inv : c === 'piles' ? s.piles.find(p => p.id === k)?.o : c === 'box' ? s.box[k]?.i : c === 'bod' ? this.bod[k]?.i : null; if (o) return { get: i => o[i], set: (i, v) => { if (v) o[i] = v; else delete o[i]; } }; if (c === 'num') return { get: i => i === 'gen' ? s.gen.fuel : s.water, set: (i, v) => { if (i === 'gen') s.gen.fuel = v; else s.water = v; } }; return null; }
 
   // ---------- who is here ----------
-  meet(p) { const { id, name, owner, guest, dead, ward, x, z, ...card } = p, had = this.who.get(id); if (had) this.others?.forget(had); const o = { id, name, owner, guest, dead, ward, at: [x, z], card, snaps: [], v: 0, says: '', sayT: 0, deadT: dead ? 9 : 0 }; this.who.set(id, o); this.others?.dress(o); return o; }
+  meet(p) { const { id, name, owner, guest, dead, bed, x, z, ...card } = p, had = this.who.get(id); if (had) this.others?.forget(had); const o = { id, name, owner, guest, dead, bed, off: dead && !bed ? 1 : 0, at: [x, z], card, snaps: [], v: 0, says: '', sayT: 0, deadT: dead ? 9 : 0 }; this.who.set(id, o); this.others?.dress(o); return o; }
   // the server speaks
   hear(m) {
     if (typeof m !== 'string') return this.bin(new DataView(m)); try { m = JSON.parse(m); } catch { return; } const { a } = this, p = this.who.get(m.id); this.heardT = performance.now(); switch (m.k) {
@@ -128,9 +128,11 @@ export class Net {
       case 'me': if (p) { Object.assign(p.card, m.o); this.others.dress(p, m.o); if (m.o.seat !== undefined) this.seated(p); } break; case 'say': this.said(m.id === this.id ? this.name : p?.name, m.t, p); break; case 'ev': this.event(p, m.o); break;
       case 'hit': { const q = a.horde.ids.get(m.z); if (q && !q.by) { const o = m.o; if (o.s) a.horde.stun(q, min(12, +o.s || 0)); else a.horde.strike(q, +o.d || 0, +o.x || 0, +o.z || 0, { knock: o.k, push: o.p, leg: o.l, from: m.id }); } break; }
       case 'give': for (const z of m.z) a.horde.take(z); break; case 'zg': for (const id of m.z) { const q = a.horde.ids.get(id); if (q?.by) a.horde.drop(q); delete this.bod[id]; this.sh.m.bod.delete(String(id)); } break;
-      case 'dead': if (p) { p.dead = true; p.deadT = 0; p.ward = m.bed; this.free(p); this.note(`${p.name} died and is in the hospital`); if (!this.dead) { a.toast(`${p.name} is in the hospital in Kilyos. One of you has to go and get them up.`, 1); a.draw_('crew'); } } break; case 'gone': this.ward = m.bed; break; case 'back': if (p) { p.dead = false; p.deadT = 0; p.snaps.length = 0; p.s = null; const by = m.by === this.id ? 'You' : m.by ? this.called(m.by) : ''; this.note(by ? `${by} got ${p.name} up` : `${p.name} came round in the hospital`); if (by === 'You') { a.toast(`${p.name} is up again. Weak, and with nothing on them.`); a.snd.play('done'); } a.draw_('crew'); } break; case 'wake': this.wake(m.by); break;
+      case 'dead': if (p) { p.dead = true; p.deadT = 0; p.bed = null; p.off = 0; this.free(p); this.note(`${p.name} died`); if (!this.dead) { a.toast(`${p.name} died. Their body will be on its feet in a minute.`, 1); a.draw_('crew'); } } break;
+      case 'bed': if (m.id === this.id) { this.bed = m.bed; a.death.busy = 0; } else if (p) { p.bed = m.bed; p.off = 0; p.at = [m.bed.at[0], m.bed.at[2]]; this.note(m.bed.home ? `${p.name} lies in their own bed` : `${p.name} is in ${m.bed.n}`); if (!this.dead) { if (!m.bed.home) a.toast(`${p.name} is in ${m.bed.n}, and up again in two minutes. Sooner if one of you gets them out of bed.`); a.draw_('crew'); } } break;
+      case 'full': a.death.refused(); break; case 'back': if (p) { p.dead = false; p.bed = null; p.deadT = 0; p.snaps.length = 0; p.s = null; const by = m.by === this.id ? 'You' : m.by ? this.called(m.by) : ''; this.note(by ? `${by} got ${p.name} up` : `${p.name} is up again`); if (by === 'You') { a.toast(`${p.name} is up again. Weak, and with nothing on them.`); a.snd.play('done'); } a.draw_('crew'); } break; case 'wake': this.wake(m.by); break;
       case 'guest': if (m.id === this.id) { this.guest = m.on; a.toast(m.on ? 'You may use the garage now. Come and go as you like.' : 'You can no longer use the garage.', !m.on); a.sim.home = 0; } else if (p) p.guest = m.on; a.draw_('crew'); break; case 'keeper': this.keeperId = m.id; this.keeper = m.id === this.id; break; case 'people': this.people = m.l; a.draw_('crew'); break; case 'link': this.link = m.link; if (m.link) a.toast('Friends can join now. The link is under Friends.'); a.draw_('crew'); break;
-      case 'clock': this.srv = m.day * DAY + m.min; this.rate = m.rate; this.lone = m.lone || 0; for (const [id, x, z] of m.at) { const q = this.who.get(id); if (q) q.at = [x, z]; } break; case 'no': this.why = m.why; break; case 'last': this.keep(1); break; case 'bye': this.why = m.why; break;
+      case 'clock': this.srv = m.day * DAY + m.min; this.rate = m.rate; for (const [id, x, z] of m.at) { const q = this.who.get(id); if (q) q.at = [x, z]; } break; case 'no': this.why = m.why; break; case 'last': this.keep(1); break; case 'bye': this.why = m.why; break;
     }
   }
   bin(v) {
@@ -155,8 +157,6 @@ export class Net {
     if (this.ui && (this.uiT -= dt) < 0) { this.ui = 0; this.uiT = .3; if (!a.loot.drag?.on && /^(loot|bag|bench|build)$/.test(a.panel)) a.draw(); } this.chat(dt);
     // bodies: two people do not stand in the same place
     if (me.mode === 'free' && !me.swim) for (const p of this.mates) { if (!p.on || p.card.seat || p.card.bed) continue; const dx = me.p.x - p.x, dz = me.p.z - p.z, d = hypot(dx, dz); if (d < .44 && d > 1e-3 && abs(me.p.y - p.y) < 1.2) { me.p.x += dx / d * (.44 - d) * min(1, dt * 8); me.p.z += dz / d * (.44 - d) * min(1, dt * 8); } }
-    if (this.dead && (me.ward || me.act?.t > TAKEN)) { a.bedded(this.ward); const B = me.ward, L = this.mates, w = this.watching = L.find(p => p.id === this.watch) || null; if (w && w.at) { const X = w.x ?? w.at[0], Z = w.z ?? w.at[1]; me.p.set(X, w.y ?? a.city.floor(X, Z, 1e9), Z); } else me.p.set(B[0], B[1] - .5, B[2]);
-      const el = this.el.gone, near = L.map(p => [hypot(p.at[0] - WARD[0], p.at[1] - WARD[1]), p.name]).sort((p, q) => p[0] - q[0])[0], T = this.lone, h = `<h2>You are in the hospital</h2><p>Kilyos Hospital, ${FLOORS[B[7]]}. ${near && !T ? `A friend has to come to your bed and get you up. ${near[0] < 30 ? `${esc(near[1])} is in the building.` : `${esc(near[1])} is the closest, ${metres(near[0])} away.`}${a.coarse ? '' : ' Enter lets you talk to them.'}` : `Nobody else is up, so you come round by yourself${T ? ` at ${clock(T)}` : ''}.`}</p><p>Your things stay where you fell.${w ? ` Watching ${esc(w.name)}.` : ''}</p>${L.length ? `<button data-n="next">${w && L.indexOf(w) === L.length - 1 ? 'Back to your bed' : w ? 'Watch somebody else' : `Watch ${esc(L[0].name)}`}</button>` : ''}`; el.hidden = false; if (el.dataset.t !== h) { el.dataset.t = h; el.innerHTML = h; } }
   }
   // what the others have to know to draw him. Only what is new is sent
   card(dt) {
@@ -178,13 +178,13 @@ export class Net {
     if (!p || !o) return; const { a } = this, { me, sim, horde, snd, fx, toast } = a; if (o.t === 'n') { horde.noise(o.x, o.z, min(60, +o.r || 0), 0, String(o.w), 1); a.echo(o.w, o.x, o.z); } else if (o.t === 'shot') { const V = o.a, W = o.b; if (Array.isArray(V) && Array.isArray(W)) { const from = a.fx3(V); fx.tracer(from, W); fx.muzzle(from, +o.y || 0, +o.p || 0, 1); a.shops.flash(from); a.near(from.x, from.z, 150, v => snd.play(['shot', 'boom', 'crack'].includes(o.s) ? o.s : 'shot', min(1, v * v))); } } else if (o.t === 'toss') a.toss.see(o); else if (o.t === 'hurt') a.struck(p, o); else if (o.t === 'kill') { sim.s.z.kills++; sim.add('stress', -.02); } else if (o.t === 'aid') a.tended(p, o); else if (o.t === 'gone' && p.owner) { horde.clear(); horde.spawnT = 45; } else if (o.t === 'fetch' && p.owner && Number.isFinite(o.x + o.z)) { a.jump(o.x + 1.2, o.z + .4, Number.isFinite(o.y) ? o.y : undefined); toast(`${p.name} fetched you.`); } 
   }
   // ---------- dying, and the hospital ----------
-  // the body keeps nothing: the bag and the clothes in a heap, the weapons beside it. They take him to a bed, and there he stays until somebody comes
+  // what he had is on the body, and the body stays. He himself lies in a bed until his time is up or somebody comes
   fall() {
-    const { a } = this; a.shed(); this.look(1); for (const k of this.held.keys()) this.send({ k: 'drop', key: k }); this.held.clear(); this.send({ k: 'died', kept: kept(personOf(a.sim.s)) }); this.dead = 1; this.ward = this.watch = 0; for (const q of a.horde.list) if (!q.by) Object.assign(q, { by: -1, age: 0, nx: q.x, nz: q.z, ny: q.yaw, nv: 0 });
+    const { a } = this; a.shed(); this.look(1); for (const k of this.held.keys()) this.send({ k: 'drop', key: k }); this.held.clear(); this.send({ k: 'died', kept: kept(personOf(a.sim.s)) }); this.dead = 1; this.bed = null; this.watch = 0; for (const q of a.horde.list) if (!q.by) Object.assign(q, { by: -1, age: 0, nx: q.x, nz: q.z, ny: q.yaw, nv: 0 });
   }
   // by: the friend who got him up, if there was one
   wake(by) {
-    const { a } = this; this.dead = 0; this.watching = null; this.el.gone.hidden = true; anew(a.sim.s); a.reborn(this.ward, by && this.who.get(by)?.name); this.told = ''; this.keep(1);
+    const { a } = this; this.dead = 0; this.bed = this.watching = null; a.death.wake(by && this.who.get(by)?.name); this.told = ''; this.keep(1);
   }
 
   // ---------- leaving, losing the line, a page out of sight ----------
@@ -195,8 +195,8 @@ export class Net {
     addEventListener('pagehide', () => { this.look(1); this.keep(1); });
   }
   windows() {
-    const mk = (id, h = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; document.body.append(e); return e; }, { a } = this; this.el = { names: mk('names'), chat: mk('chat', '<div id="log" role="log"></div><input id="say" type="text" maxlength="200" autocomplete="off" placeholder="Say something" aria-label="Say something" hidden>'), gone: mk('gone'), cut: mk('cut') }; this.el.gone.hidden = this.el.cut.hidden = true;
-    const I = this.el.say = document.getElementById('say'); this.el.log = document.getElementById('log'); I.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'NumpadEnter') { const t = I.value.trim(); if (t) this.send({ k: 'say', t }); this.talk(0); } if (e.code === 'Escape') this.talk(0); }); I.addEventListener('blur', () => this.talk(0)); this.el.gone.addEventListener('click', e => { if (e.target.dataset.n !== 'next') return; const L = this.mates, i = L.findIndex(p => p.id === this.watch); this.watch = L[i + 1]?.id || 0; }); this.el.cut.addEventListener('click', e => { if (e.target.dataset.n === 'again') location.reload(); });
+    const mk = (id, h = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; document.body.append(e); return e; }, { a } = this; this.el = { names: mk('names'), chat: mk('chat', '<div id="log" role="log"></div><input id="say" type="text" maxlength="200" autocomplete="off" placeholder="Say something" aria-label="Say something" hidden>'), cut: mk('cut') }; this.el.cut.hidden = true;
+    const I = this.el.say = document.getElementById('say'); this.el.log = document.getElementById('log'); I.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'NumpadEnter') { const t = I.value.trim(); if (t) this.send({ k: 'say', t }); this.talk(0); } if (e.code === 'Escape') this.talk(0); }); I.addEventListener('blur', () => this.talk(0)); this.el.cut.addEventListener('click', e => { if (e.target.dataset.n === 'again') location.reload(); });
     const m = document.createElement('button'); m.dataset.m = 'crew'; m.textContent = 'Friends'; document.getElementById('menu').insertBefore(m, document.querySelector('#menu [data-m=opts]'));
   }
   // ---------- talking ----------
@@ -207,11 +207,11 @@ export class Net {
   chat(dt) { for (const d of this.el.log.children) if (d.t > 0 && (d.t -= dt) <= 0) d.classList.add('old'); }
   // ---------- the list of people ----------
   page() {
-    const { a, people } = this, { me } = a, card = p => { const d = hypot(p.at[0] - me.p.x, p.at[1] - me.p.z), pid = people.find(q => q.on === p.id)?.pid, S = [p.dead ? 'in the hospital, waiting for a friend' : metres(d) + ' away', p.card.zz ? 'asleep' : '', p.card.away ? 'not at the screen' : '', !p.dead && p.card.hp < .5 ? 'badly hurt' : p.card.wn ? 'bleeding' : ''].filter(Boolean).join(', '); return `<div class="row crew"><b>${esc(p.name)}</b><small>${S}</small><small>${p.owner ? 'The garage is theirs' : p.guest ? 'May use the garage' : 'Not let into the garage'}</small>${p.dead && !this.dead ? '<div class="chips"><button data-a="crew" data-k="ward">Show me the way to the hospital</button></div>' : ''}${this.owner && pid ? this.keys(pid, p) : ''}</div>`; };
+    const { a, people } = this, { me } = a, card = p => { const d = hypot(p.at[0] - me.p.x, p.at[1] - me.p.z), pid = people.find(q => q.on === p.id)?.pid, S = [p.dead ? p.bed ? p.bed.home ? 'dead a moment ago, in their own bed' : `in bed in ${esc(p.bed.n)}` : 'dead' : metres(d) + ' away', p.card.zz ? 'asleep' : '', p.card.away ? 'not at the screen' : '', !p.dead && p.card.hp < .5 ? 'badly hurt' : p.card.wn ? 'bleeding' : ''].filter(Boolean).join(', '); return `<div class="row crew"><b>${esc(p.name)}</b><small>${S}</small><small>${p.owner ? 'The garage is theirs' : p.guest ? 'May use the garage' : 'Not let into the garage'}</small>${p.dead && p.bed && !this.dead ? `<div class="chips"><button data-a="crew" data-k="ward" data-v="${p.id}">Show me the way to the bed</button></div>` : ''}${this.owner && pid ? this.keys(pid, p) : ''}</div>`; };
     const here = [...this.who.values()].sort((p, q) => p.name.localeCompare(q.name)), off = people.filter(p => !p.on); return `<h3>Here now, ${here.length + 1} of ${this.most}</h3><div class="row crew"><b>${esc(this.name)}</b><small>You${this.owner ? '. The garage is yours' : this.guest ? '. You may use the garage' : '. The garage is not open to you'}</small></div>${here.map(card).join('')}${off.length && this.owner ? `<h3>Not here</h3>${off.map(p => `<div class="row crew"><b>${esc(p.name)}</b><small>${p.shut ? 'Shut out' : p.guest ? 'May use the garage' : 'Not let into the garage'}</small>${this.keys(p.pid, p, 1)}</div>`).join('')}` : ''}<h3>Asking friends in</h3><p>${this.link ? 'Send them this link. The password is in it.' : 'Send them this address and the password for friends.'} It has a place for ${this.most}.</p><div class="chips"><button data-a="crew" data-k="link">Copy the ${this.link ? 'link' : 'address'}</button></div><p id="addr">${esc(this.link || location.origin + location.pathname)}</p><h3>Talking</h3><p>${a.coarse ? '' : 'Enter opens the line, Enter again sends it. '}Everyone hears it, wherever they are.</p>${a.coarse ? '<div class="chips"><button data-a="crew" data-k="talk">Say something</button></div>' : ''}`;
   }
   keys(pid, p, off) { if (p.owner) return ''; const b = (k, t) => `<button data-a="crew" data-k="${k}" data-v="${pid}">${t}</button>`; return `<div class="chips">${p.guest ? b('unguest', 'Close the garage to them') : b('guest', 'Let into the garage')}${p.shut ? b('unshut', 'Let back in') : b('shut', off ? 'Shut out' : 'Send away')}${off ? b('free', 'Free the name') : ''}</div>`; }
-  act(k, v) { if (k === 'ward') { this.a.point(WARD[0], WARD[1], 'Kilyos Hospital'); this.a.closePanel(); } if (k === 'link') { const t = this.link || location.origin + location.pathname; navigator.clipboard?.writeText(t).then(() => this.a.toast('Copied.'), () => this.a.toast('Copy the address shown below.')); if (!navigator.clipboard) this.a.toast('Copy the address shown below.'); } if (k === 'talk') { this.a.closePanel(); this.talk(1); } if (k === 'guest' || k === 'unguest') this.send({ k: 'guest', pid: v, on: k === 'guest' }); if (k === 'shut' || k === 'unshut') this.send({ k: 'shut', pid: v, on: k === 'shut' }); if (k === 'free') { this.send({ k: 'free', pid: v }); this.a.toast('That name can be used from another browser now, with a new word.'); } }
+  act(k, v) { if (k === 'ward') { const p = this.who.get(+v); if (p?.bed) this.a.point(p.bed.at[0], p.bed.at[2], `${p.name}, in bed`); this.a.closePanel(); } if (k === 'link') { const t = this.link || location.origin + location.pathname; navigator.clipboard?.writeText(t).then(() => this.a.toast('Copied.'), () => this.a.toast('Copy the address shown below.')); if (!navigator.clipboard) this.a.toast('Copy the address shown below.'); } if (k === 'talk') { this.a.closePanel(); this.talk(1); } if (k === 'guest' || k === 'unguest') this.send({ k: 'guest', pid: v, on: k === 'guest' }); if (k === 'shut' || k === 'unshut') this.send({ k: 'shut', pid: v, on: k === 'shut' }); if (k === 'free') { this.send({ k: 'free', pid: v }); this.a.toast('That name can be used from another browser now, with a new word.'); } }
 }
 // ---------- the door ----------
 // name, password, the word that is only yours, and in. key: how the server knows this browser again. A link may bring the password after a #. Gives back the line, with everything it has said since

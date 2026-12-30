@@ -61,7 +61,9 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
-| `src/ward.js`, `src/notes.js` | The hospital beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
+| `src/death.js` | The choice after dying, the wait in bed, the bed that is his own |
+| `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
+| `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
 | `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
 | `src/sim.js` | Needs, health, wounds, inventory, every motorcycle's condition, repair jobs, recipes, start-up faults, save migration |
 | `src/render.js`, `src/psx.js`, `src/audio.js` | Low-resolution output pass, PSX vertex wobble; every sound, from a recording in `sfx/` when there is one and synthesised when there is not |
@@ -111,7 +113,13 @@ A new game begins on the town beach at 07:20 with wet clothes, empty hands and n
 
 ## Dying
 
-Whoever dies is taken to the hospital in Kilyos, the three-storey building with the red cross beside the garage. In a game with friends they lie in one of its beds until somebody comes to the bedside and gets them up, which takes about seven seconds, less with first aid. They get up weak and with nothing. The bag, clothes and weapons stay where they fell, and an arrow points there. When nobody is on their feet, everybody comes round by themselves at six the next morning. Alone, the same happens at the press of a button, or he goes back to the last dawn.
+Whoever dies chooses where to come round: in a bed of their own after one minute, or in the nearest hospital after two. Besides the one in Kilyos there is a small clinic each in Demirciköy, Gümüşdere, Kısırkaya and Uskumruköy (`tools/map/clinics.py` put them there). A friend at the bedside gets them up sooner. A right click on a bed and "Set as base bed" makes it his: the cot in the garage, a bed in any house, a bed he built or a bedroll. Face, hair, body and skin stay his own. He wakes in his underwear at home and in a gown in the hospital.
+
+About a minute after he died his body gets up again. It has his face, his clothes and his armour, his weapons hang on its back, and it takes more to put down than the others. Nothing on it can be reached until it is down. Then his weapons lie beside it, everything else is on it, and "Put these clothes back on" dresses him the way he was. A friend may do it for him. The arrow points to where he died, not to where the body has walked since. With the dead switched off it simply lies there.
+
+Alone the clock runs on while he waits, or he goes back to that morning.
+
+Shirt, trousers and shoes come off like everything else he wears, down to his underwear.
 
 Skills, patches and what he knows of the map stay with him.
 

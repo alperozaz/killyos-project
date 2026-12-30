@@ -24,9 +24,9 @@ export const LOOK = {
   vest: { none: 'None', police: 'Police vest', gend: 'Gendarmerie vest', plate: 'Plate carrier', hunter: 'Hunting vest' },
   hood: { down: 'Hood down', up: 'Hood up' },
   patch: { none: 'None', skull: 'Skull', piston: 'Pistons', thirteen: 'Thirteen', wings: 'Wings', rocker: 'Club rocker' },
-  shirt: { tee: 'T-shirt', band: 'Band tee', henley: 'Henley', stripe: 'Striped', tank: 'Tank top', short: 'Cropped tee', roll: 'Roll neck' },
-  legs: { jeans: 'Jeans', ripped: 'Ripped jeans', work: 'Work trousers', cargo: 'Cargos', leather: 'Leathers', high: 'High-waisted', leggings: 'Leggings', shorts: 'Shorts, tights' },
-  shoes: { engineer: 'Engineer boots', hiker: 'Hikers', combat: 'Combat boots', hightop: 'High-tops', mxboot: 'Motocross boots' },
+  shirt: { tee: 'T-shirt', band: 'Band tee', henley: 'Henley', stripe: 'Striped', tank: 'Tank top', short: 'Cropped tee', roll: 'Roll neck', gown: 'Hospital gown', none: 'No shirt' },
+  legs: { jeans: 'Jeans', ripped: 'Ripped jeans', work: 'Work trousers', cargo: 'Cargos', leather: 'Leathers', high: 'High-waisted', leggings: 'Leggings', shorts: 'Shorts, tights', none: 'No trousers' },
+  shoes: { engineer: 'Engineer boots', hiker: 'Hikers', combat: 'Combat boots', hightop: 'High-tops', mxboot: 'Motocross boots', none: 'Barefoot' },
   gloves: { none: 'None', fingerless: 'Fingerless', leather: 'Leather', moto: 'Armoured', wraps: 'Hand wraps' },
   pack: { none: 'None', backpack: 'Backpack', roll: 'Bedroll', sling: 'Sling bag', sack: 'Makeshift bag', sewn: 'Stitched bag', school: 'School bag', duffel: 'Duffel bag', hike: 'Hiking pack' },
   gear: { none: 'None', watch: 'Watch', tyre: 'Tyre pauldron', knees: 'Knee pads', belt: 'Tool belt', all: 'The lot' },
@@ -57,4 +57,6 @@ export const renew = l => { if (!l || l.body) return tidy(l); const you = l.face
 // what changes with the body, and what each one starts with
 export const HEAD = ['face', 'nose', 'brows', 'hair', 'beard', 'makeup', 'ears'];
 export const HEADS = { m: { face: 'square', nose: 'straight', brows: 'natural', hair: 'crop', beard: 'stubble', makeup: 'none', ears: 'none' }, f: { face: 'heart', nose: 'straight', brows: 'arched', hair: 'waves', beard: 'none', makeup: 'liner', ears: 'studs' } };
-export const randomLook = () => { const o = {}, odds = p => Math.random() < p; for (const k in FRESH_LOOK) { const v = Object.keys(tables[k]); o[k] = v[Math.random() * v.length | 0]; } for (const [k, p] of [['hat', .5], ['mask', .8], ['eyewear', .6], ['mark', .6], ['pack', .5], ['vest', .85]]) if (odds(p)) o[k] = 'none'; if (o.body === 'f') o.beard = 'none'; else { if (odds(.92)) o.makeup = 'none'; if (odds(.75)) o.ears = 'none'; } return o; };
+// nobody is found walking about like this
+const BARE = { shirt: ['none', 'gown'], legs: ['none'], shoes: ['none'] };
+export const randomLook = () => { const o = {}, odds = p => Math.random() < p; for (const k in FRESH_LOOK) { const v = Object.keys(tables[k]).filter(q => !BARE[k]?.includes(q)); o[k] = v[Math.random() * v.length | 0]; } for (const [k, p] of [['hat', .5], ['mask', .8], ['eyewear', .6], ['mark', .6], ['pack', .5], ['vest', .85]]) if (odds(p)) o[k] = 'none'; if (o.body === 'f') o.beard = 'none'; else { if (odds(.92)) o.makeup = 'none'; if (odds(.75)) o.ears = 'none'; } return o; };

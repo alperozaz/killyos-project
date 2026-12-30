@@ -24,7 +24,7 @@ export class Loot {
   bare(b) { return !Object.keys(b.i).length && !b.w.length; }
   // ---------- the boxes ----------
   store(food) { const s = this.s; return { key: 'store', name: food ? 'Fridge' : 'Garage shelves', i: s.inv, w: food ? [] : s.rack, only: food ? k => ITEMS[k][1] === 'food' : null, none: food ? 'Nothing left in here.' : 'The shelves are bare.' }; }
-  near() { const { me } = this.a; return this.s.piles.filter(p => hypot(p.x - me.p.x, p.z - me.p.z) < 1.7 && abs(p.y - me.p.y) < 1.2).sort((p, q) => hypot(p.x - me.p.x, p.z - me.p.z) - hypot(q.x - me.p.x, q.z - me.p.z))[0]; }
+  near() { const { me } = this.a; return this.s.piles.filter(p => !p.b && hypot(p.x - me.p.x, p.z - me.p.z) < 1.7 && abs(p.y - me.p.y) < 1.2).sort((p, q) => hypot(p.x - me.p.x, p.z - me.p.z) - hypot(q.x - me.p.x, q.z - me.p.z))[0]; }
   ground() { const p = this.near(), b = this; return { key: 'ground', name: 'On the ground', i: p ? p.o : {}, get w() { return b.a.arms.near(); }, none: 'Nothing here. Drag something across to put it down.' }; }
   // the heap at his feet, begun if there is none
   heap(k, n) { const { a } = this; let p = this.near(); if (!p) { const q = a.carry.place({ k: 'axe' }); this.s.piles.push(p = { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2), o: {} }); } p.o[k] = (p.o[k] || 0) + n; if (this.box?.key === 'ground') this.box.i = p.o; p.new = 1; return p; }
@@ -44,7 +44,7 @@ export class Loot {
   bag(food) { this.sel = null; this.box = this.a.sim.home ? this.store(food) : this.ground(); }
   // ---------- moving things ----------
   say(m) { this.a.toast(m, 1); }
-  took() { const b = this.box; if (b.key === 'ground') this.s.piles = this.s.piles.filter(p => Object.keys(p.o).length); else if (b.key !== 'store' && this.bare(b)) { b.empty?.(); if (!b.keep) delete this.s.box[b.key]; } b.change?.(); this.a.draw(); this.a.save(); }
+  took() { const b = this.box; if (b.key === 'ground') this.s.piles = this.s.piles.filter(p => p.b || Object.keys(p.o).length); else if (b.key !== 'store' && this.bare(b)) { b.empty?.(); if (!b.keep) delete this.s.box[b.key]; } b.change?.(); this.a.draw(); this.a.save(); }
   // out of the box and onto him. n: how many, all when it is left out. quiet: do not complain
   take(id, n = 1e9, quiet, mine) {
     const { a, box: b } = this, { sim, snd, arms, carry } = a, s = this.s; if (!b) return 0;
@@ -71,7 +71,7 @@ export class Loot {
   big(at, id, t, note = '') { const on = this.sel?.[0] === at && this.sel[1] === id, n = (WEAPONS[t.k] || {}).name || lugName(t), W = WEAPONS[t.k]; return `<button class="cell big1${on ? ' on' : ''}" data-c="${at}" data-i="${id}" aria-label="${n}" aria-pressed="${on}">${this.a.arms.img(t.k)}<span>${n}${W?.gun ? `, ${t.m} loaded` : t.l !== undefined || part(t) ? `, ${this.a.carry.full(t)}` : ''}</span>${note}</button>`; }
   page() {
     const { a, box: b } = this, { sim } = a, s = this.s, L = b ? this.list(b.i, b.only) : [], w = b ? b.w : [], H = this.list(s.bag), load = sim.load, sel = this.sel;
-    const left = `<section class="pane" data-pane="box"><h3>${a.panel === 'loot' ? 'Inside' : b.name}</h3><div class="grid" data-s="box">${w.map((t, i) => this.big('box', '#' + i, t)).join('')}${L.map(([k, n]) => this.cell('box', k, n)).join('')}${L.length || w.length ? '' : `<p>${b.none || 'Nothing left in here.'}</p>`}</div>${b.key === 'store' ? '' : `<button class="big" data-a="all" ${L.length || w.length ? '' : 'disabled'}>Take everything${a.coarse ? '' : ' <kbd>F</kbd>'}</button>`}</section>`;
+    const left = `<section class="pane" data-pane="box"><h3>${a.panel === 'loot' ? 'Inside' : b.name}</h3><div class="grid" data-s="box">${w.map((t, i) => this.big('box', '#' + i, t)).join('')}${L.map(([k, n]) => this.cell('box', k, n)).join('')}${L.length || w.length ? '' : `<p>${b.none || 'Nothing left in here.'}</p>`}</div>${b.wear?.() ? '<button class="big plain" data-a="rewear">Put these clothes back on</button>' : ''}${b.key === 'store' ? '' : `<button class="big" data-a="all" ${L.length || w.length ? '' : 'disabled'}>Take everything${a.coarse ? '' : ' <kbd>F</kbd>'}</button>`}</section>`;
     const right = `<section class="pane" data-pane="him"><h3>On him</h3><div class="slots">${s.slots.map((t, i) => t ? this.big('him', '@' + i, t) : `<div class="cell big1 free"><span>${SLOTS[i][0]}</span></div>`).join('')}${s.lug ? this.big('him', 'lug', s.lug, '') : ''}</div><div class="grid" data-s="him">${H.map(([k, n]) => this.cell('him', k, n)).join('') || '<p>His pockets are empty.</p>'}</div><div class="load"><span>${load.toFixed(1)} of ${sim.cap} kg${load > sim.easy ? '. The weight slows him' : ''}</span><i class="${load > sim.cap * .9 ? 'low' : load > sim.easy ? 'mid' : ''}"><u style="width:${min(100, load / sim.cap * 100)}%"></u></i></div></section>`;
     return `<div class="body two">${left}${right}</div><div class="note">${sel ? this.note() : `<p>${a.coarse ? 'Drag things across, or tap one to see what he can do with it.' : 'Drag things across. A double click moves the lot. A right click shows everything he can do with a thing.'}</p>`}</div>`;
   }
@@ -92,9 +92,9 @@ export class Loot {
   over(e, d) { const el = document.elementFromPoint(e.clientX, e.clientY), p = el?.closest('.pane')?.dataset.pane; if (p) return p !== d.at ? p : null; return !el?.closest('#panel') && d.at === 'him' && this.box?.key === 'ground' ? 'box' : null; }
   cancel() { this.drag?.g?.remove(); this.drag = null; document.body.classList.remove('dragging'); for (const q of document.querySelectorAll('.pane.drop')) q.classList.remove('drop'); }
   // ---------- heaps on the ground ----------
-  spot(put) { const { me } = this.a; for (const p of this.s.piles) { const d = hypot(p.x - me.p.x, p.z - me.p.z); if (d < 1.15 && abs(p.y - me.p.y) < 1.2) put(d * .8, { id: 'heap', p, label: `Look through what lies here (${count(p.o)})` }); } }
+  spot(put) { const { me } = this.a; for (const p of this.s.piles) { if (p.b) continue; const d = hypot(p.x - me.p.x, p.z - me.p.z); if (d < 1.15 && abs(p.y - me.p.y) < 1.2) put(d * .8, { id: 'heap', p, label: `Look through what lies here (${count(p.o)})` }); } }
   update(dt) {
-    const { a, heaps } = this, { me, scene } = a, seen = new Set(); if (this.back && !this.box && me.act?.kind !== 'look') this.unframe(); if (a.eyes.on && me.act?.kind === 'look') this.bow(dt); for (const p of this.s.piles) { if (hypot(p.x - me.p.x, p.z - me.p.z) > 60) continue; seen.add(p); const key = JSON.stringify(p.o); let h = heaps.get(p); if (h?.key === key) continue; h?.g.removeFromParent(); const g = new THREE.Group(); for (const [k, x, z, r] of layout(p.o, .62, .5, 9)) { const m = ware(k); m.position.set(x, 0, z); m.rotation.y = r; g.add(m); } g.position.set(p.x, p.y, p.z); g.rotation.y = p.x * 9; scene.add(g); heaps.set(p, { key, g }); }
+    const { a, heaps } = this, { me, scene } = a, seen = new Set(); if (this.back && !this.box && me.act?.kind !== 'look') this.unframe(); if (a.eyes.on && me.act?.kind === 'look') this.bow(dt); for (const p of this.s.piles) { if (p.b || hypot(p.x - me.p.x, p.z - me.p.z) > 60) continue; seen.add(p); const key = JSON.stringify(p.o); let h = heaps.get(p); if (h?.key === key) continue; h?.g.removeFromParent(); const g = new THREE.Group(); for (const [k, x, z, r] of layout(p.o, .62, .5, 9)) { const m = ware(k); m.position.set(x, 0, z); m.rotation.y = r; g.add(m); } g.position.set(p.x, p.y, p.z); g.rotation.y = p.x * 9; scene.add(g); heaps.set(p, { key, g }); }
     for (const [p, h] of heaps) if (!seen.has(p)) { h.g.removeFromParent(); heaps.delete(p); }
   }
   reset() { for (const h of this.heaps.values()) h.g.removeFromParent(); this.heaps.clear(); this.box = null; this.sel = null; }

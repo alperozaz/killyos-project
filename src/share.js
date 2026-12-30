@@ -66,5 +66,10 @@ export class Shadow {
   learn([c, k, op, d]) { const M = this.m[c]; k = String(k); if (op === '-') return M.delete(k); let S = M.get(k); if (op === '!') { S = null; op = '*'; } if (!S) M.set(k, S = { f: {}, n: {} }); const n = COUNTS[c]; if (op === '+') { for (const i in d) { const v = Math.max(0, round((S.n[i] || 0) + d[i])); if (v) S.n[i] = v; else delete S.n[i]; } return; } for (const f in d) if (f === n) S.n = { ...d[f] }; else if (d[f] === null) delete S.f[f]; else S.f[f] = Shadow.text(d[f]); }
   start(W) { for (const c of PLACE) { this.m[c].clear(); for (const k in W[c]) this.learn([c, k, '*', W[c][k]]); } }
 }
+// ---------- beds ----------
+// how long somebody who has died lies there by themselves, in seconds: in a bed of their own, and in a hospital. How near to it a friend has to be to get them up
+export const REST = { home: 60, ward: 120 }, NEAR = 14;
+// a bed as it travels: where he lies [x, y, z, which way], where he stands beside it [x, z, which way]
+export const isBed = b => Array.isArray(b) && b.length >= 7 && b.length <= 8 && b.every(Number.isFinite) && Math.max(...b.map(Math.abs)) < 2e4;
 // the players' notes to whoever makes the game, as text to read or to send on
 export const noteText = L => `Killyo's Project, ${L.length === 1 ? '1 note' : `${L.length} notes`}\n` + L.map((o, i) => `\n${i + 1}. ${o.text}\n   ${[...new Set([o.place, o.sign, o.road, o.area])].filter(Boolean).join(', ')} (x ${o.x}, z ${o.z}, height ${o.y})${o.near?.length ? `. Near: ${o.near.join(', ')}` : ''}\n   ${[o.by && `From ${o.by}`, o.doing, o.sees && `looking at: ${o.sees}`, o.eyes && 'first person'].filter(Boolean).join(', ')}. Day ${o.day}, ${o.time}. Written ${String(o.at).slice(0, 16).replace('T', ' ')}, game of ${o.build}\n`).join('');

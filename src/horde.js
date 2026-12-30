@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Rig, newPose } from './rig.js';
 import { Animator, cycleTime, clamp, lerp } from './anims.js';
 import { KINDS, buildKind } from './corpse.js';
+import { isHis } from './fallen.js';
 import * as M from './deadmoves.js';
 const { sin, cos, PI, abs, min, max, hypot, random, atan2, sign, floor, round } = Math, wrap = a => atan2(sin(a), cos(a)), damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const HOME = { x: .3, z: .4 }, ORDER = [0, 6, 3, 7, 2, 1, 5, 8, 4, 9, 10, 11];
@@ -29,15 +30,15 @@ export class Horde {
   kind(want) { const odd = random() < .05, ready = ORDER.filter(i => this.kinds[i] && !KINDS[i].rare === !odd); if (want !== undefined && !this.kinds[want]) this.kinds[want] = buildKind(want); return want ?? ready[random() * ready.length | 0] ?? (this.kinds[0] = buildKind(0), 0); }
   // o.g: the height of the floor, when it is not the street
   add(x, z, o = {}) {
-    const { net } = this.app, id = o.id || (net?.on ? (net.id << 24 | (this.nid = this.nid + 1 & 0xffffff)) >>> 0 : 0), R = id ? seeded(id) : random, k = this.kind(o.k), K = this.kinds[k], b = this.pool.pop() || new Body(), h = M.habits(R); if (K.lost && h.hang) h.hang = K.lost; b.dress(K, .95 + R() * .09); this.scene.add(b.g);
-    const q = { x, z, k, K, b, h, yaw: random() * 6.3, v: 0, phase: random(), st: 'idle', t: 0, wait: random() * 5, hp: K.hits * (.85 + R() * .3), aware: 0, mem: 0, cool: 0, dull: 0, hx: x, hz: z, px: 0, pz: 0, y: 0, sense: random() * .2, moan: random() * 9, stuck: 0, g: this.city.floor(x, z, o.g), gait: K.gait * (.85 + R() * .3), ...o, id }; this.list.push(q); if (id) this.ids.set(id, q); return q;
+    const { net } = this.app, id = o.id || (net?.on ? (net.id << 24 | (this.nid = this.nid + 1 & 0xffffff)) >>> 0 : 0), his = isHis(id) ? 1 : 0, R = id ? seeded(id) : random, k = his ? 0 : this.kind(o.k), K = his ? this.app.fallen.kind(id) : this.kinds[k]; if (!K) return null; const b = this.pool.pop() || new Body(), h = M.habits(R); if (K.lost && h.hang) h.hang = K.lost; b.dress(K, his ? 1 : .95 + R() * .09); this.scene.add(b.g);
+    const q = { x, z, k, K, b, h, yaw: random() * 6.3, v: 0, phase: random(), st: 'idle', t: 0, wait: random() * 5, hp: K.hits * (.85 + R() * .3), aware: 0, mem: 0, cool: 0, dull: 0, hx: x, hz: z, px: 0, pz: 0, y: 0, sense: random() * .2, moan: random() * 9, stuck: 0, g: this.city.floor(x, z, o.g), gait: K.gait * (.85 + R() * .3), ...o, k, id, his }; this.list.push(q); if (id) this.ids.set(id, q); return q;
   }
-  drop(q) { const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); if (q.id) this.ids.delete(q.id); this.scene.remove(q.b.g); if (this.pool.length < 8) this.pool.push(q.b); }
+  drop(q) { if (q.his) this.app.fallen.bare(q); const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); if (q.id) this.ids.delete(q.id); this.scene.remove(q.b.g); if (this.pool.length < 8) this.pool.push(q.b); }
   // for good. The others are told
   lose(q) { const { net } = this.app; if (net.on && !q.by) net.gone.push(q.id); this.drop(q); }
   clear() { for (const q of [...this.list]) this.lose(q); }
   get alive() { return this.list.filter(q => q.st !== 'dead'); }
-  save() { return this.list.filter(q => q.st !== 'dead').map(q => [+q.x.toFixed(1), +q.z.toFixed(1), q.k, round(q.hp), q.came || q.off ? 1 : 0, q.crawl ? 1 : 0]); }
+  save() { return this.list.filter(q => q.st !== 'dead' && !q.his).map(q => [+q.x.toFixed(1), +q.z.toFixed(1), q.k, round(q.hp), q.came || q.off ? 1 : 0, q.crawl ? 1 : 0]); }
   // whoever had come for a noise wanders off again after a load
   load(l = []) { this.din = this.loud = null; for (const [x, z, k, hp, s, c] of l) { const q = this.add(x, z, { k, hp, crawl: !!c }); if (s) this.leave(q); } }
 
@@ -72,7 +73,7 @@ export class Horde {
   }
   // blind and deaf for so many seconds: they stand where they are
   stun(q, t) { if (q.st === 'dead') return; if (q.by) { if (q.by > 0) this.app.net.send({ k: 'hit', z: q.id, o: { s: t } }); return; } q.daze = max(q.daze || 0, t); q.aware = q.mem = q.heard = 0; q.goal = null; if (!q.crawl && !['fall', 'down', 'climb', 'rise'].includes(q.st)) this.go(q, 'reel', { side: random() < .5 ? 1 : -1 }); }
-  kill(q, front = random() < .5, from = 0) { const lying = q.st === 'down' || q.crawl; this.go(q, 'dead', { front: lying ? (q.crawl ? 1 : q.front) : front, t: lying ? M.FALL : 0 }); q.aware = 0; if (from) this.app.net.to(from, { t: 'kill' }); else this.z.kills++; const F = this.z.fell ??= []; F.push([round(q.x), round(q.z), this.now]); if (F.length > 90) F.shift(); this.snd.play('splat', clamp(1.2 - (q.d ?? 9) / 18)); this.fx.stain(q.x, q.z, .9 + random() * .5, q.g); if (!from) this.on.kill?.(q); }
+  kill(q, front = random() < .5, from = 0) { const lying = q.st === 'down' || q.crawl; this.go(q, 'dead', { front: lying ? (q.crawl ? 1 : q.front) : front, t: lying ? M.FALL : 0 }); q.aware = 0; if (q.his) this.app.fallen.felled(q); if (from) this.app.net.to(from, { t: 'kill' }); else this.z.kills++; const F = this.z.fell ??= []; F.push([round(q.x), round(q.z), this.now]); if (F.length > 90) F.shift(); this.snd.play('splat', clamp(1.2 - (q.d ?? 9) / 18)); this.fx.stain(q.x, q.z, .9 + random() * .5, q.g); if (!from) this.on.kill?.(q); }
 
   // ---------- each frame ----------
   update(dt, { dark, lit, view, level }) {
@@ -80,7 +81,7 @@ export class Horde {
     this.bikes = this.app.bikeCircles(); for (const q of [...this.list]) {
       if (q.by) { this.follow(q, dt, view); continue; } q.t += dt; q.cool = max(0, q.cool - dt); const dead = q.st === 'dead'; if (q.daze > 0 && !dead) { q.daze -= dt; q.sense = .3; if (['chase', 'walk', 'bash'].includes(q.st)) this.go(q, 'idle', { wait: 1e9 }); if (q.daze <= 0 && q.st === 'idle') q.wait = q.t + 1; } if (!dead) { if ((q.sense -= dt) <= 0) { q.sense = .2; this.look(q, me); } if ((q.moan -= dt) <= 0) this.moan(q, q.st === 'chase' ? .9 : .5); if (q.st === 'chase' || q.st === 'lunge') threat = max(threat, 1 - (q.d ?? 99) / 12); }
       if (dead) q.d = hypot(q.x - me.p.x, q.z - me.p.z); if (q.off && !dead && q.d > rim && !this.app.net.close(q.x, q.z, 40)) { this.lose(q); continue; } if (q.d > max(72, rim + 30)) { this.pass(q); continue; } if (q.st === 'chase' || q.heard > 0) q.dull = 0; else if (!dead && (q.dull += dt) > 40 && q.came && !q.off && (q.st === 'idle' || q.st === 'walk')) this.leave(q);
-      this[q.st]?.(q, dt); if (dead && (q.t > 1 && abs(q.px) + abs(q.pz) < .01)) { if (q.t > 150 && q.d > 12 && !this.app.net.close(q.x, q.z, 12) || q.t > 600) { this.lose(q); continue; } }
+      this[q.st]?.(q, dt); if (dead && (q.t > 1 && abs(q.px) + abs(q.pz) < .01)) { if (q.his && this.app.fallen.pile(q.id)) { } else if (q.t > 150 && q.d > 12 && !this.app.net.close(q.x, q.z, 12) || q.t > 600) { this.lose(q); continue; } }
       if (abs(q.px) + abs(q.pz) > .01) { q.x += q.px * dt; q.z += q.pz * dt; const k = Math.exp(-7 * dt); q.px *= k; q.pz *= k; if (q.st !== 'climb') this.world.collide(this.box(q), .22); }
       q.g = this.city.floor(q.x, q.z, q.g); this.pose(q, dt, view);
     }
@@ -111,13 +112,13 @@ export class Horde {
   pass(q) { const m = this.app.net.close(q.x, q.z, 95); if (m && this.app.net.sent(q)) return this.hand(m, [q]); this.lose(q); }
   // mine from now on
   take(z) {
-    if (!Number.isFinite(z.x + z.z) || !z.id) return; let q = this.ids.get(z.id); const st = { lunge: 'chase', climb: 'walk', bash: 'walk' }[z.st] || (STATES.includes(z.st) ? z.st : 'idle'); if (!q) q = this.add(z.x, z.z, { ...this.plain(z), st }); else { const { k, ...o } = this.plain(z); Object.assign(q, o); this.go(q, st, { t: z.t || 0 }); }
-    q.by = 0; q.told = ''; q.y = 0; q.on = null; q.mem = 3.4; q.seen = z.seen || z.goal || [q.x, q.z]; if (st === 'walk') q.goal = z.goal || [q.x + sin(q.yaw) * 4, q.z + cos(q.yaw) * 4]; q.hx = z.hx ?? q.x; q.hz = z.hz ?? q.z; if (st === 'down') q.until = 1.5; if (st === 'idle') q.wait = q.t + random() * 5; q.sense = random() * .2; q.d = hypot(q.x - this.me.p.x, q.z - this.me.p.z); this.app.net.pockets(q);
+    if (!Number.isFinite(z.x + z.z) || !z.id) return; let q = this.ids.get(z.id); const st = { lunge: 'chase', climb: 'walk', bash: 'walk' }[z.st] || (STATES.includes(z.st) ? z.st : 'idle'); if (!q) { q = this.add(z.x, z.z, { ...this.plain(z), st }); if (!q) return; } else { const { k, ...o } = this.plain(z); Object.assign(q, o); this.go(q, st, { t: z.t || 0 }); }
+    q.by = 0; q.lent = 1; q.told = ''; q.y = 0; q.on = null; q.mem = 3.4; q.seen = z.seen || z.goal || [q.x, q.z]; if (st === 'walk') q.goal = z.goal || [q.x + sin(q.yaw) * 4, q.z + cos(q.yaw) * 4]; q.hx = z.hx ?? q.x; q.hz = z.hz ?? q.z; if (st === 'down') q.until = 1.5; if (st === 'idle') q.wait = q.t + random() * 5; q.sense = random() * .2; q.d = hypot(q.x - this.me.p.x, q.z - this.me.p.z); this.app.net.pockets(q);
   }
   plain(z) { const o = {}; for (const k of ['id', 'x', 'z', 'g', 'k', 'yaw', 'v', 'hp', 't', 'phase', 'heard', 'side']) if (Number.isFinite(z[k])) o[k] = z[k]; for (const k of ['crawl', 'front', 'came', 'off', 'looted']) o[k] = z[k] ? 1 : 0; return o; }
   // news of one that somebody else looks after
   echo(z) {
-    if (!Number.isFinite(z.x + z.z)) return; let q = this.ids.get(z.id); if (q && !q.by) return; if (!q) { if (hypot(z.x - this.me.p.x, z.z - this.me.p.z) > 125) return; q = this.add(z.x, z.z, { ...this.plain(z), st: z.st, w: z.w, y: z.y }); q.nx = z.x; q.nz = z.z; q.ny = z.yaw; this.app.net.pockets(q); }
+    if (!Number.isFinite(z.x + z.z)) return; let q = this.ids.get(z.id); if (q && !q.by) { if (!q.his || q.lent) return; q.by = 1; } if (!q) { if (hypot(z.x - this.me.p.x, z.z - this.me.p.z) > 125) return; q = this.add(z.x, z.z, { ...this.plain(z), st: z.st, w: z.w, y: z.y }); if (!q) return; q.nx = z.x; q.nz = z.z; q.ny = z.yaw; this.app.net.pockets(q); }
     if (q.st !== z.st) { if (z.st === 'dead') { this.snd.play('splat', clamp(1.2 - (q.d ?? 9) / 18)); this.fx.stain(z.x, z.z, .9 + random() * .5, q.g); } q.st = z.st; q.t = z.t; } else if (abs(q.t - z.t) > .5) q.t = z.t; q.by ||= 1; if (q.by < 0) q.by = 1; q.age = 0; q.nx = z.x; q.nz = z.z; q.ny = z.yaw; q.nv = z.v; q.g = z.g; q.hp = z.hp; q.crawl = z.crawl; q.front = z.front; q.side = z.side; q.came = z.came; q.off = z.off; q.heard = z.heard; if (z.looted) q.looted = 1; q.yy = z.y; q.w = z.w; if (hypot(z.x - q.x, z.z - q.z) > 5) { q.x = z.x; q.z = z.z; q.yaw = z.yaw; }
   }
   follow(q, dt, view) {
@@ -152,7 +153,7 @@ export class Horde {
   }
   idle(q, dt) { q.v = damp(q.v, 0, 6, dt); if (q.t > q.wait) { q.wait = 3 + random() * 9; const a = random() * 6.3, r = 1 + random() * 5; q.goal = [q.hx + sin(a) * r, q.hz + cos(a) * r]; if (this.city.free(...q.goal, .25)) this.go(q, 'walk'); else q.wait = q.t + 1; } }
   // strolling round where he stands, or over to whatever made the noise
-  walk(q, dt) { const h = q.heard = max(0, (q.heard || 0) - dt), [x, z, y = q.g] = q.goal || [q.x, q.z], d = hypot(x - q.x, z - q.z); if (d < (h ? 1.3 : .7) && abs(y - q.g) < 1.3 || q.t > (h ? 100 : 45)) { if (h) { q.hx = q.x; q.hz = q.z; q.heard = 0; } return this.go(q, 'idle', { wait: 1 + random() * 6 }); } if (!h && q.t > .5 && this.nav.covers(q.x, q.z) && !this.nav.open(q.x, q.z, x, z)) return this.go(q, 'idle', { wait: 1 + random() * 4 }); this.travel(q, dt, x, z, q.crawl ? .34 : (h ? .9 : .5) * min(q.gait, 1.3), y); }
+  walk(q, dt) { const h = q.heard = max(0, (q.heard || 0) - dt), [x, z, y = q.g] = q.goal || [q.x, q.z], d = hypot(x - q.x, z - q.z); if (d < (h ? 1.3 : .7) && abs(y - q.g) < 1.3 || q.t > (h ? 100 : 45)) { if (h) { if (!q.his) { q.hx = q.x; q.hz = q.z; } q.heard = 0; } return this.go(q, 'idle', { wait: 1 + random() * 6 }); } if (!h && q.t > .5 && this.nav.covers(q.x, q.z) && !this.nav.open(q.x, q.z, x, z)) return this.go(q, 'idle', { wait: 1 + random() * 4 }); this.travel(q, dt, x, z, q.crawl ? .34 : (h ? .9 : .5) * min(q.gait, 1.3), y); }
   chase(q, dt) {
     const { me } = this; if (me.dead) return this.go(q, 'walk', { goal: [me.p.x, me.p.z, me.p.y], heard: 9 }); const [tx, tz, ty = q.g] = q.mem > 3.5 || !q.seen ? [me.p.x, me.p.z, me.p.y] : q.seen, d = hypot(me.p.x - q.x, me.p.z - q.z), R = me.cab ? this.app.drive.reach(q) : me.wheels ? 1.15 : q.crawl ? .85 : .98, dy = abs(wrap(atan2(me.p.x - q.x, me.p.z - q.z) - q.yaw)); if (d < R && dy < .7 && abs(q.g - me.p.y) < 1.1 && q.cool <= 0 && this.clock > (this.turnT || 0) && this.nav.reach(q.x, q.z, me.p.x, me.p.z)) { this.turnT = this.clock + (this.list.length > 14 ? .75 : 1.05); this.snd.play('snarl', 1, .8 + q.h.splay * .5); return this.go(q, 'lunge', { bit: 0 }); }
     if (d < .62 && abs(q.g - me.p.y) < 1.2) { q.v = damp(q.v, 0, 9, dt); const w = wrap(atan2(me.p.x - q.x, me.p.z - q.z) - q.yaw); q.yaw += clamp(w, -3 * dt, 3 * dt); return; } this.travel(q, dt, tx, tz, q.crawl ? .46 : q.gait * (.9 + .1 * sin(this.clock + q.h.s)), ty);

@@ -64,9 +64,14 @@ function material(map) {
   const m = new THREE.MeshLambertMaterial({ map });
   m.onBeforeCompile = s => { snapVertex(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tc=texture2D(map,vMapUv);if(tc.a<.5)discard;diffuseColor*=vec4(tc.rgb,1.);').replace('#include <opaque_fragment>', 'float f0=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);outgoingLight+=(diffuseColor.rgb+.03)*f0*.34;\n#include <opaque_fragment>'); }; return m;
 }
+// what is left of a colour of skin
+const PALE = { Porcelain: 'Ash', Fair: 'Ash', Warm: 'Lilac', Olive: 'Clay', Tanned: 'Clay', Brown: 'Umbral', Deep: 'Umbral' };
+// one of the players: his own face and clothes, an hour dead
+export const buildHis = l => build({ id: 'his', gore: .42, skin: PALE[l.skin] || 'Ash', gait: 1.12, hits: 190, str: 1.4, wounds: [[.09, 1.30, .12, .07], [-.10, 1.06, .11, .06]], look: l, whole: 1 }, 3);
 // geometry and material for one kind; many zombies share it
-export function buildKind(i) {
-  const kind = KINDS[i], l = { ...tidy({ ...base, build: 'solid', ...kind.look }), skin: kind.skin, dead: i + 1 }, A = new Atlas(1024), F = new Fig(), red = A.put(new Px(16, 16, '#4a0d0b').speck(.3, 5)), bone = A.put(new Px(8, 8, '#b9ab84').speck(.1, 2));
+export const buildKind = i => build(KINDS[i], i);
+function build(kind, i) {
+  const l = { ...tidy(kind.whole ? kind.look : { ...base, build: 'solid', ...kind.look }), skin: kind.skin, dead: i + 1 }, A = new Atlas(1024), F = new Fig(), red = A.put(new Px(16, 16, '#4a0d0b').speck(.3, 5)), bone = A.put(new Px(8, 8, '#b9ab84').speck(.1, 2));
   buildBody(F, A, l); F.bodyEnd = F.n; buildHead(F, A, l, false, {});
   if (kind.lost) { // the arm ends at the elbow
     const s = kind.lost, m = s === 'L' ? 1 : -1, off = new Set(['farm', 'hand', 'finA', 'finB', 'thumb'].map(b => IDX[b + s])), keep = []; for (let t = 0; t < F.n; t += 3) { let k = 0; for (let j = 0; j < 3; j++) if (off.has(F.S[(t + j) * 4])) k++; if (k < 3) keep.push(t); }

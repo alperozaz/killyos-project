@@ -8,9 +8,9 @@ import { gzipSync } from 'node:zlib';
 import { join as path, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upgrade } from './ws.mjs';
-import { PLACE, COUNTS, patch, fine, noteText } from '../src/share.js';
+import { PLACE, COUNTS, REST, NEAR, isBed, patch, fine, noteText } from '../src/share.js';
 import { PACE } from '../src/season.js';
-const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = path(HERE, '..'), DAWN = 360, DAY = 1440, { hypot, floor, max, min, round } = Math;
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = path(HERE, '..'), DAY = 1440, { hypot, floor, max, min, round } = Math;
 const SERVED = /^(index\.html|style\.css|(src|vendor|map|sfx|icon)\/[\w./-]+)$/, MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 const hash = s => createHash('sha256').update(String(s)).digest('hex'), same = (a, b) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 const WORDS = 'gull harbour anchor pine lantern petrol olive kettle ferry castle garlic rope lighthouse copper mussel diesel sesame bramble cinder oar plum spanner thunder walnut'.split(' '), secret = () => [0, 0, 0].map(() => WORDS[randomBytes(1)[0] % WORDS.length]).join('-') + '-' + (100 + randomBytes(2).readUInt16BE() % 900);
@@ -18,8 +18,6 @@ const WORDS = 'gull harbour anchor pine lantern petrol olive kettle ferry castle
 const clean = (v, d = 0) => { if (typeof v === 'string') return v.replace(/[<>]/g, '').slice(0, 80); if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (typeof v === 'boolean' || v === null) return v; if (d > 7 || typeof v !== 'object') return null; if (Array.isArray(v)) return v.slice(0, 600).map(q => clean(q, d + 1)); const o = {}; let n = 0; for (const k in v) if (fine(k) && !/[<>]/.test(k) && n++ < 900) o[k] = clean(v[k], d + 1); return o; };
 // a person's own word. It is kept only in a form that cannot be read back
 const wordOf = s => String(s || '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr').slice(0, 60), seal = (w, salt = randomBytes(12).toString('hex')) => salt + ':' + scryptSync(w, salt, 32).toString('hex'), fits = (w, kept) => timingSafeEqual(Buffer.from(seal(w, kept.split(':')[0])), Buffer.from(kept));
-// where the hospital stands, as in src/ward.js, and how near its beds are to that
-const WARD = [-24, -1.6], NEAR = 45;
 const nameOf = s => String(s || '').normalize('NFC').replace(/[\p{C}<>&"'`\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 18);
 
 export function start(over = {}) {
@@ -27,13 +25,13 @@ export function start(over = {}) {
   let made = 0; if (!existsSync(CF)) { made = 1; writeFileSync(CF, JSON.stringify({ name: 'Kilyos', port: 8080, password: secret(), owner: secret(), players: 19, wake: 'morning' }, null, 2) + '\n', { mode: 0o600 }); } const conf = { name: 'Kilyos', port: 8080, players: 19, wake: 'morning', ...JSON.parse(readFileSync(CF, 'utf8')), ...over }; conf.port = +(process.env.PORT || conf.port); conf.host = process.env.DEAD_IDLE_HOST || conf.host;
   if (!conf.password || !conf.owner || conf.password === conf.owner) throw new Error(`${CF} needs two different passwords: "password" for friends and "owner" for you.`);
   // ---------- what is kept ----------
-  let S = { v: 1, world: null, clock: null, people: {} }; if (existsSync(WF)) { S = JSON.parse(readFileSync(WF, 'utf8')); for (const c of PLACE) if (S.world) S.world[c] ??= {}; } let dirty = 0;
+  let S = { v: 1, world: null, clock: null, people: {} }; if (existsSync(WF)) { S = JSON.parse(readFileSync(WF, 'utf8')); for (const c of PLACE) if (S.world) S.world[c] ??= {}; for (const q of Object.values(S.people)) if (typeof q.bed !== 'object') q.bed = null; } let dirty = 0;
   const NF = path(dir, 'notes.json'), notes = () => { try { const L = JSON.parse(readFileSync(NF, 'utf8')); return Array.isArray(L) ? L : []; } catch { return []; } };
   const save = () => { if (!dirty) return; dirty = 0; const t = JSON.stringify(S); writeFileSync(WF + '.new', t, { mode: 0o600 }); renameSync(WF + '.new', WF); const B = path(dir, 'backup'), day = path(B, `world-${new Date().toISOString().slice(0, 10)}.json`); if (!existsSync(day)) { writeFileSync(day, t, { mode: 0o600 }); for (const f of readdirSync(B).filter(f => /^world-[\d-]+\.json$/.test(f)).sort().slice(0, -7)) unlinkSync(path(B, f)); } };
   // ---------- who is here ----------
   const on = new Map(), holds = new Map(), dead = new Map(), fails = new Map(); let ids = 0, rate = PACE, keeper = 0, link = '', stats = { in: 0, out: 0, msgs: 0 };
-  const T = () => S.clock.day * DAY + S.clock.min, wakes = () => { const t = T(); return conf.wake === 'now' ? t + 5 : floor((t - DAWN) / DAY) * DAY + DAY + DAWN; };
-  const all = (o, not) => { const t = JSON.stringify(o); for (const p of on.values()) if (p !== not && p.in) p.s.text(t); }, card = p => ({ id: p.id, name: p.name, owner: p.owner, guest: p.owner || !!p.me.guest, dead: !!p.me.dead, ward: p.me.bed || 0, x: round(p.x), z: round(p.z), ...p.pub }), shown = p => p.in && !p.me.dead;
+  const T = () => S.clock.day * DAY + S.clock.min, rest = home => conf.wake === 'now' ? .5 : REST[home ? 'home' : 'ward'], bed = q => q.dead && q.bed ? { ...q.bed, left: max(0, round((q.up - Date.now()) / 100) / 10) } : null;
+  const all = (o, not) => { const t = JSON.stringify(o); for (const p of on.values()) if (p !== not && p.in) p.s.text(t); }, card = p => ({ id: p.id, name: p.name, owner: p.owner, guest: p.owner || !!p.me.guest, dead: !!p.me.dead, bed: bed(p.me), x: round(p.x), z: round(p.z), ...p.pub }), shown = p => p.in && !p.me.dead;
   const roster = () => ({ k: 'people', l: Object.entries(S.people).map(([pid, q]) => ({ pid, name: q.name, on: [...on.values()].find(p => p.me === q)?.id || 0, guest: !!q.guest, owner: !!q.owner, shut: !!q.shut })) }), told = () => { for (const p of on.values()) if (p.in && p.owner) p.s.json(roster()); };
   // one of the games looks after what grows, burns and runs dry, so that it happens once and not nineteen times
   const choose = () => { const q = [...on.values()].filter(p => p.in && !p.away)[0] || [...on.values()].find(p => p.in), n = q?.id || 0; if (n !== keeper) { keeper = n; all({ k: 'keeper', id: n }); } };
@@ -82,12 +80,19 @@ export function start(over = {}) {
     hit(p, m) { const q = dead.get(m.z), o = q && on.get(q.by); if (o && o !== p) o.s.json({ k: 'hit', id: p.id, z: m.z, o: clean(m.o) }); },
     give(p, m) { const o = on.get(m.to), ok = []; for (const z of Array.isArray(m.z) ? m.z.slice(0, 60) : []) { const q = dead.get(z.id); if (q && q.by === p.id && o && shown(o)) { q.by = o.id; ok.push(clean(z)); } } if (ok.length) o.s.json({ k: 'give', z: ok }); },
     zg(p, m) { const l = []; for (const id of Array.isArray(m.z) ? m.z.slice(0, 200) : []) { const q = dead.get(id); if (!q || q.by !== p.id) continue; dead.delete(id); delete S.world.bod[id]; l.push(id); } if (l.length) all({ k: 'zg', z: l }, p); },
-    // to the hospital, into the lowest bed nobody is in. What they had learnt is kept for them
-    died(p, m) { if (p.me.dead) return; const full = new Set(Object.values(S.people).filter(q => q.dead).map(q => q.bed || 0)); let bed = 0; while (full.has(bed)) bed++; p.me.dead = conf.wake === 'now' ? T() + 5 : T(); p.me.bed = bed; p.me.person = null; p.me.kept = m.kept && typeof m.kept === 'object' ? clean(m.kept) : null; dirty = 1; orphan(p); for (const [k, h] of holds) if (h === p.id) holds.delete(k); all({ k: 'dead', id: p.id, bed }); p.s.json({ k: 'gone', bed }); log(`${p.name} died.`); },
+    // they lie where they fell until they have chosen a bed. What they had learnt is kept for them
+    died(p, m) { if (p.me.dead) return; p.me.dead = T(); p.me.bed = null; p.me.person = null; p.me.kept = m.kept && typeof m.kept === 'object' ? clean(m.kept) : null; dirty = 1; orphan(p); for (const [k, h] of holds) if (h === p.id) holds.delete(k); all({ k: 'dead', id: p.id }, p); log(`${p.name} died.`); },
+    // a bed of their own, or one in a hospital that nobody lies in
+    bed(p, m) {
+      if (!p.me.dead || p.me.bed || !isBed(m.at)) return; if (Object.values(S.people).some(q => q !== p.me && q.dead && q.bed && hypot(q.bed.at[0] - m.at[0], q.bed.at[2] - m.at[2]) < .7 && Math.abs(q.bed.at[1] - m.at[1]) < 1)) return p.s.json({ k: 'full' });
+      p.me.bed = { at: m.at.map(v => round(v * 1000) / 1000), home: m.home ? 1 : 0, n: String(m.n || '').replace(/[\p{C}<>&]/gu, '').slice(0, 60) }; p.me.up = Date.now() + rest(m.home) * 1000; [p.x, , p.z] = p.me.bed.at; dirty = 1; all({ k: 'bed', id: p.id, bed: bed(p.me) });
+    },
+    // the owner's console: no more waiting
+    up(p) { if (p.owner && p.me.dead && p.me.bed) rise(p); },
     // a friend got them out of bed. They have to be in the building for that
-    lift(p, m) { const q = on.get(m.id); if (p.me.dead || !q?.in || !q.me.dead || hypot(p.x - WARD[0], p.z - WARD[1]) > NEAR) return; rise(q, p); log(`${p.name} got ${q.name} up.`); },
+    lift(p, m) { const q = on.get(m.id); if (p.me.dead || !q?.in || !q.me.dead || !q.me.bed || hypot(p.x - q.me.bed.at[0], p.z - q.me.bed.at[2]) > NEAR) return; rise(q, p); log(`${p.name} got ${q.name} up.`); },
     // the clock, set from the owner's console
-    time(p, m) { if (!p.owner || !Number.isFinite(m.day) || !Number.isFinite(m.min)) return; const was = T(); S.clock.day = max(1, min(99999, floor(m.day))); S.clock.min = max(0, min(DAY - .01, m.min)); for (const q of Object.values(S.people)) if (q.dead) q.dead += T() - was; if (lone) lone = wakes(); beat = 0; dirty = 1; log(`${p.name} set the clock to day ${S.clock.day}.`); },
+    time(p, m) { if (!p.owner || !Number.isFinite(m.day) || !Number.isFinite(m.min)) return; S.clock.day = max(1, min(99999, floor(m.day))); S.clock.min = max(0, min(DAY - .01, m.min)); beat = 0; dirty = 1; log(`${p.name} set the clock to day ${S.clock.day}.`); },
     guest(p, m) { const q = S.people[m.pid]; if (!p.owner || !q || q.owner) return; q.guest = m.on ? 1 : 0; dirty = 1; const o = [...on.values()].find(r => r.me === q); if (o) all({ k: 'guest', id: o.id, on: !!m.on }); told(); },
     shut(p, m) { const q = S.people[m.pid]; if (!p.owner || !q || q.owner) return; q.shut = m.on ? 1 : 0; dirty = 1; const o = m.on && [...on.values()].find(r => r.me === q); if (o) { o.s.json({ k: 'no', why: 'The owner has shut you out.', code: 'shut' }); left(o, 'shut out'); o.s.end(1000); } told(); },
     free(p, m) { const q = S.people[m.pid]; if (p.owner && q && ![...on.values()].some(r => r.me === q)) { delete q.key; delete q.keys; delete q.word; dirty = 1; told(); } },
@@ -96,7 +101,7 @@ export function start(over = {}) {
     notes(p, m) { p.s.json({ k: 'r', q: m.q, ok: true, l: notes().slice(-300) }); },
     ping(p, m) { p.s.json({ k: 'pong', t: m.t }); },
   };
-  function enter(p) { const { me } = p; p.in = true; p.s.most = 2 << 20; p.pub = { look: me.look || undefined }; [p.x, p.z] = me.pos || [300, -80]; if (!keeper || !on.has(keeper)) keeper = p.id; p.s.json({ k: 'hi', id: p.id, name: p.name, word: !!me.word || p.owner, link: p.owner ? link : '', owner: p.owner, guest: p.owner || !!me.guest, server: conf.name, notes: notes().length, most: conf.players, world: S.world, clock: S.clock, rate, person: me.dead ? null : me.person, look: me.look, pos: me.dead ? null : me.pos, dead: me.dead ? 1 : 0, ward: me.bed || 0, kept: me.dead ? me.kept : null, keeper, players: [...on.values()].filter(q => q.in && q !== p).map(card) }); all({ k: 'in', p: card(p) }, p); told(); log(`${p.name} joined. ${on.size} here.`); }
+  function enter(p) { const { me } = p; p.in = true; p.s.most = 2 << 20; p.pub = { look: me.look || undefined }; [p.x, p.z] = me.pos || [300, -80]; if (!keeper || !on.has(keeper)) keeper = p.id; p.s.json({ k: 'hi', id: p.id, name: p.name, word: !!me.word || p.owner, link: p.owner ? link : '', owner: p.owner, guest: p.owner || !!me.guest, server: conf.name, notes: notes().length, most: conf.players, world: S.world, clock: S.clock, rate, person: me.dead ? null : me.person, look: me.look, pos: me.dead ? null : me.pos, dead: me.dead ? 1 : 0, bed: bed(me), kept: me.dead ? me.kept : null, keeper, players: [...on.values()].filter(q => q.in && q !== p).map(card) }); all({ k: 'in', p: card(p) }, p); told(); log(`${p.name} joined. ${on.size} here.`); }
   // ---------- movement ----------
   // record: length, who, then the bytes as they came. Close friends get every one, those further off some of them
   function moved(p, b) { if (b.length < 20 || b.length > 420) return; const x = b.readFloatLE(4), z = b.readFloatLE(12); if (!Number.isFinite(x + z) || Math.abs(x) > 2e4 || Math.abs(z) > 2e4) return; p.x = x; p.z = z; p.beat = (p.beat || 0) + 1; if (p.me.dead) return; let r = null; for (const o of on.values()) { if (o === p || !o.in) continue; const d = hypot(o.x - x, o.z - z); if (d > 330 || d > 140 && p.beat % 4 || o.s.waiting > 6e5) continue; if (!r) { r = Buffer.alloc(b.length + 2); r.writeUInt16LE(b.length - 1, 0); r[2] = p.id; b.copy(r, 3, 1); } o.box.push(r); } }
@@ -104,15 +109,14 @@ export function start(over = {}) {
   function shamble(p, b) { const n = (b.length - 1) / Z; if (n !== floor(n) || n > 200 || p.me.dead) return; for (let i = 0; i < n; i++) { const rec = b.subarray(1 + i * Z, 1 + (i + 1) * Z), id = rec.readUInt32LE(0), x = rec.readFloatLE(4), z = rec.readFloatLE(8); if (!Number.isFinite(x + z)) continue; const q = dead.get(id); if (q && q.by !== p.id) continue; dead.set(id, { by: p.id, x, z, rec, t: Date.now() }); for (const o of on.values()) if (o !== p && o.in && hypot(o.x - x, o.z - z) < 110 && o.s.waiting < 6e5) o.zed.push(rec); } }
   const flush = () => { for (const p of on.values()) { if (p.box.length) { p.s.bin(Buffer.concat([Buffer.from([1]), ...p.box])); p.box = []; } if (p.zed.length) { p.s.bin(Buffer.concat([Buffer.from([2]), ...p.zed])); p.zed = []; } } };
   // ---------- time ----------
-  // it passes while somebody is here. The night is skipped when everyone who is alive is asleep, or nobody is
-  let was = Date.now(), beat = 0; const clock = () => ({ k: 'clock', day: S.clock.day, min: round(S.clock.min * 100) / 100, rate, lone, at: [...on.values()].filter(shown).map(p => [p.id, round(p.x), round(p.z)]) });
+  // it passes while somebody is here. The night is skipped when everyone who is alive is asleep
+  let was = Date.now(), beat = 0; const clock = () => ({ k: 'clock', day: S.clock.day, min: round(S.clock.min * 100) / 100, rate, at: [...on.values()].filter(shown).map(p => [p.id, round(p.x), round(p.z)]) });
   // up again. by: who came for them
-  const rise = (p, by) => { p.me.dead = 0; p.me.bed = 0; p.me.kept = null; [p.x, p.z] = WARD; dirty = 1; p.s.json({ k: 'wake', by: by?.id || 0 }); all({ k: 'back', id: p.id, by: by?.id || 0 }, p); };
-  let lone = 0;
+  const rise = (p, by) => { [p.x, , p.z] = p.me.bed.at; p.me.dead = 0; p.me.bed = null; p.me.kept = null; delete p.me.up; dirty = 1; p.s.json({ k: 'wake', by: by?.id || 0 }); all({ k: 'back', id: p.id, by: by?.id || 0 }, p); };
   function tick() {
-    const now = Date.now(), dt = min(.5, (now - was) / 1000); was = now; const here = [...on.values()].filter(p => p.in); if (!S.world || !here.length) return; const up = here.filter(p => !p.me.dead && !p.away), r = up.length && up.some(p => !p.zz) ? PACE : here.some(p => p.zz || p.me.dead) ? 90 : PACE, t0 = T(); S.clock.min += dt * r; while (S.clock.min >= DAY) { S.clock.min -= DAY; S.clock.day++; } dirty = 1;
-    // with nobody up who could come, everyone in the hospital comes round by themselves the next morning
-    if (up.length || !here.some(p => p.me.dead)) lone = 0; else if (!lone) { lone = wakes(); beat = 0; } for (const p of here) if (p.me.dead && (lone && T() >= lone || conf.wake === 'now' && T() >= p.me.dead)) rise(p); if (r !== rate || now - beat > 1000 || floor(t0 / DAY * 4) !== floor(T() / DAY * 4)) { rate = r; beat = now; const t = JSON.stringify(clock()); for (const p of here) p.s.text(t); }
+    const now = Date.now(), dt = min(.5, (now - was) / 1000); was = now; const here = [...on.values()].filter(p => p.in); if (!S.world || !here.length) return; const up = here.filter(p => !p.me.dead && !p.away), r = up.length ? up.some(p => !p.zz) ? PACE : 90 : here.some(p => p.zz && !p.me.dead) ? 90 : PACE, t0 = T(); S.clock.min += dt * r; while (S.clock.min >= DAY) { S.clock.min -= DAY; S.clock.day++; } dirty = 1;
+    // rested long enough: up, whether a friend came or not
+    for (const p of here) if (p.me.dead && p.me.bed && now >= (p.me.up || 0)) rise(p); if (r !== rate || now - beat > 1000 || floor(t0 / DAY * 4) !== floor(T() / DAY * 4)) { rate = r; beat = now; const t = JSON.stringify(clock()); for (const p of here) p.s.text(t); }
   }
   let slow = 0; function often() { const now = Date.now(); for (const p of on.values()) { if (now - p.s.heard > 45000) { left(p, 'line went dead'); p.s.kill(); } else if (now - p.s.heard > 12000) p.s.ping(); else if (!p.in && now - p.born > 6e5) p.s.end(1000); p.count = 0; } if (++slow % 12 || !S.world) return; save(); const W = S.world; for (const k in W.bod) if (now - (W.bod[k].t || 0) > 15e5) delete W.bod[k]; for (const k in W.fell) if (T() - W.fell[k].v?.[2] > 5760) delete W.fell[k]; for (const [id, q] of dead) if (now - q.t > 3e4) { dead.delete(id); } for (const [k, f] of fails) if (now - f.t > 3e5) fails.delete(k); }
   // everyone who comes through a tunnel or a web server on this machine looks like this machine, so ask who they really are
