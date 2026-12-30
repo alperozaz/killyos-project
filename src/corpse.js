@@ -61,7 +61,7 @@ function rot(F, C, kind, seed) {
   g.putImageData(im, 0, 0);
 }
 function material(map) {
-  const m = new THREE.MeshLambertMaterial({ map });
+  const m = new THREE.MeshLambertMaterial({ map }); m.defines = { FOGLESS: '' };
   m.onBeforeCompile = s => { snapVertex(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tc=texture2D(map,vMapUv);if(tc.a<.5)discard;diffuseColor*=vec4(tc.rgb,1.);').replace('#include <opaque_fragment>', 'float f0=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);outgoingLight+=(diffuseColor.rgb+.03)*f0*.34;\n#include <opaque_fragment>'); }; return m;
 }
 // what is left of a colour of skin

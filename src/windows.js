@@ -48,7 +48,7 @@ export class Windows {
   }
   show(s, quiet) { this.sync(s); this.ver++; this.c.ver++; this.a.shops.redraw(s, 1); if (!quiet) this.a.save(); }
   // another player did something to one of them. d: the fields that came in
-  came(s, d) { const L = (s.panes || []).filter(p => 'n' + p.i in d); if (!L.length) return; const { me, snd } = this.a; for (const p of L) if (this.at(s, p.i).g === 1 && !p.W.g) { const [x, z] = wallAt(s, p, p.u, 0), e = hypot(x - me.p.x, z - me.p.z); if (e < 40) snd.play('glass', max(.1, 1 - e / 40)); } this.show(s, 1); }
+  came(s, d) { const L = (s.panes || []).filter(p => 'n' + p.i in d); if (!L.length) return; const { me, snd } = this.a; for (const p of L) if (this.at(s, p.i).g === 1 && !p.W.g) { const [x, z] = wallAt(s, p, p.u, 0), e = hypot(x - me.p.x, z - me.p.z); if (e < 40) snd.by({ x, z, y: s.y }).play('glass', max(.1, 1 - e / 40)); } this.show(s, 1); }
   // ---------- getting through ----------
   gone(W) { return W.g > 0 || W.o; }
   passable(p, W) { return this.gone(W) && !W.b && !p.iron; }
@@ -73,7 +73,7 @@ export class Windows {
   }
   // the glass goes. how loud, and who did it
   crack(s, p, near) {
-    const { a } = this, W = this.own(s, p.i), [x, z] = wallAt(s, p, p.u, 0), A = outOf(s, p), e = hypot(x - a.me.p.x, z - a.me.p.z); if (W.g) return; W.g = 1; W.hp = HOLD; a.snd.play('glass', max(.12, 1.1 - e / 34)); a.fx.burst('glass', x, s.y + (p.lo + p.hi) / 2, z, -sin(A) * .4, -cos(A) * .4, p.w > 2 ? 26 : 16, .7); a.horde.noise(x, z, near ? 9 : 20, near ? .04 : .3, 'glass'); if (s.open) this.show(s);
+    const { a } = this, W = this.own(s, p.i), [x, z] = wallAt(s, p, p.u, 0), A = outOf(s, p), e = hypot(x - a.me.p.x, z - a.me.p.z); if (W.g) return; W.g = 1; W.hp = HOLD; a.snd.by({ x, z, y: s.y }).play('glass', max(.12, 1.1 - e / 34)); a.fx.burst('glass', x, s.y + (p.lo + p.hi) / 2, z, -sin(A) * .4, -cos(A) * .4, p.w > 2 ? 26 : 16, .7); a.horde.noise(x, z, near ? 9 : 20, near ? .04 : .3, 'glass'); if (s.open) this.show(s);
   }
   // whatever flies from one place to the other and has a whole pane in its way: { s, p, x, z, t } of the first one. arm: broken ones count too
   cross(x0, z0, x1, z1, y0, y1, all) {

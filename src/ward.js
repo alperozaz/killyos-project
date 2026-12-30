@@ -12,8 +12,8 @@ export const wardBy = (x, z) => WARDS.reduce((a, b) => Math.hypot(b.x - x, b.z -
 
 // how long the body lies where it fell before they have it in bed
 export const TAKEN = 3.4;
-// what death does not take: what he has learnt, where he fell, and which bed is his
-export const KEPT = ['skills', 'known', 'patches', 'lost', 'bed'];
+// what death does not take: what he has learnt, where he fell, which bed is his, and the cats that know him
+export const KEPT = ['skills', 'known', 'patches', 'lost', 'bed', 'cats'];
 export const kept = s => Object.fromEntries(KEPT.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
 // up again: nothing on him, weak and sore, but what he knew he still knows
 export function anew(s) {
