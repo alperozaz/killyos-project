@@ -10,6 +10,7 @@ const FLAT = new Set([3, 4, 6, 7, 10, 14, 16, 17, 18, 19]);
 import { Street, Grass } from './street.js';
 import { canopy, fade, over } from './canopy.js';
 import { planShop } from './shops.js';
+import { campRecords } from './camps.js';
 import { doorAt } from './home.js';
 import { holds, bumps, upAt, footing, forget, within as into, toLocal as local, toWorld as global } from './inside.js';
 const { PI, sin, cos, min, max, abs, hypot, floor, ceil, round, atan2 } = Math, NC = TILE / CH, HM = 16, HN = 65, F = (s, w = 700) => `${w} ${s}px "Saira Extra Condensed","Arial Narrow",sans-serif`;
@@ -40,7 +41,7 @@ export class City {
     this.pin = I.t.size < 90; await this.ready(x, z, R); if (this.pin) { this.all = 0; Promise.all([...I.t].map(k => this.tile(...k.split(',').map(Number)))).then(() => { this.all = 1; this.onAll?.(); }); } return this;
   }
   async ready(x, z, R = 80) { const w = []; for (let i = floor((x - R) / TILE); i <= floor((x + R) / TILE); i++) for (let j = floor((z - R) / TILE); j <= floor((z + R) / TILE); j++) w.push(this.tile(i, j)); await Promise.all(w); this.at = [1e9, 1e9]; }
-  tile(i, j) { const k = i + ',' + j; let t = this.tiles.get(k); if (t) return t.wait; if (!this.index.t.has(k)) { this.tiles.set(k, { none: 1, wait: Promise.resolve() }); return; } t = { i, j, st: 0 }; this.tiles.set(k, t); return t.wait = get(`t_${i}_${j}`).then(r => { this.parse(t, r); this.at = [1e9, 1e9]; }, () => { this.tiles.delete(k); this.lost = 1; }); }
+  tile(i, j) { const k = i + ',' + j; let t = this.tiles.get(k); if (t) return t.wait; if (!this.index.t.has(k)) { this.tiles.set(k, { none: 1, wait: Promise.resolve() }); return; } t = { i, j, st: 0 }; this.tiles.set(k, t); return t.wait = get(`t_${i}_${j}`).then(r => { this.parse(t, r.concat(campRecords(i, j))); this.at = [1e9, 1e9]; }, () => { this.tiles.delete(k); this.lost = 1; }); }
   parse(t, rec) {
     const X = t.i * TILE, Z = t.j * TILE, C = t.ch = Array.from({ length: NC * NC }, () => ({ areas: [], roads: [], blds: [], pts: [], walls: [], decks: [], zebra: [], plots: [], lots: [], reach: null })), names = []; let bl = [];
     const span = (b, k, r, pad = 0) => { for (let v = max(0, floor((b[1] - pad) / CH)); v <= min(NC - 1, floor((b[3] + pad) / CH)); v++) for (let u = max(0, floor((b[0] - pad) / CH)); u <= min(NC - 1, floor((b[2] + pad) / CH)); u++) C[v * NC + u][k].push(r); }, at = (x, z) => C[max(0, min(NC - 1, floor(z / CH))) * NC + max(0, min(NC - 1, floor(x / CH)))]; const lights = [];
@@ -233,7 +234,7 @@ export class City {
     for (const u of this.index.u) if (u.x >= c.x && u.x < c.x + CH && u.z >= c.z && u.z < c.z + CH) portal(q, u.x - c.x + u.dx * 1.5, this.land(u.x, u.z), u.z - c.z + u.dz * 1.5, atan2(-u.dx, -u.dz), u.w);
     // a bridge or a pier is built by the square its middle is in
     for (const d of c.spans) { const x = (d.b[0] + d.b[2]) / 2, z = (d.b[1] + d.b[3]) / 2; if (x < c.x || z < c.z || x >= c.x + CH || z >= c.z + CH) continue; q.id = -9; (d.pier ? pier : bridge)(q, d, this.water, c.x, c.z); }
-    for (const w of c.walls) for (let i = 0; i + 3 < w.p.length; i += 2) { if (w.t === 9) continue; if (w.t > 5) { this.hedge(q, c, w, i); continue; } if (w.t > 1) { this.fence(q, c, w, i); continue; } const X = c.X - c.x, Z = c.Z - c.z, a = [w.p[i] + X, w.p[i + 1] + Z], b = [w.p[i + 2] + X, w.p[i + 3] + Z], l = hypot(b[0] - a[0], b[1] - a[1]), n = ceil(l / 5), h = w.t ? 1.5 : 1.7; for (let k = 0; k < n; k++) { const m = (k + .5) / n, x = a[0] + (b[0] - a[0]) * m, z = a[1] + (b[1] - a[1]) * m, y = this.land(x + c.x, z + c.z); q.id = -7; q.box(x, y - .6, z, l / n + .02, h + .6, .18, atan2(b[0] - a[0], b[1] - a[1]) - PI / 2, w.t ? [.35, .37, .36] : [.62, .58, .5], w.t ? [LAYERS.corr, 1] : [LAYERS.stone, 1]); } }
+    for (const w of c.walls) for (let i = 0; i + 3 < w.p.length; i += 2) { if (w.t === 9) continue; if (w.t === 10) { this.palisade(q, c, w, i); continue; } if (w.t > 5) { this.hedge(q, c, w, i); continue; } if (w.t > 1) { this.fence(q, c, w, i); continue; } const X = c.X - c.x, Z = c.Z - c.z, a = [w.p[i] + X, w.p[i + 1] + Z], b = [w.p[i + 2] + X, w.p[i + 3] + Z], l = hypot(b[0] - a[0], b[1] - a[1]), n = ceil(l / 5), h = w.t ? 1.5 : 1.7; for (let k = 0; k < n; k++) { const m = (k + .5) / n, x = a[0] + (b[0] - a[0]) * m, z = a[1] + (b[1] - a[1]) * m, y = this.land(x + c.x, z + c.z); q.id = -7; q.box(x, y - .6, z, l / n + .02, h + .6, .18, atan2(b[0] - a[0], b[1] - a[1]) - PI / 2, w.t ? [.35, .37, .36] : [.62, .58, .5], w.t ? [LAYERS.corr, 1] : [LAYERS.stone, 1]); } }
     for (const v of c.plots) this.gate(q, c, v); this.kerbs(q, c);
     for (const [Q, m] of [[q, this.wall], [o, this.over]]) if (!Q.empty) { const h = new THREE.Mesh(Q.build(), m); h.castShadow = h.receiveShadow = true; c.g.add(h); }
   }
@@ -245,6 +246,14 @@ export class City {
       const h = w.t === 6 ? .5 : 1.12; q.box(x, lo, z, s + .01, hi + h - lo, w.t === 6 ? .2 : .16, yaw, w.t === 6 ? GREYW : hue, PL, PL); q.box(x, hi + h, z, s + .03, .06, .28, yaw, [.62, .6, .55], PL, PL);
       if (w.t === 6) { const y = hi + h + .06, N = [-uz, 0, ux], A = [x - ux * s / 2, 0, z - uz * s / 2], B = [x + ux * s / 2, 0, z + uz * s / 2], p = (v, y) => [v[0], y, v[2]]; q.box(A[0], y, A[2], .07, .82, .07, yaw, IRON, W, W); for (const [r, t] of [[.12, .035], [.66, .045]]) { q.quad(p(A, y + r), p(B, y + r), p(B, y + r + t), p(A, y + r + t), N, [0, 0, 1, 1], IRON, W, 1); q.quad(p(B, y + r), p(A, y + r), p(A, y + r + t), p(B, y + r + t), N.map(v => -v), [0, 0, 1, 1], IRON, W, 1); } const m = 6; for (let j = 1; j < m; j++) { const e = s * (j / m - .5), a = [x + ux * (e - .014), 0, z + uz * (e - .014)], b = [x + ux * (e + .014), 0, z + uz * (e + .014)]; q.quad(p(a, y), p(b, y), p(b, y + .8), p(a, y + .8), N, [0, 0, 1, 1], IRON, W, 1); q.quad(p(b, y), p(a, y), p(a, y + .8), p(b, y + .8), N.map(v => -v), [0, 0, 1, 1], IRON, W, 1); } }
     }
+  }
+  // what bandits put round a camp: sheets, boards and pallets on posts, no two alike, higher than anybody can climb
+  palisade(q, c, w, i) {
+    const X = c.X - c.x, Z = c.Z - c.z, ax = w.p[i] + X, az = w.p[i + 1] + Z, dx = w.p[i + 2] - w.p[i], dz = w.p[i + 3] - w.p[i + 1], l = hypot(dx, dz); if (l < .05) return; const n = max(1, round(l / 1.9)), s = l / n, yaw = atan2(dx, dz) - PI / 2, ux = dx / l, uz = dz / l, PL = [LAYER.plain[0], 1], CO = [LAYER.corr[0], 1], at = (x, z) => this.land(x + c.x, z + c.z); q.id = -7;
+    for (let k = 0; k <= n; k++) { const x = ax + ux * k * s, z = az + uz * k * s, r = dot(round((x + c.x) * 7), round((z + c.z) * 7)); q.box(x - uz * .1, at(x, z) - .4, z + ux * .1, .13, 2.75 + r * .4, .13, yaw + r, [.30, .22, .14], PL, PL); }
+    for (let k = 0; k < n; k++) { const x = ax + ux * (k + .5) * s, z = az + uz * (k + .5) * s, y = at(x, z), r = dot(round((x + c.x) * 3), round((z + c.z) * 5)), e = dot(round((x + c.x) * 5) + 9, round((z + c.z) * 3)), h = 2.2 + e * .35;
+      if (r < .62) { const T = r < .16 ? [.44, .24, .15] : r < .32 ? [.33, .37, .38] : r < .46 ? [.20, .31, .40] : [.42, .41, .36]; q.box(x, y - .25, z, s + .1, h + .25, .05, yaw + (e - .5) * .03, T, CO, PL); }
+      else { const m = 6, b = s / m; for (let j = 0; j < m; j++) { const d = dot(round((x + c.x) * 9) + j * 5, round((z + c.z) * 9)), o = (j + .5) * b - s / 2, g = .22 + d * .13; q.box(x + ux * o, y - .25, z + uz * o, b * .94, h - .05 + d * .4, .045, yaw, [g * 1.32, g, g * .66], PL, PL); } for (const v of [.55, 1.65]) q.box(x - uz * .05, y + v, z + ux * .05, s, .1, .06, yaw, [.28, .21, .13], PL, PL); } }
   }
   // a pair of gateposts, and one leaf of the gate standing open
   gate(q, c, v) {

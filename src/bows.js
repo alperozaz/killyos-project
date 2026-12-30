@@ -88,7 +88,7 @@ export class Bows {
     const { a } = this, { city, windows, sight, cars, world } = a, vh = hypot(v[0], v[2]) || 1e-3, dx = v[0] / vh, dz = v[2] / vh, P = []; let ox = o ? o[0] : f[0], oz = o ? o[1] : f[2], off = 0, end = null, [x, y, z] = f, vy = v[1], d = (f[0] - ox) * dx + (f[2] - oz) * dz, wall = 1e9, tp = 1e9, h = null;
     // the walls and windows ahead, looked up again every so often, for a window is only noticed close by
     const ahead = (X, Z, at) => { ox = X; oz = Z; off = at; wall = at + sight.ray(X, Z, dx * FAR, dz * FAR) * FAR; h = windows.cross(X, Z, X + dx * 33, Z + dz * 33, undefined, undefined, 1); tp = h ? at + h.t * 33 : 1e9; if (tp > wall + .7) tp = 1e9; }; ahead(ox, oz, 0);
-    const near = (X, Z, r) => { const f0 = (X - f[0]) * dx + (Z - f[2]) * dz; return f0 > -3 && f0 < FAR && abs((X - f[0]) * dz - (Z - f[2]) * dx) < r; }, C = [], T = [], B = [], L = []; cars.near(60, c => { const K = BODY[c.k === 'taxi' ? 'sedan' : c.k]; if (K && !c.by && near(c.x, c.z, 7)) C.push([c, K, max(...K.S.map(p => p[1]))]); }); for (const t of world.trees) if (!t.gone && near(t.x, t.z, .5)) T.push(t); for (const b of world.dyn) if (b.s && this.stops(b.s) && near((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 3)) B.push([b, BUILD[b.s.t]?.h || 1]); if (live) for (const q of a.horde.list) if (q.st !== 'dead' && near(q.x, q.z, .5)) L.push(q);
+    const near = (X, Z, r) => { const f0 = (X - f[0]) * dx + (Z - f[2]) * dz; return f0 > -3 && f0 < FAR && abs((X - f[0]) * dz - (Z - f[2]) * dx) < r; }, C = [], T = [], B = [], L = []; cars.near(60, c => { const K = BODY[c.k === 'taxi' ? 'sedan' : c.k]; if (K && !c.by && near(c.x, c.z, 7)) C.push([c, K, max(...K.S.map(p => p[1]))]); }); for (const t of world.trees) if (!t.gone && near(t.x, t.z, .5)) T.push(t); for (const b of world.dyn) if (b.s && this.stops(b.s) && near((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 3)) B.push([b, BUILD[b.s.t]?.h || 1]); if (live) for (const q of a.horde.foes) if (q.st !== 'dead' && near(q.x, q.z, .5)) L.push(q);
     for (let i = 0; i < 420 && !end; i++) {
       const X = x + v[0] * STEP, Z = z + v[2] * STEP; let Y = y + vy * STEP - G / 2 * STEP * STEP; vy -= G * STEP; P.push([x, y, z]); const D = d + vh * STEP, cut = (at, kind, q) => { const k = clamp((at - d) / (D - d || 1)); end = { kind, x: x + (X - x) * k, y: y + (Y - y) * k, z: z + (Z - z) * k, ...q }; };
       if (D - off > 27) ahead(x, z, d);
@@ -98,7 +98,7 @@ export class Bows {
       for (const t of T) { const e = this.pass(x, z, X, Z, t.x, t.z), Y0 = y + (Y - y) * e[1]; if (e[0] < t.c[2] * .8 + .02 && Y0 < t.y + 2.6 * t.s) { cut(d + (D - d) * e[1] - .06, 'tree', { t }); break; } } if (end) break;
       for (const [c, K, H] of C) { if (hypot(c.x - X, c.z - Z) > 7) continue; const s = sin(c.yaw), k = cos(c.yaw), u = (X - c.x) * k - (Z - c.z) * s, w = (X - c.x) * s + (Z - c.z) * k; if (abs(u) < K.w && w < K.S[0][0] && w > K.S.at(-1)[0] && Y < (c.y || 0) + H && Y > (c.y || 0) + .2) { cut(D, 'car', { c }); break; } } if (end) break;
       for (const [b, H] of B) if (Y < H && X > b[0] - .02 && X < b[2] + .02 && Z > b[1] - .02 && Z < b[3] + .02 && !b.s.gone) { cut(D - .03, 'piece', { s: b.s }); break; } if (end) break;
-      const g0 = city.land(X, Z); if (Y - g0 < 1.65) { const w = this.fence(x, z, X, Z); if (w && Y - g0 < (w[0] > 5 ? 1.1 : w[0] ? 1.5 : 1.65)) { cut(d + (D - d) * w[1] - .02, 'wall'); break; } }
+      const g0 = city.land(X, Z); if (Y - g0 < 2.3) { const w = this.fence(x, z, X, Z); if (w && Y - g0 < (w[0] === 10 ? 2.3 : w[0] > 5 ? 1.1 : w[0] ? 1.5 : 1.65)) { cut(d + (D - d) * w[1] - .02, 'wall'); break; } }
       const s = city.room(X, Z, 0, Y - 1.4); if (s && Y > s.y + FH - .14 && Y - s.y < FH + .3 && vy > 0) { cut(D, 'wall'); end.y = min(end.y, s.y + FH - .14); break; }
       const g = city.floor(X, Z, s ? Y - 1.4 : Y + .5), wet = city.depth(X, Z); if (wet > .12 && Y <= g + wet) { cut(D, 'water'); end.y = g + wet; break; } if (Y <= g + .01) { const k = clamp((y - g) / (y - Y || 1)); cut(d + (D - d) * k, 'ground'); end.y = g; break; } x = X; y = Y; z = Z; d = D;
     }
@@ -130,7 +130,7 @@ export class Bows {
   // the nearest body on that stretch: the dead, friends, and him when it is meant for him. { q | m | me, y: how high, k: how far along }
   bodies(A, p, q) {
     const { a } = this, { horde, net, me } = a; let best = null, bk = 2; const test = (X, Z, r, y0, y1, o) => { const [e, k] = this.pass(p[0], p[2], q[0], q[2], X, Z), y = p[1] + (q[1] - p[1]) * k; if (e < r && k < bk && y > y0 && y < y1) { bk = k; best = { ...o, y, k }; } };
-    for (const w of horde.list) { if (w.st === 'dead' || A.past?.has(w)) continue; const low = LOW(w); test(w.x, w.z, low ? .46 : .32, w.g - .05, w.g + (low ? .60 : 1.88), { q: w }); }
+    for (const w of horde.foes) { if (w.st === 'dead' || A.past?.has(w)) continue; const low = LOW(w); test(w.x, w.z, low ? .46 : .32, w.g - .05, w.g + (low ? .60 : 1.88), { q: w }); }
     if (A.t > .04) { for (const m of net.mates) if (m.on && !m.card.bed) test(m.x, m.z, .27, m.y, m.y + 1.85, { m }); if (A.foe && !me.dead) test(me.p.x, me.p.z, .29, me.p.y, me.p.y + (me.lie > .5 ? .5 : 1.85 - .5 * me.crouch), { me: 1 }); } return best;
   }
   // ---------- what it does to a body ----------
@@ -177,7 +177,7 @@ export class Bows {
   shed(q) { const b = this.quills(q); if (!b) return; if (!q.by) for (const k in b.i) if (b.i[k] > 0) this.lay(k, q.x, q.g, q.z, b.i[k]); q.quills = null; if (q.id) delete this.a.net.bod['a' + q.id]; }
   // the shafts themselves, on whichever bone they went into
   quill() {
-    const { a, pins } = this, seen = new Set(); for (const q of a.horde.list) { const b = this.quills(q), n = b && this.has(q); if (!n) continue; const key = b.d + JSON.stringify(b.i); seen.add(q); let P = pins.get(q); if (P?.key === key && P.body === q.b) continue; P?.L.forEach(m => m.removeFromParent()); P = { key, body: q.b, L: [] }; pins.set(q, P); const left = { ...b.i }; for (const w of (b.d || '').split(' ').reverse()) { const [k, an, h] = w.split(','); if (!(left[k] > 0)) continue; left[k]--; P.L.push(this.quillAt(q, k, +an / 100, +h / 100)); } }
+    const { a, pins } = this, seen = new Set(); for (const q of a.horde.foes) { const b = this.quills(q), n = b && this.has(q); if (!n) continue; const key = b.d + JSON.stringify(b.i); seen.add(q); let P = pins.get(q); if (P?.key === key && P.body === q.b) continue; P?.L.forEach(m => m.removeFromParent()); P = { key, body: q.b, L: [] }; pins.set(q, P); const left = { ...b.i }; for (const w of (b.d || '').split(' ').reverse()) { const [k, an, h] = w.split(','); if (!(left[k] > 0)) continue; left[k]--; P.L.push(this.quillAt(q, k, +an / 100, +h / 100)); } }
     for (const [q, P] of pins) if (!seen.has(q)) { P.L.forEach(m => m.removeFromParent()); pins.delete(q); }
   }
   quillAt(q, k, an, h) { const R = q.b.rig, n = h > 1.52 ? 'head' : h > 1.12 ? 'chest' : h > .88 ? 'hips' : an > 0 ? 'thighL' : 'thighR', b = R.bones[IDX[n]], g = new THREE.Group(), m = this.shape(k).clone(true), L = /^bolt/.test(k) ? SHORT : LONG, r = n === 'head' ? .02 : n[0] === 't' ? -.01 : .05, y = clamp(h, .3, 1.72) - { head: 1.615, chest: 1.25, hips: .975, thighL: .945, thighR: .945 }[n]; m.position.set(0, 0, -L / 2); g.add(m); g.position.set(sin(an) * (r - .02) + (n[0] === 't' ? 0 : sin(an * 7) * .04), y, cos(an) * (r - .02)); g.rotation.set(.06 * sin(an * 5), an + PI, 0, 'YXZ'); b.add(g); return g; }
@@ -185,14 +185,14 @@ export class Bows {
   // ---------- taking them back ----------
   spot(put) {
     const { a } = this, { me, sim, horde, world } = a, { x, z } = me.p; for (const p of sim.s.piles) if (p.st) { const d = hypot(p.x - x, p.z - z); if (d < 1.1 && abs(p.y - me.p.y) < 2.5) put(d * .7, { id: 'pull', p, label: `Pull the ${this.word(p)} out` }); }
-    for (const q of horde.list) if (q.st === 'dead' && q.t > .8) { const n = this.has(q); if (!n) continue; const d = hypot(q.x - x, q.z - z); if (d < 1.15) put(d * .5, { id: 'pins', q, label: n > 1 ? `Pull the ${n} arrows out` : 'Pull the arrow out' }); }
+    for (const q of horde.foes) if (q.st === 'dead' && q.t > .8) { const n = this.has(q); if (!n) continue; const d = hypot(q.x - x, q.z - z); if (d < 1.15) put(d * .5, { id: 'pins', q, label: n > 1 ? `Pull the ${n} arrows out` : 'Pull the arrow out' }); }
     if (!sim.can('chop')) for (const t of world.trees) if (!t.gone && abs(t.x - x) < 1.4) { const d = hypot(t.x - x, t.z - z) - t.c[2]; if (d < .7) put(d + .6, { id: 'twigs', t, label: 'Break off straight sticks' }); }
   }
   word(p) { const k = Object.keys(p.o)[0]; return ITEMS[k] ? ITEMS[k][0].toLowerCase() : 'arrow'; }
   // for the cursor (reach.js)
   list(add, far, id) {
     const { a } = this, { sim, horde, me, world } = a; for (const p of sim.s.piles) { const h = p.st && a.loot.heaps.get(p); if (h && !far(p.x, p.z) && abs(p.y - me.p.y) < 3) { const b = .28, c = cos(p.st[1]); add({ key: 'pull' + id(p), o: { id: 'pull', p }, n: `Pull the ${this.word(p)} out`, x: p.x - sin(p.st[0]) * b * c, y: p.y - sin(p.st[1]) * b, z: p.z - cos(p.st[0]) * b * c, w: .34, h: .34, d: .7, yaw: p.st[0], r: .5, show: () => [{ g: h.g }] }); } }
-    for (const q of horde.list) if (q.st === 'dead' && q.looted && q.t > .8 && !far(q.x, q.z) && this.has(q)) add({ key: 'pins' + id(q), o: { id: 'pins', q }, n: 'Pull the arrows out', x: q.x, y: q.g + .16, z: q.z, w: 1.3, h: .5, d: 1.3, r: .5, show: () => [{ skin: q.b.m }] });
+    for (const q of horde.foes) if (q.st === 'dead' && q.looted && q.t > .8 && !far(q.x, q.z) && this.has(q)) add({ key: 'pins' + id(q), o: { id: 'pins', q }, n: 'Pull the arrows out', x: q.x, y: q.g + .16, z: q.z, w: 1.3, h: .5, d: 1.3, r: .5, show: () => [{ skin: q.b.m }] });
     if (!sim.can('chop')) for (const t of world.trees) if (!t.gone && !far(t.x, t.z, 4)) add({ key: 'tree' + t.id, o: { id: 'twigs', t }, n: 'Break off straight sticks', x: t.x, y: t.y + 1.2 * t.s, z: t.z, w: .6, h: 2.2 * t.s, d: .6, r: .5, show: () => { const P = t.ch.props[t.k]; return P ? [{ geo: a.reach.of(t.k), at: a.reach.inst(t.ch, P, t.i) }] : []; } });
   }
   use(s) { if (s.id === 'pull') { this.pull(s.p); return 1; } if (s.id === 'pins') { this.unpin(s.q); return 1; } if (s.id === 'twigs') { this.twigs(s.t); return 1; } return 0; }
@@ -216,7 +216,7 @@ export class Bows {
   // one of the dead catches fire. from: whose doing, when it was a friend's
   ignite(q, t, from = 0) { if (q.st === 'dead' && q.t > 3) return; if (q.by) { if (q.by > 0 && !((q.litT || 0) > this.a.clock())) { q.litT = this.a.clock() + .8; this.a.net.send({ k: 'hit', z: q.id, o: { f: t } }); } } else if (from) q.litBy = from; else q.litBy = 0; if (this.rain(q.x, q.z, q.g) > .5) t *= .4; if (!(q.burn > 0)) this.a.snd.play('flare', clamp(1.1 - (q.d ?? 9) / 26)); q.burn = max(q.burn || 0, t); }
   burning(dt) {
-    const { a } = this, { horde, fx, city, me } = a; let n = 0; for (const q of [...horde.list]) { if (!(q.burn > 0)) continue; n++; q.burn -= dt * (1 + 5 * this.rain(q.x, q.z, q.g)); if (city.depth(q.x, q.z) > .35) q.burn = 0; if (q.burn <= 0) { q.burn = 0; continue; }
+    const { a } = this, { horde, fx, city, me } = a; let n = 0; for (const q of [...horde.foes]) { if (!(q.burn > 0)) continue; n++; q.burn -= dt * (1 + 5 * this.rain(q.x, q.z, q.g)); if (city.depth(q.x, q.z) > .35) q.burn = 0; if (q.burn <= 0) { q.burn = 0; continue; }
       const near = hypot(q.x - me.p.x, q.z - me.p.z); if (near < 45) { const low = LOW(q) || q.st === 'dead'; q.fl = (q.fl || 0) + dt * (n > 5 ? 14 : 42); while (q.fl > 1) { q.fl--; const g = random() * 6.3, r = low ? random() * .55 : .16; fx.flame(q.x + cos(g) * r, q.g + (low ? .10 : .35 + random() * 1.15), q.z + sin(g) * r, low ? .95 : 1); if (random() < .09) a.smoke.puff(q.x, q.g + (low ? .5 : 1.7), q.z, .1, .1, 1.6); } if (n === 1) { a.shops.flash(V.set(q.x, q.g + 1.1, q.z)); a.shops.light.intensity = 9 + random() * 6; } }
       if (q.by || q.st === 'dead') continue; q.hp -= 9 * dt; q.aware = max(q.aware, .1); if (q.hp <= 0) { horde.kill(q, undefined, q.litBy && a.net.who.has(q.litBy) ? q.litBy : 0); a.net.zT = 0; } }
   }

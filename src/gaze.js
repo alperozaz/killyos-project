@@ -15,7 +15,7 @@ export class Gaze {
     else if (me.mode === 'row') y = 0;
     else {
       // something close and coming beats the cursor
-      let q = null, bd = 9; for (const z of horde.list) { if (z.st === 'dead' || !(z.st === 'chase' || z.st === 'lunge')) continue; const d = z.d ?? 99; if (d < bd) { bd = d; q = z; } } const p = q && (!this.at || this.idle > 1.2) ? [q.x, q.z, q.g + (q.crawl ? .3 : 1.5)] : this.at && this.idle < 7 ? this.at : null;
+      let q = null, bd = 9; for (const z of horde.foes) { if (z.st === 'dead' || !(z.st === 'chase' || z.st === 'lunge' || z.st === 'fight' || z.st === 'warn')) continue; const d = z.d ?? 99; if (d < bd) { bd = d; q = z; } } const p = q && (!this.at || this.idle > 1.2) ? [q.x, q.z, q.g + (q.crawl ? .3 : 1.5)] : this.at && this.idle < 7 ? this.at : null;
       if (p) { const dx = p[0] - me.p.x, dz = p[1] - me.p.z, d = hypot(dx, dz); if (d > .35) { y = wrap(atan2(dx, dz) - me.yaw); x = -atan2((p[2] ?? me.p.y) - me.p.y - 1.58, max(.7, d)); if (abs(y) > 2.35) { y = 0; x = 0; } } }
     }
     this.y = damp(this.y, clamp(y, -NECK, NECK), k, dt); this.x = damp(this.x, clamp(x, -.75, .62), k, dt);

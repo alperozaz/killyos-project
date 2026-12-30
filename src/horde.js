@@ -37,6 +37,8 @@ export class Horde {
   // for good. The others are told
   lose(q) { const { net } = this.app; this.app.bows?.shed(q); if (net.on && !q.by) net.gone.push(q.id); this.drop(q); }
   clear() { for (const q of [...this.list]) this.lose(q); }
+  // everybody a blow or a bullet can meet: the dead, and the bandits
+  get foes() { return this.app.bandits?.all || this.list; }
   get alive() { return this.list.filter(q => q.st !== 'dead'); }
   save() { return this.list.filter(q => q.st !== 'dead' && !q.his).map(q => [+q.x.toFixed(1), +q.z.toFixed(1), q.k, round(q.hp), q.came || q.off ? 1 : 0, q.crawl ? 1 : 0]); }
   // whoever had come for a noise wanders off again after a load
@@ -45,7 +47,7 @@ export class Horde {
   // ---------- what they notice ----------
   // sound carries, further at night: whoever is in earshot walks over. pull: how many more it fetches from beyond, in an ordinary street
   noise(x, z, r, pull = 0, what = 'noise', far) {
-    if (!far) this.app.net.noise(x, z, r, what); this.app.life?.noise(x, z, r);
+    if (!far) this.app.net.noise(x, z, r, what); this.app.life?.noise(x, z, r); this.app.bandits?.noise(x, z, r, what);
     r *= this.app.weather?.hush ?? 1;     const night = this.dark > .5, L = this.loud; r *= night ? 1.2 : 1; if (!far && r > 8 && (!L || this.clock - L.t > 2.6 || r >= L.r * .8)) this.loud = { what, r, t: this.clock };
     if (pull && this.level) { let D = this.din; if (!D || hypot(D.x - x, D.z - z) > 30 && !this.me.wheels) { D = this.din = { n: 0, need: .5 + random() * .9, dir: random() * 6.3 }; this.sideT = 1.5 + random() * 3; } D.x = x; D.z = z; D.t = this.clock; D.what = what; D.n = min(this.me.wheels ? 4 : 11, D.n + pull * (night ? 1.4 : 1) * this.level * (.3 + this.city.density(x, z))); }
     const at = this.city.room(x, z, 0, this.me.p.y)?.y ?? this.city.land(x, z); for (const q of this.list) { if (q.by || q.daze > 0 || ['dead', 'chase', 'lunge', 'climb', 'fall', 'down'].includes(q.st)) continue; const d = hypot(q.x - x, q.z - z); if (d < r * (.8 + .4 * q.h.splay)) { q.goal = [x + (random() - .5) * min(4, d * .25), z + (random() - .5) * min(4, d * .25), at]; q.heard = max(q.heard || 0, 12 + d * 1.3); q.off = 0; q.dull = 0; if (q.st === 'idle') this.go(q, 'walk'); } }
@@ -66,14 +68,15 @@ export class Horde {
   // ---------- being hit ----------
   // dir: unit vector of the blow. knock: chance of going down
   strike(q, dmg, dx, dz, { knock = .2, push = 1, leg = 0, from = 0 } = {}) {
-    if (q.st === 'dead') return; const { net } = this.app; if (q.by) { const y = q.g + (LOWS[q.st] || q.crawl ? .2 : 1.35); this.fx.burst('blood', q.x, y, q.z, dx, dz, 6 + dmg * .16, .8); if (q.by > 0) net.send({ k: 'hit', z: q.id, o: { d: round(dmg * 10) / 10, x: dx, z: dz, k: knock, p: push, l: leg } }); return; } net.zT = 0; const low = q.st === 'down' || q.st === 'fall' || q.crawl, soft = 1 - (q.K.arm || 0); q.hp -= dmg * soft * (low ? 1.35 : 1); q.px += dx * 2.2 * push; q.pz += dz * 2.2 * push; const y = q.g + (low ? .2 : 1.35); this.fx.burst('blood', q.x, y, q.z, dx, dz, 6 + dmg * .16, .8); if (random() < .6) this.fx.stain(q.x + dx * .3 + (random() - .5) * .4, q.z + dz * .3 + (random() - .5) * .4, .25 + random() * .4, q.g);
-    const f = dx * sin(q.yaw) + dz * cos(q.yaw), front = f > 0; const W = from && net.who.get(from), S = W ? W.at : [this.me.p.x, this.me.p.z]; q.mem = W ? 3.4 : 7; q.seen = [S[0], S[1]];
+    if (q.st === 'dead') return; if (q.man) return this.app.bandits.strike(q, dmg, dx, dz, arguments[4]); const { net } = this.app; if (q.by) { const y = q.g + (LOWS[q.st] || q.crawl ? .2 : 1.35); this.fx.burst('blood', q.x, y, q.z, dx, dz, 6 + dmg * .16, .8); if (q.by > 0) net.send({ k: 'hit', z: q.id, o: { d: round(dmg * 10) / 10, x: dx, z: dz, k: knock, p: push, l: leg } }); return; } net.zT = 0; const low = q.st === 'down' || q.st === 'fall' || q.crawl, soft = 1 - (q.K.arm || 0); q.hp -= dmg * soft * (low ? 1.35 : 1); q.px += dx * 2.2 * push; q.pz += dz * 2.2 * push; const y = q.g + (low ? .2 : 1.35); this.fx.burst('blood', q.x, y, q.z, dx, dz, 6 + dmg * .16, .8); if (random() < .6) this.fx.stain(q.x + dx * .3 + (random() - .5) * .4, q.z + dz * .3 + (random() - .5) * .4, .25 + random() * .4, q.g);
+    const f = dx * sin(q.yaw) + dz * cos(q.yaw), front = f > 0; const W = from > 0 && net.who.get(from), S = W ? W.at : [this.me.p.x, this.me.p.z]; if (from >= 0) { q.mem = W ? 3.4 : 7; q.seen = [S[0], S[1]]; }
     if (q.hp <= 0) return this.kill(q, front, from); if (low) { if (!q.crawl && random() < leg) { q.crawl = 1; this.go(q, 'chase'); } else q.t = max(0, q.t - .3); return; }
     if (random() < knock) this.go(q, 'fall', { front }); else if (q.st !== 'climb') this.go(q, 'reel', { side: random() < .5 ? 1 : -1 });
   }
   // blind and deaf for so many seconds: they stand where they are
-  stun(q, t) { if (q.st === 'dead') return; if (q.by) { if (q.by > 0) this.app.net.send({ k: 'hit', z: q.id, o: { s: t } }); return; } q.daze = max(q.daze || 0, t); q.aware = q.mem = q.heard = 0; q.goal = null; if (!q.crawl && !['fall', 'down', 'climb', 'rise'].includes(q.st)) this.go(q, 'reel', { side: random() < .5 ? 1 : -1 }); }
-  kill(q, front = random() < .5, from = 0) { const lying = q.st === 'down' || q.crawl; this.go(q, 'dead', { front: lying ? (q.crawl ? 1 : q.front) : front, t: lying ? M.FALL : 0 }); q.aware = 0; if (q.his) this.app.fallen.felled(q); if (from) this.app.net.to(from, { t: 'kill' }); else this.z.kills++; const F = this.z.fell ??= []; F.push([round(q.x), round(q.z), this.now]); if (F.length > 90) F.shift(); this.snd.by(q).play('splat', clamp(1.2 - (q.d ?? 9) / 18)); this.fx.stain(q.x, q.z, .9 + random() * .5, q.g); if (!from) this.on.kill?.(q); }
+  stun(q, t) { if (q.st === 'dead') return; if (q.man) return this.app.bandits.stun(q, t); if (q.by) { if (q.by > 0) this.app.net.send({ k: 'hit', z: q.id, o: { s: t } }); return; } q.daze = max(q.daze || 0, t); q.aware = q.mem = q.heard = 0; q.goal = null; if (!q.crawl && !['fall', 'down', 'climb', 'rise'].includes(q.st)) this.go(q, 'reel', { side: random() < .5 ? 1 : -1 }); }
+  // from: a friend did it. Below nought: neither he nor a friend
+  kill(q, front = random() < .5, from = 0) { if (q.man) return this.app.bandits.kill(q, from, from > 0 ? this.app.net.who.get(from)?.name : this.app.bandits.me_); const lying = q.st === 'down' || q.crawl; this.go(q, 'dead', { front: lying ? (q.crawl ? 1 : q.front) : front, t: lying ? M.FALL : 0 }); q.aware = 0; if (q.his) this.app.fallen.felled(q); if (from > 0) this.app.net.to(from, { t: 'kill' }); else if (!from) this.z.kills++; const F = this.z.fell ??= []; F.push([round(q.x), round(q.z), this.now]); if (F.length > 90) F.shift(); this.snd.by(q).play('splat', clamp(1.2 - (q.d ?? 9) / 18)); this.fx.stain(q.x, q.z, .9 + random() * .5, q.g); if (!from) this.on.kill?.(q); }
 
   // ---------- each frame ----------
   update(dt, { dark, lit, view, level }) {
@@ -81,7 +84,7 @@ export class Horde {
     this.bikes = this.app.bikeCircles(); for (const q of [...this.list]) {
       if (q.by) { this.follow(q, dt, view); continue; } q.t += dt; q.cool = max(0, q.cool - dt); const dead = q.st === 'dead'; if (q.daze > 0 && !dead) { q.daze -= dt; q.sense = .3; if (['chase', 'walk', 'bash'].includes(q.st)) this.go(q, 'idle', { wait: 1e9 }); if (q.daze <= 0 && q.st === 'idle') q.wait = q.t + 1; } if (!dead) { if ((q.sense -= dt) <= 0) { q.sense = .2; this.look(q, me); } if ((q.moan -= dt) <= 0) this.moan(q, q.st === 'chase' ? .9 : .5); if (q.st === 'chase' || q.st === 'lunge') threat = max(threat, 1 - (q.d ?? 99) / 12); }
       if (dead) q.d = hypot(q.x - me.p.x, q.z - me.p.z); if (q.off && !dead && q.d > rim && !this.app.net.close(q.x, q.z, 40)) { this.lose(q); continue; } if (q.d > max(72, rim + 30)) { this.pass(q); continue; } if (q.st === 'chase' || q.heard > 0) q.dull = 0; else if (!dead && (q.dull += dt) > 40 && q.came && !q.off && (q.st === 'idle' || q.st === 'walk')) this.leave(q);
-      this[q.st]?.(q, dt); if (dead && (q.t > 1 && abs(q.px) + abs(q.pz) < .01)) { if (q.his && this.app.fallen.pile(q.id)) { } else if (q.t > 150 && q.d > 12 && !this.app.net.close(q.x, q.z, 12) || q.t > 600) { this.lose(q); continue; } }
+      if (dead || !this.app.bandits?.hunt(q, dt)) this[q.st]?.(q, dt); if (dead && (q.t > 1 && abs(q.px) + abs(q.pz) < .01)) { if (q.his && this.app.fallen.pile(q.id)) { } else if (q.t > 150 && q.d > 12 && !this.app.net.close(q.x, q.z, 12) || q.t > 600) { this.lose(q); continue; } }
       if (abs(q.px) + abs(q.pz) > .01) { q.x += q.px * dt; q.z += q.pz * dt; const k = Math.exp(-7 * dt); q.px *= k; q.pz *= k; if (q.st !== 'climb') this.world.collide(this.box(q), .22); }
       q.g = this.city.floor(q.x, q.z, q.g); this.pose(q, dt, view);
     }

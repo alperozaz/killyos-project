@@ -4,12 +4,15 @@ import * as T from './tex.js';
 import { rod, box, ball, pipe, at, merge } from './geo.js';
 import { THINGS, ROOM, BUMP, TINT } from './things.js';
 import { shut, BODY } from './coachwork.js';
+import { GANGS, campAt } from './camps.js';
+import { CLOTH } from './look.js';
 import { boardOf } from './blocks.js';
 import { LOOKS, SNOW, SNOWED, leafy, leafShade } from './season.js';
 import { swaying, BUSH, GRASS } from './sway.js';
 import { CUT, DEN, cutHead, cutBody, ROAD, roadHead } from './facade.js';
 const { PI, sin, cos, min, max, abs, hypot, atan2, floor } = Math, lin = s => new THREE.Color(s).toArray();
 // parts: [colour, tinted 0/1, geometry...] fused with vertex colours
+const DRAB = ['#6b6f4a', '#4d5b45', '#7b6a4c', '#5a5f63', '#6f5140', '#3f5566'];
 function fuse(parts, leaves) { const gs = [], C = [], N = []; for (const [c, t, ...l] of parts) { const q = lin(c); for (const g of l.flat(9)) { const n = g.attributes.position.count; for (let i = 0; i < n; i++) { C.push(...q); N.push(t); } gs.push(g); } } for (const g of leaves || []) { C.push(...g.userData.c); for (let i = 0; i < g.attributes.position.count; i++) N.push(1); gs.push(g); } const g = merge(gs); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('tn', new THREE.Float32BufferAttribute(N, 1)); return g; }
 // a box whose top can be smaller than its bottom: [halfwidth, z0, z1] low and high
 function hexa([w0, a0, b0], [w1, a1, b1], y0, y1) { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const up = p.getY(i) > 0, w = up ? w1 : w0, a = up ? a1 : a0, b = up ? b1 : b0; p.setXYZ(i, p.getX(i) * 2 * w, up ? y1 : y0, p.getZ(i) > 0 ? b : a); } g.computeVertexNormals(); return g; }
@@ -94,7 +97,7 @@ export class Street {
       if (p.t === 'put') { const [q, t, l] = p.n.split('|');
         // the price sign by the road, lettered on both faces
         if (q === 'totem') { const y = yat(p.x, p.z), col = lin(boardOf({ n: t, k: 'fuel' })[0]); this.put(ch, 'totem', p.x, y, p.z, p.a, 1, col); for (const e of [-.8, 0, .8]) ch.cir.push([p.x + cos(p.a) * e, p.z - sin(p.a) * e, .22, 0]); for (const f of [0, PI]) { ch.boards.push({ x: p.x, y: y + 4.05, z: p.z, a: p.a + f, n: t, k: 'brand', w: 1.02, h: .8, o: .17, u: 0 }, { x: p.x, y: y + 2.15, z: p.z, a: p.a + f, n: t, k: 'price', w: 1.02, h: 1.8, o: .17, u: 0 }); } continue; }
-        const m = /^(umb|deck|kiosk)(\d)$/.exec(q), k = m ? m[1] : q; if (!GEO[k]) continue; const { x, z, a } = p, cs = cos(a), sn = sin(a), hue = lin(TINT[m ? +m[2] : k === 'flag' ? 2 : H(x, z) * TINT.length | 0]); this.put(ch, k, x, yat(x, z) - (k === 'stand' ? .1 : 0), z, a, 1, hue); for (const [u, v, r] of BUMP[k] || []) ch.cir.push([x + cs * u + sn * v, z - sn * u + cs * v, r, 0]); if (l) ch.stalls.push({ x, z, id: `${Math.round(x)},${Math.round(z)}`, n: q, t, l, r: { kiosk: 1.75, booth: 1.1, tower: 1.25, fountain: .95 }[k] || .8 }); continue; }
+        if (CARS[q]) { car(p.x, p.z, p.a, q, H(p.x, p.z)); continue; } const m = /^(umb|deck|kiosk)(\d)$/.exec(q), k = m ? m[1] : q; if (!GEO[k]) continue; const { x, z, a } = p, cs = cos(a), sn = sin(a), hue = lin(/^(ridge|shack|tarp|lookout)$/.test(k) ? DRAB[H(x, z) * DRAB.length | 0] : k === 'banner' ? CLOTH[GANGS[campAt(x, z, 9)?.g]?.hue] || '#8e2a1e' : TINT[m ? +m[2] : k === 'flag' ? 2 : H(x, z) * TINT.length | 0]); this.put(ch, k, x, yat(x, z) - (k === 'stand' ? .1 : 0), z, a, 1, hue); for (const [u, v, r] of BUMP[k] || []) ch.cir.push([x + cs * u + sn * v, z - sn * u + cs * v, r, 0]); if (l) ch.stalls.push({ x, z, id: `${Math.round(x)},${Math.round(z)}`, n: q, t, l, r: { kiosk: 1.75, booth: 1.1, tower: 1.25, fountain: .95 }[k] || .8 }); continue; }
       if (p.t === 'board') { const [n, k] = p.n.split('|'); this.put(ch, 'board', p.x, yat(p.x, p.z), p.z, p.a); for (const e of [-1.08, 0, 1.08]) ch.cir.push([p.x + cos(p.a) * e, p.z - sin(p.a) * e, e ? .1 : .06, 0]); ch.boards.push({ x: p.x, y: yat(p.x, p.z), z: p.z, a: p.a, n, k }); continue; }
       const x = p.x, z = p.z; if (p.t === 'mark' || p.t === 'minaret' || p.t === 'mast') continue; const y = yat(x, z), side = (o = 1.2) => { const r = c.road(x, z, 30, 7); if (!r) return [x, z, 0]; const d = r.w / 2 + o, s = r.d < .3 ? 1 : 0; let nx = s ? -r.dz : (x - r.x) / r.d, nz = s ? r.dx : (z - r.z) / r.d; return [r.x + nx * d, r.z + nz * d, atan2(-nx, -nz)]; };
       if (p.t === 'bus') { const [a, b, yaw] = side(1.5); if (own(a, b) && free(a, b, 1.2)) { this.put(ch, 'stop', a, yat(a, b), b, yaw); for (const o of [-1.7, 0, 1.7]) ch.cir.push([a + cos(yaw) * o - sin(yaw) * .6, b - sin(yaw) * o - cos(yaw) * .6, .3, 0]); ch.stops.push({ x: a, z: b, n: p.n }); } }
