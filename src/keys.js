@@ -3,8 +3,11 @@
 import { ITEMS, naming } from './sim.js';
 import { CALLED } from './cars.js';
 const cap = t => t.replace(/^./, c => c.toUpperCase()), H = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-const TONES = [['red', 1, .15, .1], ['orange', 1, .5, .1], ['yellow', 1, .8, .1], ['green', .15, .6, .2], ['blue', .15, .3, .9], ['brown', .45, .28, .15], ['white', 1, 1, 1], ['silver', .62, .64, .66], ['grey', .32, .33, .34], ['black', .06, .06, .07], ['beige', .8, .7, .5]];
-const tone = c => { if (!c || c.length < 3) return ''; const t = c.map(v => Math.pow(Math.max(...c) > 1.5 ? v / 255 : v, .5)); return TONES.map(([n, ...q]) => [n, q.reduce((s, v, i) => s + (v - t[i]) ** 2, 0)]).sort((p, q) => p[1] - q[1])[0][0]; };
+// the colour of a car in a word. The paint is kept as light, the eye sees it brighter
+export const tone = c => {
+  if (!c || c.length < 3) return ''; const [r, g, b] = c.map(v => Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2)), v = Math.max(r, g, b), d = v - Math.min(r, g, b), s = v ? d / v : 0; if (v < .26) return 'black'; if (s < .16) return v > .84 ? 'white' : v > .58 ? 'silver' : 'grey';
+  const h = (v === r ? (g - b) / d + 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6 * 60; return h < 14 || h > 340 ? 'red' : h < 70 ? s < .42 && v > .6 ? 'beige' : v < .6 ? 'brown' : h < 38 ? 'orange' : 'yellow' : h < 170 ? 'green' : h < 262 ? 'blue' : 'purple';
+};
 export class Keys {
   constructor(a) { this.a = a; this.t = 0; naming((kind, id) => { const n = this.called(id); return kind === 'key' ? `Key, ${n}` : `Lock pattern, ${n}`; }); }
   // a motorcycle goes by m and its number, a car by its own id

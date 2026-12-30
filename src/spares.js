@@ -43,7 +43,7 @@ export class Spares {
   give() { const t = this.s.lug; this.s.lug = null; return t; }
   // down on it, tools out. st: where he stands. end: once it is done. low: kneeling
   job(c, st, bar, t, end, low) {
-    const { a } = this, { sim, toast } = a, key = 'v|auto|' + c.id; if (c.by) return toast(`${a.net.called(c.by)} is in it.`, 1); if (c === a.drive.at) return; a.closePanel();
+    const { a } = this, { sim, toast } = a, key = 'v|auto|' + c.id; if (c.by) return toast(`${a.net.called(c.by)} is in it.`, 1); if (c === a.drive.at) return; if (a.panel !== 'hood') a.closePanel();
     a.go(st, () => a.claim(key, () => a.perform(low ? 'kneel' : 'standwork', { off: () => a.net.drop(key), dur: t / sim.rate('mech'), skill: 'mech', kind: 'work', bar, end: () => { a.free(); if (random() < sim.slip * .7) { sim.add('pain', .1); toast('Slipped. Skinned a knuckle. Try that again.', 1); return a.perform('hurt'); } a.drive.take(c); end(c.auto); sim.did('mech', 4); sim.add('boredom', -.05); a.cars.under(c); a.horde.noise(st[0], st[1], 6, .02, 'work'); a.draw(); a.save(); } }), 'Somebody is at the wheel.'));
   }
   pull(c, i) {
