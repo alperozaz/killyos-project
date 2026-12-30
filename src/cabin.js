@@ -32,7 +32,7 @@ export class Cabin {
   // ---------- leaning out ----------
   // s: 1 left, -1 right. Returns whether the key was his to use
   lean(s) {
-    const { a } = this, { me, guns, toast, snd } = a; if (!this.on || !guns.W || me.rb < 1 || a.panel) return 0; if (me.act) return toast(this.why(), 1), 1; if (this.side) { const same = this.side === s; this.sit(); if (same) return 1; }
+    const { a } = this, { me, guns, toast, snd } = a; if (!this.on || me.rb < 1 || a.panel) return 0; if (!guns.W) { const i = a.sim.s.slots.findIndex(q => q && WEAPONS[q.k]?.gun); if (i < 0) return 0; toast(`Draw a gun first: ${i + 1}.`, 1); return 1; } if (me.act) return toast(this.why(), 1), 1; if (this.side) { const same = this.side === s; this.sit(); if (same) return 1; }
     const W = guns.W, c = this.car, one = W.as === 'pistol'; if (this.wheel && !one) { toast(c ? 'One hand stays on the wheel. A pistol would do.' : 'One hand stays on the bars. A pistol would do.', 1); return 1; }
     this.wait = 0; if (c) {
       const S = this.seat; if (!this.has(c, S.i)) return toast('No window there that opens.', 1), 1; const own = S.s === s; if (!own) { const who = this.beside(s); if (who) return toast(`${who} is in the way on that side.`, 1), 1; }
