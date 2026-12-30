@@ -12,7 +12,7 @@ import { WEAPONS, ITEMS, isDrink } from './sim.js';
 const { sin, cos, atan2, hypot, abs, min, max, round, floor, random, PI } = Math, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = a => atan2(sin(a), cos(a)), any = l => l[random() * l.length | 0], r1 = v => round(v * 10) / 10, r2 = v => round(v * 100) / 100, V = new THREE.Vector3();
 const NEAR = 112, FAR = 150, DAY = 1440, WALK = 1.12, STOP = 90, REST = 30, STATES = ['post', 'look', 'warn', 'fight', 'flee', 'yield', 'fall', 'down', 'rise', 'reel', 'dead', 'leave'], CALM = { post: 1, look: 1, warn: 1 }, LOW = { fall: 1, down: 1, rise: 1 };
 const ACTS = ['stand', 'sit', 'warm', 'search', 'talk'], FALL = 1.9, RISE = 1.1, WEEK = 7 * DAY;
-// the way of a band on the road: its corners, how far each is from the start, and how long it is
+// the round of a band on the road: its corners, how far each is from the start, and how long it is
 const LOOPS = {}; const loop = id => LOOPS[id] ??= (() => { const r = ROUTES[id], P = [], D = [0]; for (let i = 0; i < r.length; i += 2) P.push([r[i], r[i + 1]]); P.push(P[0]); for (let i = 1; i < P.length; i++) D.push(D[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, D, L: D.at(-1) }; })();
 const along = (id, s) => { const { P, D, L } = loop(id); s = (s % L + L) % L; let i = 1; while (i < D.length - 1 && D[i] < s) i++; const k = (s - D[i - 1]) / (D[i] - D[i - 1] || 1), a = P[i - 1], b = P[i]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), atan2(b[0] - a[0], b[1] - a[1])]; };
 export class Bandits {
@@ -27,9 +27,9 @@ export class Bandits {
 
   // ---------- where they are ----------
   // how far the ones on the road have come by now. They stop every so often to look through things, and stay where they are at night
-  dist(b, t = this.now) { const d = floor(t / DAY), m = clamp(t - d * DAY - 380, 0, 860), full = (d * 860 + m) * WALK * 90, C = STOP + REST, k = floor(full / C); return k * STOP + min(STOP, full - k * C) + (this.s[b.id]?.o || 0) + this.offset(b); }
+  dist(b, t = this.now) { const d = floor(t / DAY), m = clamp(t - d * DAY - 380, 0, 860), full = (d * 860 + m) * WALK * 1.5, C = STOP + REST, k = floor(full / C); return k * STOP + min(STOP, full - k * C) + (this.s[b.id]?.o || 0) + this.offset(b); }
   offset(b) { return b.id.charCodeAt(0) * 37 + b.id.charCodeAt(3) * 211; }
-  pausing(b) { const t = this.now, d = floor(t / DAY), m = t - d * DAY; if (m < 380 || m > 1240) return 2; const full = (d * 860 + m - 380) * WALK * 90, C = STOP + REST; return full % C > STOP ? 1 : 0; }
+  pausing(b) { const t = this.now, d = floor(t / DAY), m = t - d * DAY; if (m < 380 || m > 1240) return 2; const full = (d * 860 + m - 380) * WALK * 1.5, C = STOP + REST; return full % C > STOP ? 1 : 0; }
   where(b) { const B = this.live.get(b.id); if (b.k !== 'pack') return [b.x, b.z]; if (B?.q.length) { let x = 0, z = 0, n = 0; for (const q of B.q) if (q.st !== 'dead') { x += q.x; z += q.z; n++; } if (n) return [x / n, z / n]; } return along(b.id, B?.hold ?? this.dist(b)); }
   // wiped out: nobody left
   gone(b) { const s = this.s[b.id]; return !!s?.w; }
@@ -59,7 +59,7 @@ export class Bandits {
   drop(q) { this.a.bows.shed(q); this.bare(q); this.list.splice(this.list.indexOf(q), 1); this.ids.delete(q.id); }
   bare(q) { q.tag?.remove(); q.tag = null; if (q.H) { this.O.forget(q); q.H = null; } q.b = null; }
   // wounds and the way they have come, written down
-  keep(B) { const S = this.st(B.b.id); for (const q of B.q) if (q.st !== 'dead' && q.st !== 'leave') { const h = round(q.hp); if (h < q.m.hp) S['h' + q.i] = h; else delete S['h' + q.i]; } if (B.hold !== undefined) { S.o = round(((S.o || 0) + B.hold - this.dist(B.b)) % loop(B.b.id).L); B.hold = undefined; } }
+  keep(B) { const S = this.st(B.b.id); for (const q of B.q) if (q.st !== 'dead' && q.st !== 'leave') { const h = round(q.hp); if (h < q.m.hp) S['h' + q.i] = h; else delete S['h' + q.i]; } if (B.hold !== undefined) { S.o = round(((S.o || 0) + B.hold - this.dist(B.b))); B.hold = undefined; } }
   body(q) { q.H = new Hero(q.m.look); q.pose = newPose(); q.anim = new Animator(); this.a.scene.add(q.H.group); q.b = { g: q.H.group, rig: q.H.rig, m: q.H.body }; q.rearm = 1; }
 
   // ---------- each frame ----------
@@ -130,8 +130,10 @@ export class Bandits {
     q.seen = 0; if (mine && (!this.alive(mine) || this.t - (q.lastT || 0) > (mine.q && !mine.q.man ? 3 : 14))) { const was = mine; q.foe = null; if (q.st === 'fight') { if (this.alive(was) && !(was.q && !was.q.man)) { this.say(q, LINES.lost); this.go(q, 'look', { goal: [was.x, was.z], until: 9 + random() * 6 }); } else this.go(q, 'post'); } }
     if (q.foe) return;
     // a stranger on their ground
-    if (near && !B.warn && CALM[q.st]) { const m = this.mood(b, near.name), R = b.k === 'pack' ? 9 : b.k === 'base' ? 38 : REACH[b.k] + 5, [cx, cz] = b.k === 'pack' ? [q.x, q.z] : [b.x, b.z], inn = hypot(near.x - cx, near.z - cz) < R || nd < 9 || near.armed && nd < 24 && abs(wrap(atan2(q.x - near.x, q.z - near.z) - near.yaw)) < .2; if (inn && m >= .35) { if (!(B.hey?.[near.name] > this.t) && nd < 14) { (B.hey ??= {})[near.name] = this.t + 90; this.say(q, LINES.hey); q.turnT = 3; q.face = [near.x, near.z]; } } else if (inn) { B.warn = { name: near.name, q, t: 0, n: 0, from: hypot(near.x - cx, near.z - cz), best: hypot(near.x - cx, near.z - cz) }; this.go(q, 'warn'); this.say(q, LINES.halt[q.m.trait], 1); } }
+    if (near && !B.warn && CALM[q.st]) { const m = this.mood(b, near.name), R = b.k === 'pack' ? 9 : b.k === 'base' ? 38 : REACH[b.k] + 5, [cx, cz] = b.k === 'pack' ? [q.x, q.z] : [b.x, b.z], inn = hypot(near.x - cx, near.z - cz) < R || nd < 9 || near.armed && nd < 24 && abs(wrap(atan2(q.x - near.x, q.z - near.z) - near.yaw)) < .2; if (inn && m >= .35) { if (!(B.hey?.[near.name] > this.t) && nd < 14) { (B.hey ??= {})[near.name] = this.t + 90; this.say(q, LINES.hey); q.turnT = 3; q.face = [near.x, near.z]; } } else if (inn) { const o = this.voice(B, near, q); B.warn = { name: near.name, q: o, t: 0, n: 0, from: hypot(near.x - cx, near.z - cz), best: hypot(near.x - cx, near.z - cz) }; this.go(o, 'warn'); this.say(o, LINES.halt[o.m.trait], 1); } }
   }
+  // the one who does the talking: whoever stands nearest to the stranger and has nothing better to do
+  voice(B, f, q) { let o = q, bd = hypot(f.x - q.x, f.z - q.z); for (const p of B.q) if (p !== q && p.st === 'post' && p.act !== 1) { const d = hypot(f.x - p.x, f.z - p.z); if (d < bd && this.sees(p, f.x, f.z, f.y)) { bd = d; o = p; } } return o; }
   // there is something to fight: he says so, and the others hear of it
   engage(B, q, f) {
     const dead = f.q && !f.q.man; q.foe = { ...f }; q.lastT = this.t; q.seen = 1; if (q.st !== 'fight') { this.go(q, 'fight', { wait: .35 + random() * .7 * (1.3 - q.m.skill.aim), mv: null }); if (B.warn?.q === q) B.warn = null; if (this.t - B.heard > 9) { B.heard = this.t; this.say(q, dead ? LINES.dead : f.q ? LINES.rival : LINES.fight, 1); } }
@@ -145,8 +147,14 @@ export class Bandits {
     }
     if (!B.busy && (B.chatT -= dt) <= 0) { B.chatT = 14 + random() * 22; const q = any(B.q.filter(q => q.st === 'post' && q.d < 24)); if (q) this.say(q, LINES.chat); }
   }
-  // the ones on the road
-  road(B, dt) { const { b } = B; if (b.k !== 'pack') return; const lead = B.q.find(q => q.st !== 'dead' && q.st !== 'leave'); if (!lead) return; if (B.busy) { B.hold ??= this.dist(b); return; } const s = B.hold ?? this.dist(b), p = along(b.id, s); if (B.hold !== undefined) { const S = this.st(b.id); S.o = round(((S.o || 0) + B.hold - this.dist(b)) % loop(b.id).L); B.hold = undefined; } B.at = along(b.id, this.dist(b)); B.rest = this.pausing(b); if (hypot(B.at[0] - lead.x, B.at[1] - lead.z) > 34) B.hold = this.dist(b) - 20; }
+  // the ones on the road. The first of them keeps to the round, the others keep to the first
+  road(B, dt) {
+    const { b } = B; if (b.k !== 'pack') return; const L = B.q.filter(q => q.st !== 'dead' && q.st !== 'leave'), lead = L[0]; if (!lead) return; if (B.busy) { B.hold ??= lead.way ?? this.dist(b); B.camp = null; return; }
+    if (B.hold !== undefined || lead.way !== undefined && this.dist(b) - lead.way > 70) { const S = this.st(b.id); S.o = round(((S.o || 0) + (B.hold ?? lead.way) - this.dist(b))); B.hold = undefined; } const s = this.dist(b); B.at = along(b.id, s); B.goal = s; B.rest = this.pausing(b);
+    if (B.rest < 2) B.camp = null; else if (!B.camp) { const [x, z, a] = B.at; B.camp = [x, z]; for (const [u, v] of [[6, 0], [-6, 0], [8, 3], [-8, 3], [7, -5], [-7, -5], [11, 0], [-11, 0]]) { const X = x + cos(a) * u + sin(a) * v, Z = z - sin(a) * u + cos(a) * v; if (this.a.city.free(X, Z, 1.3) && this.a.city.clear(x, z, X, Z, .3)) { B.camp = [X, Z]; break; } } }
+  }
+  // where on the round he is nearest to
+  onto(q, id, s) { let best = s, bd = 1e9; for (let k = -90; k <= 30; k += 3) { const p = along(id, s + k), d = hypot(p[0] - q.x, p[1] - q.z); if (d < bd) { bd = d; best = s + k; } } return best; }
 
   // ---------- what they do ----------
   do_post(B, q, dt) {
@@ -156,13 +164,17 @@ export class Bandits {
     if (k === 'sit') { q.x = damp(q.x, x, 6, dt); q.z = damp(q.z, z, 6, dt); this.turn(q, yaw, dt, 5); q.act = 1; return; } if (k === 'warm') { this.turn(q, yaw, dt, 4); q.act = 2; return; } if (k === 'work') { this.turn(q, yaw, dt, 4); q.act = 3; return; } q.act = 0; if ((q.scan = (q.scan || 0) - dt) <= 0) { q.scan = 3 + random() * 6; q.off = (random() - .5) * (k === 'tower' ? 2.6 : 1.4); } this.turn(q, yaw + (q.off || 0), dt, 1.6);
   }
   do_road(B, q, dt) {
-    if (!B.at) return; const [x, z, a] = B.at, night = B.rest === 2, first = B.q.filter(o => o.st !== 'dead' && o.st !== 'leave').indexOf(q); if (B.rest) { const g = q.slot * 2.4 + 1, R = night ? 1.25 : 2.2 + q.slot * .7, X = x + sin(g) * R, Z = z + cos(g) * R; if (hypot(X - q.x, Z - q.z) > .7 && q.t < 40) { this.walk(q, X, Z, 1.05 * q.gait, dt); q.act = 0; return; } if (night) { this.turn(q, atan2(x - q.x, z - q.z), dt, 4); q.act = q.slot % 3 === 2 ? 0 : 2; } else { q.act = q.slot % 2 ? 3 : 0; if (random() < dt * .3) q.lookY = q.yaw + (random() - .5) * 2.4; if (q.lookY !== undefined && !q.act) this.turn(q, q.lookY, dt, 2); } return; }
-    q.t = 0; q.act = 0; const s = first ? (first % 2 ? 1.1 : -1.1) : 0, X = x + cos(a) * s - sin(a) * first * 1.5, Z = z - sin(a) * s - cos(a) * first * 1.5, d = hypot(X - q.x, Z - q.z); if (d > .5) this.walk(q, X, Z, clamp(.7 + d * .35, .6, 2.6), dt); else this.turn(q, a, dt, 3);
+    if (!B.at) return; const { b } = B, night = B.rest === 2, L = B.q.filter(o => o.st !== 'dead' && o.st !== 'leave'), n = L.indexOf(q), lead = L[0]; if (B.busy) { q.act = 0; if (random() < dt * .3) q.lookY = q.yaw + (random() - .5) * 2.4; if (q.lookY !== undefined) this.turn(q, q.lookY, dt, 2); return; } if (q.way === undefined || q.lost > 3) { q.way = this.onto(q, b.id, B.goal); q.lost = 0; } const end = n ? min(lead.way ?? B.goal, B.goal) - n * 1.5 : B.goal, P = along(b.id, q.way), gap = hypot(P[0] - q.x, P[1] - q.z); q.lost = gap > 9 ? (q.lost || 0) + dt : 0;
+    // there, and it is time to look round or to sit down for the night
+    if (B.rest && end - q.way < 4) { const [x, z] = night ? B.camp : B.at, g = q.slot * 2.4 + 1, R = night ? 1.3 : 2.2 + q.slot * .7, X = x + sin(g) * R, Z = z + cos(g) * R; if (hypot(X - q.x, Z - q.z) > .7 && q.t < 40) { this.walk(q, X, Z, 1.05 * q.gait, dt); q.act = 0; return; } if (night) { this.turn(q, atan2(x - q.x, z - q.z), dt, 4); q.act = q.slot % 3 === 2 ? 0 : 2; } else { q.act = q.slot % 2 ? 3 : 0; if (random() < dt * .3) q.lookY = q.yaw + (random() - .5) * 2.4; if (q.lookY !== undefined && !q.act) this.turn(q, q.lookY, dt, 2); } return; }
+    q.t = 0; q.act = 0; if (gap < 2.6 && q.way < end) q.way = min(end, q.way + max(.6, 3 * dt)); const side = n ? (n % 2 ? 1.1 : -1.1) : 0, X = P[0] + cos(P[2]) * side, Z = P[1] - sin(P[2]) * side, d = hypot(X - q.x, Z - q.z), off = end - q.way; q.slow = d > .5 && q.v < .35 ? (q.slow || 0) + dt : 0;
+    // hopelessly stuck while nobody looks: a little further on he is free again
+    if (q.slow > 6 && !q.shown) { q.slow = 0; q.x = P[0]; q.z = P[1]; } if (d > .5) this.walk(q, X, Z, clamp(.8 + off * .12 + max(0, d - 2) * .2, .7, 2.6), dt); else this.turn(q, P[2], dt, 3);
   }
   do_look(B, q, dt) { const [x, z] = q.goal; q.low = 1; if (q.t > (q.until || 12)) { this.say(q, LINES.back); return this.go(q, 'post'); } if (!q.there && this.walk(q, x, z, 1.5 * q.gait, dt) > 1.6 && q.t < 20) return; q.there = 1; if ((q.scan = (q.scan || 0) - dt) <= 0) { q.scan = 1 + random() * 1.4; q.lookY = q.yaw + (random() - .5) * 3.4; } this.turn(q, q.lookY ?? q.yaw, dt, 3); if (q.t > (q.until || 12) - .1) q.there = 0; }
   do_warn(B, q, dt) { const f = this.folk().find(f => f.name === B.warn?.name); if (!f || B.warn.q !== q) return this.go(q, 'post'); this.turn(q, atan2(f.x - q.x, f.z - q.z), dt, 6); q.low = 1; q.aim = B.warn.n ? 1 : 0; q.pitch = 0; }
   do_fight(B, q, dt) {
-    const { a } = this, f = q.foe; if (!f || !this.alive(f)) { q.foe = null; return this.go(q, 'post'); } if (q.seen) this.at(f); const dx = f.x - q.x, dz = f.z - q.z, d = hypot(dx, dz) || .01, yaw = atan2(dx, dz), k = this.best(q), W = WEAPONS[k], T = TRAITS[q.m.trait], fists = W.bare, gun = W.gun, S = q.m.skill; q.arm = k; q.low = 1; q.wait -= dt;
+    const { a } = this, f = q.foe; if (!f || !this.alive(f)) { q.foe = null; q.aim = 0; if ((q.lull = (q.lull || 0) + dt) > 1.1) { q.lull = 0; this.go(q, 'post'); } return; } q.lull = 0; if (q.seen) this.at(f); const dx = f.x - q.x, dz = f.z - q.z, d = hypot(dx, dz) || .01, yaw = atan2(dx, dz), k = this.best(q), W = WEAPONS[k], T = TRAITS[q.m.trait], fists = W.bare, gun = W.gun, S = q.m.skill; q.arm = k; q.low = 1; q.wait -= dt;
     const dead = f.q && !f.q.man, run = 2.7 + S.run * 1.5; if (q.gun && q.mag <= 0 && q.spare > 0 && !(q.load > 0)) { q.load = WEAPONS[q.gun].load * 1.5 + .6; q.mv = null; if (random() < .4) this.say(q, LINES.load); }
     if (gun && !(q.gun && q.load > 0 && d < 2.4)) {
       // from a distance: to a place from where he can see the other, a few shots, and on to the next, behind something when he is the careful sort
@@ -202,15 +214,15 @@ export class Bandits {
   // what it does to whoever it was meant for
   hurt(f, D, how, q, dx = sin(q.yaw), dz = cos(q.yaw), knock = .2) {
     const { a } = this; if (!this.alive(f)) return; if (f.q) { if (f.q.man) this.strike(f.q, D, dx, dz, { knock: knock * .6, by: q }); else { a.horde.strike(f.q, D, dx, dz, { knock, from: -1 }); if (f.q.st !== 'dead' && !f.q.by) f.q.prey = q; } return; }
-    // people are not as easy to kill as the dead: the same bullet does about a third
-    const d = r1(min(how === 'blow' ? 24 : 46, D * (how === 'blow' ? .3 : .3))), o = { t: 'hurt', w: how, d, by: q.name }; if (f.me) { a.struck({ name: q.name }, o); if (a.me.dead) this.feel(q.band.b, this.me_, .25); } else a.net.to(f.p.id, o);
+    // he is not as easy to kill as the dead: the same bullet does about a sixth
+    const d = r1(min(how === 'blow' ? 16 : 26, D * .14)), o = { t: 'hurt', w: how, d, by: q.name }; if (f.me) { a.struck({ name: q.name }, o); if (a.me.dead) this.feel(q.band.b, this.me_, .25); } else a.net.to(f.p.id, o);
   }
   // the same words the dead answer to. by: another bandit, from: a friend, neither: me
   strike(q, dmg, dx, dz, { knock = .2, push = 1, leg = 0, from = 0, by = null, z = null } = {}) {
     const { a } = this, { net, fx } = a, B = q.band; if (q.st === 'dead' || q.st === 'leave') return; const y = q.g + (LOW[q.st] ? .3 : 1.3); fx.burst('blood', q.x, y, q.z, dx, dz, 6 + dmg * .14, .8); if (B.by) { net.to(B.by, { t: 'bh', i: q.id, d: r1(dmg), x: r2(dx), z: r2(dz), k: r2(knock), p: r2(push), l: leg, z: by || z ? 1 : 0 }); return; }
     const who = by || z ? null : from ? net.who.get(from)?.name : this.me_, was = q.st; q.hp -= dmg * (1 - q.K.arm) * (LOW[q.st] ? 1.3 : 1) * .82; if (!q.up) { q.px += dx * 2 * push; q.pz += dz * 2 * push; } if (random() < .5) fx.stain(q.x + dx * .3, q.z + dz * .3, .25 + random() * .35, q.g); a.snd.by(q).play('oof', .7, q.m.f ? 1.35 : .95);
     if (who) { this.anger(B, who, 150); this.feel(B.b, who, q.hp <= 0 ? was === 'yield' ? -.6 : -.3 : -.12); const f = this.folk().find(f => f.name === who); if (f) { q.eyes ??= {}; q.eyes[who] = 1.6; if (q.hp > 0 && was !== 'yield') this.engage(B, q, f); for (const o of B.q) if (o !== q && CALM[o.st]) (o.eyes ??= {})[who] = max(o.eyes[who] || 0, .9); } } else if (by && q.hp > 0 && was !== 'yield' && !q.foe) this.engage(B, q, { q: by, x: by.x, z: by.z, y: by.g });
-    if (q.hp <= 0) return this.kill(q, from, who); if (was === 'yield') { if (random() < .5) this.go(q, 'flee', { goal: null }); return; } if (LOW[q.st]) return; if (random() < knock && !q.up) this.go(q, 'fall'); else if (q.st !== 'flee') { q.sw = null; if (!q.up || random() < .4) this.go(q, 'reel'); } this.nerve(B, q);
+    if (q.hp < 1) return this.kill(q, from, who); if (was === 'yield') { if (random() < .5) this.go(q, 'flee', { goal: null }); return; } if (LOW[q.st]) return; if (random() < knock && !q.up) this.go(q, 'fall'); else if (q.st !== 'flee') { q.sw = null; if (!q.up || random() < .4) this.go(q, 'reel'); } this.nerve(B, q);
   }
   stun(q, t) { const B = q.band; if (B.by) return this.a.net.to(B.by, { t: 'bh', i: q.id, s: t }); if (q.st === 'dead') return; q.daze = max(q.daze || 0, t); q.eyes = {}; q.foe = null; if (!LOW[q.st]) this.go(q, 'reel'); }
   kill(q, from = 0, who) {
@@ -222,7 +234,7 @@ export class Bandits {
   // has he had enough? The more it hurts and the fewer are left, the sooner
   nerve(B, q) {
     if (!q.foe || !['fight', 'reel', 'fall'].includes(q.st) || q.foe.q && !q.foe.q.man && q.hp > q.m.hp * .3) return; const T = TRAITS[q.m.trait], all = this.people(B.b).length, up = B.q.filter(o => o.st !== 'dead' && o.st !== 'leave' && o.st !== 'yield' && o.st !== 'flee').length, boss = B.q[0]?.i === 0 && B.q[0].st !== 'dead', fear = .78 * (1 - q.hp / q.m.hp) + .55 * (1 - up / all) + (q.ran && this.t - q.ran < 40 ? .1 : 0) - (boss && q.m.trait === 'loyal' ? .15 : 0); if (fear < T.nerve + (q.brave ??= (random() - .5) * .16)) return;
-    const f = this.at(q.foe), d = hypot(f.x - q.x, f.z - q.z), human = !f.q; q.sw = null; if (human && (d < 9 || q.up) && random() < T.yield) { q.up = 0; this.go(q, 'yield'); this.say(q, LINES.yield, 1); } else if (!q.up) { this.go(q, 'flee', { goal: null }); this.say(q, LINES.run); }
+    const f = this.at(q.foe), d = hypot(f.x - q.x, f.z - q.z), human = !f.q; q.sw = null; if (human && d < 9 && !q.up && random() < T.yield) { this.go(q, 'yield'); this.say(q, LINES.yield, 1); } else { q.up = 0; this.go(q, 'flee', { goal: null }); this.say(q, LINES.run); }
   }
   // something was heard. The quiet ones go and see
   heard(x, z, r, not) { for (const B of this.live.values()) { if (B.by || B === not) continue; let n = 0; for (const q of B.q) { if (q.st !== 'post' || q.up || q.post[0] === 'boss') continue; const d = hypot(q.x - x, q.z - z); if (d > r * .85 || d < 1.5 || n > 1) continue; if (B.b.k !== 'pack' && hypot(x - B.b.x, z - B.b.z) > 75) { q.turnT = 3; q.face = [x, z]; continue; } if (B.lastH > this.t - 6) continue; if (!n) this.say(q, LINES.heard); n++; this.go(q, 'look', { goal: [x + (random() - .5) * 3, z + (random() - .5) * 3], until: 11 + random() * 6, there: 0 }); } if (n) B.lastH = this.t; } }
@@ -265,14 +277,14 @@ export class Bandits {
     if (st === 'dead') { key = 'dead'; fade = .12; fn = p => ANIMS.die.f(p, min(t, FALL)); } else if (st === 'fall') { key = 'dead'; fade = .1; fn = p => ANIMS.die.f(p, min(t, FALL)); } else if (st === 'down') { key = 'dead'; fn = p => ANIMS.die.f(p, FALL); } else if (st === 'rise') { key = 'rise'; fn = p => ANIMS.die.f(p, FALL * (1 - ss(0, RISE, t))); } else if (st === 'reel') { key = 'reel'; fade = .06; fn = p => ANIMS.hurt.f(p, min(t, .69)); }
     else if (st === 'yield') { key = 'yield'; fn = p => { locomotion(p, { v: q.v, phase: q.phase, t: c }); hands(p, c); } ; }
     else if (q.act && q.v < .15) { const A = q.act === 1 ? ANIMS.sit : q.act === 2 ? ANIMS.idlewarm : ANIMS.search; key = 'act' + q.act; fade = .4; fn = p => A.f(p, c); }
-    else { const up = q.rdy, low = out && W.long && (q.low || CALM[st]) ? 1 : 0, S = { kind: k ? gripOf(k) : 'fists', up: ss(0, 1, up), low, pitch: (q.pitch || 0) * up, load: q.load > 0 && q.gun ? 1 - q.load / (WEAPONS[q.gun].load * 1.5 + .6) : 0, kick: q.kick || 0, still: 1 - ss(.1, .7, q.v), t: c }; fn = p => { locomotion(p, { v: q.v, phase: q.phase, crouch: 0, t: c, armed: out ? 1 : 0, dir: q.dir || 0 }); if (out || up > .02) stance(p, S); }; }
+    else { const up = q.rdy, low = out && W.long && (q.low || CALM[st]) ? 1 : 0, S = { kind: k ? gripOf(k) : 'fists', up: ss(0, 1, up), low, pitch: (q.pitch || 0) * up, load: q.load > 0 && q.gun ? 1 - q.load / (WEAPONS[q.gun].load * 1.5 + .6) : 0, kick: q.kick || 0, still: 1 - ss(.1, .7, q.v), t: c }; fn = p => { locomotion(p, { v: q.v, phase: q.phase, crouch: 0, t: c, armed: out ? 1 : 0, dir: q.dir ? [sin(q.dir), cos(q.dir)] : [0, 1] }); if (out || up > .02) stance(p, S); }; }
     let p = q.anim.update(dt, key, fn, fade); if (q.sw) { const A = ANIMS[q.sw.k], u = q.sw.t, w = ss(0, .08, u) * (1 - ss(A.dur - .16, A.dur, u)), s = newPose(); A.f(s, u, null); p = mixPose(q.mix ??= newPose(), p, s, w, q.v < .4 ? null : upper); } H.update(dt, p, st === 'dead' && t > 1.2); const held = out || q.sw && k !== 'fists' && k ? k : null, slot = held ? q.card.sl.indexOf(k) : -1; q.card.at = slot; this.O.hands(q, held ? W.left ? [null, k] : [k] : []); this.arms(q);
   }
   arms(q) { if (q.disarmed || q.st === 'dead' && this.emptied(q)) { if (q.bareA) return; q.bareA = 1; this.O.arms(q, 1); return; } this.O.arms(q); }
   emptied(q) { const b = this.a.sim.s.box['man' + q.id]; return b && !b.w?.length; }
   // the fires in the camps, as long as somebody is there to keep them
   burn(dt) {
-    const { a } = this, { me, fx } = a, wet = a.weather?.now?.rain > .5; let best = null, bd = 26; for (const f of this.fires) { const B = this.live.get(f.b); if (!B) continue; if (f.pack) { f.on = B.rest === 2 && !B.busy && B.at; if (f.on) { f.x = B.at[0]; f.z = B.at[1]; f.y = a.city.land(f.x, f.z) + .06; f.big = 1; } } else f.on = B.q.some(q => q.st !== 'dead' && q.st !== 'leave') && (f.big || a.horde.dark > .3); if (!f.on) continue; const d = hypot(f.x - me.p.x, f.z - me.p.z); if (d > 80) continue; f.n += dt * (d < 40 ? 26 : 12) * (f.big ? 1.2 : .8); while (f.n > 1) { f.n--; fx.flame(f.x + (random() - .5) * .3, f.y, f.z + (random() - .5) * .3, f.big ? .85 : .6); } if (random() < dt * (wet ? 5 : 2.5)) a.smoke.puff(f.x, f.y + .7, f.z, .2, .1, 2); if (d < bd) { bd = d; best = f; } } this.warm = best && bd < 3.2 ? 1 : 0;
+    const { a } = this, { me, fx } = a, wet = a.weather?.now?.rain > .5; let best = null, bd = 26; for (const f of this.fires) { const B = this.live.get(f.b); if (!B) continue; if (f.pack) { f.on = B.rest === 2 && !B.busy && B.camp; if (f.on) { [f.x, f.z] = B.camp; f.y = a.city.land(f.x, f.z) + .06; f.big = 1; } } else f.on = B.q.some(q => q.st !== 'dead' && q.st !== 'leave') && (f.big || a.horde.dark > .3); if (!f.on) continue; const d = hypot(f.x - me.p.x, f.z - me.p.z); if (d > 80) continue; f.n += dt * (d < 40 ? 26 : 12) * (f.big ? 1.2 : .8); while (f.n > 1) { f.n--; fx.flame(f.x + (random() - .5) * .3, f.y, f.z + (random() - .5) * .3, f.big ? .85 : .6); } if (random() < dt * (wet ? 5 : 2.5)) a.smoke.puff(f.x, f.y + .7, f.z, .2, .1, 2); if (d < bd) { bd = d; best = f; } } this.warm = best && bd < 3.2 ? 1 : 0;
     if (best && a.horde.dark > .25 && !(a.toss.fires?.length)) { a.shops.flash(V.set(best.x, best.y + .8, best.z)); a.shops.light.intensity = (best.big ? 15 : 9) + random() * 6; }
   }
   // the light of the fires in the air
