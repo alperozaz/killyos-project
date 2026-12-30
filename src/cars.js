@@ -13,7 +13,7 @@ const locked = c => { const v = sin(c.x * 12.99 + c.z * 78.23) * 43758.5; return
 export { NAME as CALLED, body };
 // ---------- jerrycans, crates and tyres in the boot ----------
 // how wide and how long each one stands, and how much height and length there is to load
-const FOOT = { jerry: [.19, .35], water: [.19, .31], crate: [.52, .41], tyre: [.62, .62], wheel: [.62, .62], mwheel: [.65, .65], batt: [.19, .28], rad: [.60, .12], gasb: [.32, .32], cycle: [.36, 1.66], skate: [.22, .82], ...Object.fromEntries(Object.entries(MADE).map(([k, K]) => [k, [K.w, K.d]])), ...Object.fromEntries(Object.entries(CARGO).map(([k, K]) => [k, K.foot])) }, HIGH = { hatch: .60, suv: .75, van: 1.35, pickup: .80, truck: 1.05 }, LONG = { van: 2.3, pickup: 1.75, truck: 3.0 };
+const FOOT = { jerry: [.19, .35], water: [.19, .31], pail: [.27, .27], crate: [.52, .41], tyre: [.62, .62], wheel: [.62, .62], mwheel: [.65, .65], batt: [.19, .28], rad: [.60, .12], gasb: [.32, .32], cycle: [.36, 1.66], skate: [.22, .82], ...Object.fromEntries(Object.entries(MADE).map(([k, K]) => [k, [K.w, K.d]])), ...Object.fromEntries(Object.entries(CARGO).map(([k, K]) => [k, K.foot])) }, HIGH = { hatch: .60, suv: .75, van: 1.35, pickup: .80, truck: 1.05 }, LONG = { van: 2.3, pickup: 1.75, truck: 3.0 };
 // packed as they would really go in, the big ones first: { t, x, z: the middle of it, y, a, b, h, r: turned }. x runs across from the left, z from where loading begins. What finds no room is left out
 // over: on a roof, where the ends of a bicycle may stick out
 export function pack(l, w, d, H, over) {
@@ -102,9 +102,9 @@ export class Cars {
     const r = this.rec(c); if (p.id === 'door') r[0] |= 1; if (p.id !== 'roof' && r[2] === undefined && this.roll(c)) a.toast('There is still fuel in the tank.'); return b || (r[1] & bit ? { i: {}, w: [] } : this.stuff(c, p));
   }
   inside(c, p) {
-    const { a } = this, s = this.s, back = p.id === 'boot', wreck = c.wreck !== undefined, K = body(c.k), key = this.key(c, p), bit = this.bit(p), b = this.goods(c, p), over = p.id === 'roof';
+    const { a } = this, s = this.s, back = p.id === 'boot', wreck = c.wreck !== undefined, K = body(c.k), key = this.key(c, p), bit = this.bit(p), b = this.goods(c, p), over = p.id === 'roof', tight = !back && !over;
     PEER.y = back ? (K.tub ? K.tub[3] : K.bed[3]) + .14 : K.belt - .22; PEER.z = back ? .62 : .60; if (over) PEER.y = topOf(c.k).y; PEER.low = !back && !over && (K === BODY.sedan || K === BODY.hatch || K === BODY.suv) ? 1 : 0; this.fill(c); const title = `${{ boot: { van: 'Back of the van', truck: 'Truck bed', pickup: 'Bed of the pickup' }[c.k] || (wreck ? 'Boot of the wreck' : `Boot of the ${NAME[c.k]}`), door: `Front of the ${NAME[c.k]}`, roof: 'Roof box' }[p.id]}`.replace('Front of the bus', 'Inside the bus');
-    a.loot.look({ key, name: title, i: b.i, w: b.w, empty: () => { if (!wreck) this.rec(c)[1] |= bit; }, filled: () => { if (!wreck) this.rec(c)[1] &= ~bit; }, change: () => this.fill(c), big: back ? t => this.room(c, t, b) : null, into: this.into(c) }, 'peer', .55, c.yaw + (back ? PI : p.s * PI / 2));
+    a.loot.look({ key, name: title, i: b.i, w: b.w, empty: () => { if (!wreck) this.rec(c)[1] |= bit; }, filled: () => { if (!wreck) this.rec(c)[1] &= ~bit; }, change: () => this.fill(c), big: back ? t => this.room(c, t, b) : null, into: this.into(c), tight }, 'peer', .55, c.yaw + (back ? PI : p.s * PI / 2));
   }
   // ---------- big things, out of his arms and into the boot ----------
   // the floor in there: how wide, how long, how high, and the packing turned into places on the car. A boot fills from the back seats, an open bed or a van from the tail
