@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { wallAt, outOf } from './inside.js';
 import { body } from './cars.js';
 const { min, max, abs, sin, cos, hypot, PI } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, MOST = 8, DEEP = 130;
-// From above, the camera hangs 130 m off (main.js), so distance is counted from the middle of the picture instead, and fog never closes completely. The dead (FOGLESS) stand out of it
-const C = THREE.ShaderChunk; C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', `vFogDepth=isOrthographic?length(mvPosition.xyz+vec3(0.,0.,${DEEP}.)):-mvPosition.z;`);
+// From above, the camera hangs 130 m off (main.js), so distance is counted from the middle of the picture instead, nothing nearer to the camera than that is any deeper in it, and fog never closes completely. The dead (FOGLESS) stand out of it
+const C = THREE.ShaderChunk; C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', `vFogDepth=isOrthographic?length(vec3(mvPosition.xy,min(0.,mvPosition.z+${DEEP}.))):-mvPosition.z;`);
 C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix(', 'if(isOrthographic)fogFactor*=.70;\n#ifdef FOGLESS\nfogFactor*=.5;\n#endif\ngl_FragColor.rgb = mix(');
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(); sc.add(quad); quad.frustumCulled = false;
 export class Air {
