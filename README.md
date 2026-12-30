@@ -165,6 +165,19 @@ Slingshot, spear and bow are known from the start and need only a knife or a saw
 
 All but the slingshot hang at his shoulders, and every one of them takes two hands. The tables are in `src/crude.js`. `Bows.launch()` takes an arrow from anybody, not only from him, and `Bows.lob()` finds the way to a mark. A stuck arrow is a heap of one with a direction (`st`), arrows in one of the dead are kept under the letter a and its number, and a burning one says so in its movement record, so all of it is shared like everything else on the ground.
 
+## Bandits
+
+Other survivors live here too, in five gangs: the Dune Dogs near Kilyos, the Quarry Crew near Demirciköy, the Pine Street Lot near Uskumruköy, the Silver Stream Band near Gümüşdere and the Bare Rock Gang near Kısırkaya. The further from the garage, the better armed.
+
+- **Where.** Each gang has one stronghold in the open country away from the houses, with a palisade, watchtowers, huts and stores. A few more of them camp in the woods or have taken over a house, and bands of two to five walk the village streets by day and sit round a fire at night. A place goes on the map once he has seen it, or once somebody has told him about it.
+- **People.** Every one of them has a name, a face, a temper (nervous, hot-headed, careful, steady or greedy) and skills of their own. They stand guard, walk their beat and sit by the fire, and a noise brings one or two of them to look.
+- **Meeting them.** Whoever comes close is warned, and then warned once more. Walking away is enough. Weapons in the hand make them short of patience. Talking, giving food and sparing somebody who gave up are remembered by the whole gang; so are theft, blows and shots. Friends are let in, and told where the others live.
+- **Fighting.** They take cover, move, reload, and help each other. Hurt or outnumbered they run, or put their hands up: then their pockets can be searched, they can be asked where the others are, and they can be let go. Gangs fight each other, and the dead, whether he is there or not.
+- **Empty places.** What was theirs stays there. After about a week somebody else moves in, unless he puts up his own colours at the flag (one rag).
+- **Raids.** A gang with a real grudge may send two to four people to the garage. That happens rarely, at most once in five days, and only while the one they are after is at home and awake. They go for the shelves, beat down a closed shutter, and leave with what they could carry. What they took is in their pockets.
+
+With friends, all of this is shared: the same people, the same wounds, the same pockets. What a gang thinks of somebody is each player's own affair. The console has `bandits` for trying them out. `src/camps.js` says where they live, `src/people.js` who they are and `src/bandits.js` what they do.
+
 ## Notes to the developer
 
 N opens a box for what should be fixed or added. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.

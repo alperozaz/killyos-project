@@ -68,7 +68,7 @@ export class Bandits {
   update(dt, view) {
     if (!this.on) return; const { a } = this, { me, net } = a; this.t += dt; if ((this.look_ -= dt) <= 0) { this.look_ = .5; this.survey(); this.grudge(); }
     for (const S of [...this.shots]) if ((S.t -= dt) <= 0) { this.shots.splice(this.shots.indexOf(S), 1); this.hurt(S.f, S.d, S.k, S.q); }
-    for (const B of this.live.values()) { B.age += dt; if (B.by) { this.follow(B, dt); continue; } B.busy = 0; for (const q of B.q) { this.run(B, q, dt); if (!CALM[q.st] && q.st !== 'dead' && q.st !== 'leave' || q.st === 'warn') B.busy = 1; } this.road(B, dt); this.party(B, dt); this.group(B, dt); if (net.on && net.mates.length && (B.sent -= dt) <= 0) { B.sent = B.busy ? .14 : .3; this.send(B); } }
+    for (const B of this.live.values()) { B.age += dt; if (B.by) { this.follow(B, dt); continue; } if (me.dead && net.on) { const [x, z] = this.where(B.b); if (net.close(x, z, NEAR)) continue; } B.busy = 0; for (const q of B.q) { this.run(B, q, dt); if (!CALM[q.st] && q.st !== 'dead' && q.st !== 'leave' || q.st === 'warn') B.busy = 1; } this.road(B, dt); this.party(B, dt); this.group(B, dt); if (net.on && net.mates.length && (B.sent -= dt) <= 0) { B.sent = B.busy ? .14 : .3; this.send(B); } }
     this.apart(dt); this.draw(dt, view); this.burn(dt); this.tags(dt);
   }
   // who has come close, and who is far enough to be forgotten
@@ -143,8 +143,8 @@ export class Bandits {
   voice(B, f, q) { let o = q, bd = hypot(f.x - q.x, f.z - q.z); for (const p of B.q) if (p !== q && p.st === 'post' && p.act !== 1) { const d = hypot(f.x - p.x, f.z - p.z); if (d < bd && this.sees(p, f.x, f.z, f.y)) { bd = d; o = p; } } return o; }
   // there is something to fight: he says so, and the others hear of it
   engage(B, q, f) {
-    q.route = 0; const dead = f.q && !f.q.man; q.foe = { ...f }; q.lastT = this.t; q.seen = 1; if (q.st !== 'fight') { this.go(q, 'fight', { wait: .35 + random() * .7 * (1.3 - q.m.skill.aim), mv: null }); if (B.warn?.q === q) B.warn = null; if (this.t - B.heard > 9) { B.heard = this.t; this.say(q, dead ? LINES.dead : f.q ? LINES.rival : LINES.fight, 1); } }
-    if (!dead) for (const o of B.q) if (o !== q && !o.foe && CALM[o.st] && hypot(o.x - q.x, o.z - q.z) < 48) { o.foe = { ...f }; o.lastT = this.t; this.go(o, 'fight', { wait: .8 + random() * 1.8, mv: null }); }
+    if (q.out && (!f.q || f.q.man)) return; q.route = 0; const dead = f.q && !f.q.man; q.foe = { ...f }; q.lastT = this.t; q.seen = 1; if (q.st !== 'fight') { this.go(q, 'fight', { wait: .35 + random() * .7 * (1.3 - q.m.skill.aim), mv: null }); if (B.warn?.q === q) B.warn = null; if (this.t - B.heard > 9) { B.heard = this.t; this.say(q, dead ? LINES.dead : f.q ? LINES.rival : LINES.fight, 1); } }
+    if (!dead) for (const o of B.q) if (o !== q && !o.foe && !o.out && CALM[o.st] && hypot(o.x - q.x, o.z - q.z) < 48) { o.foe = { ...f }; o.lastT = this.t; this.go(o, 'fight', { wait: .8 + random() * 1.8, mv: null }); }
   }
   // the whole band: the one who warns, and what they say to each other in the quiet hours
   group(B, dt) {
@@ -180,7 +180,7 @@ export class Bandits {
   party(B, dt) {
     const { b } = B; if (b.k !== 'raid') return; const S = this.st(b.id); if (!S.go) return; const { a } = this, L = B.q.filter(q => q.st !== 'dead' && q.st !== 'leave'), R = B.r ??= { t: 0, k: 0 }; R.t += dt; this.anger(B, S.go, 5); const f = this.folk().find(f => f.name === S.go);
     if (!R.told && f?.me && L.some(q => q.d < 46)) { R.told = 1; a.toast('Somebody is coming towards the garage, and not to say hello.', 1); a.snd.play('heart', .7); } if (!R.said && L.some(q => hypot(q.x - YARD[0], q.z - YARD[1]) < 13)) { R.said = 1; this.say(L[0], LINES.raid, 1); }
-    if (!R.off && (R.t > 260 || !f && R.t > 20 || R.got >= L.length && R.got)) { R.off = 1; const q = L.find(q => q.st === 'post'); if (q) this.say(q, R.got ? LINES.away : LINES.enough, 1); } if (!L.length) { delete S.go; delete S.way; const G = this.st(b.g), k = 'm_' + (f?.name || this.me_); S.last = round(this.now); G[k] = r2(min(.2, (G[k] || 0) + .3)); a.save(); }
+    if (!R.off && (R.t > 260 || !f && R.t > 20 || R.got >= L.length && R.got)) { R.off = 1; const q = L[0]; for (const o of L) { o.out = 1; if (o.st === 'fight' || o.st === 'look') { o.foe = null; this.go(o, 'post'); } } if (q) this.say(q, R.got ? LINES.away : LINES.enough, 1); } if (!L.length) { delete S.go; delete S.way; const G = this.st(b.g), k = 'm_' + (f?.name || this.me_); S.last = round(this.now); G[k] = r2(min(.2, (G[k] || 0) + .3)); a.save(); }
   }
   do_raid(B, q, dt) {
     const R = B.r ??= { t: 0, k: 0 }, { a } = this, S = this.st(B.b.id); q.aim = 0; q.low = 0; if (q.ran && !q.out) q.out = 1; if (R.off || q.out || !S.go) { q.act = 0; q.out = 1; const [X, Z] = S.at, W = S.way || [X, Z]; q.leg_ ??= W.length / 2; const n = max(0, q.leg_ - 1); q.route = n < W.length / 2 - 1; if (this.walk(q, W[n * 2], W[n * 2 + 1], 3, dt) < 1.2 && n) q.leg_ = n; q.gone = (q.gone || 0) + dt; if (hypot(q.x - X, q.z - Z) < 4 || q.d > 70 || q.d > 42 && !q.shown || q.gone > 60 && !q.shown) q.st = 'leave'; return; }
