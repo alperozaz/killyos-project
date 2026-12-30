@@ -155,7 +155,7 @@ export class Net {
   time(dt) { this.t += dt * this.rate; this.srv += dt * this.rate; const e = this.srv - this.t; if (abs(e) > 4) this.t = this.srv; else this.t += e * min(1, dt * 2); const s = this.a.sim.s; s.day = floor(this.t / DAY); s.min = this.t - s.day * DAY; }
   update(dt) {
     if (!this.on || !this.others) return; const { a } = this, { me, sim, horde } = a; if (this.dead) this.time(dt); if (this.lostC !== !!this.dead) document.body.classList.toggle('lost', this.lostC = !!this.dead); this.look(0, dt); this.others.tags(); if (!this.dead && (this.saveT -= dt) < 0) this.keep(1); this.card(dt); this.move(dt); this.shamble(dt); if ((this.pingT = (this.pingT ?? 5) - dt) < 0) { this.pingT = 5; this.send({ k: 'ping', t: 0 }); }
-    if (this.ui && (this.uiT -= dt) < 0) { this.ui = 0; this.uiT = .3; if (!a.loot.drag?.on && /^(loot|bag|bench|build)$/.test(a.panel)) a.draw(); } this.chat(dt);
+    if (this.ui && (this.uiT -= dt) < 0) { this.ui = 0; this.uiT = .3; if (!a.loot.drag?.on && /^(loot|bag|bench|build|cook)$/.test(a.panel)) a.draw(); } this.chat(dt);
     // bodies: two people do not stand in the same place
     if (me.mode === 'free' && !me.swim) for (const p of this.mates) { if (!p.on || p.card.seat || p.card.bed) continue; const dx = me.p.x - p.x, dz = me.p.z - p.z, d = hypot(dx, dz); if (d < .44 && d > 1e-3 && abs(me.p.y - p.y) < 1.2) { me.p.x += dx / d * (.44 - d) * min(1, dt * 8); me.p.z += dz / d * (.44 - d) * min(1, dt * 8); } }
   }

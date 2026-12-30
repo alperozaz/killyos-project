@@ -1,7 +1,7 @@
 // The shops: what state they were left in, what stands inside, and what is still worth taking.
 import * as THREE from 'three';
 import { LAYER as L, CUT, FALL, Quads } from './facade.js';
-import { ITEMS } from './sim.js';
+import { ITEMS, LUGS } from './sim.js';
 import { PEER } from './anims.js';
 import { doorCol } from './blocks.js';
 import { facility } from './rooms.js';
@@ -128,6 +128,8 @@ function inner(s, mat) {
 // a house shows its rooms from this close; further off its windows only shine
 export const NEAR = 24;
 const TMP = new THREE.Vector3();
+// what a rifle or an axe goes into in one piece
+const ROOMY = new Set('ward locker depot gunrack gunwall swords hooks peg stackup truck dbed bed bunk pallet yard'.split(' '));
 export class Shops {
   constructor(app, city) { this.a = app; this.c = city; this.dead = new Map(); this.in = null; this.mine = null; this.up = [1, 1, 1, 1]; this.lid = 0; this.mesh = new Map(); this.light = new THREE.PointLight(0xfff0d8, 0, 16, 1.1); app.scene.add(this.light); city.opened = id => this.a.sim.s.loot?.[id]?.[0] || 0; }
   book(id) { const l = this.a.sim.s.loot; return l[id] ??= [0, 0]; }
@@ -187,7 +189,7 @@ export class Shops {
   // what is still on a shelf once he has been at it, so that it shows
   left(s, f) { const b = this.a.sim.s.box[boxOf(s, f)]; if (!b) return; delete f.has; const o = {}, all = stock(s, f); for (const k in all) { const n = k === 'kit' ? b.i.bandage ? 1 : 0 : ITEMS[k]?.[1] === 'weapon' || k === 'jerry' ? b.w.filter(t => t.k === k).length : b.i[k] || 0; if (n) o[k] = n; } f.has = o; }
   // the window on a shelf, a stall or a counter. mark: the place in the book that says it is empty
-  browse(key, name, l, empty, change, y, wait, filled) { const { a } = this, { loot } = a, was = a.sim.s.box[key], b = loot.book(key, () => l); let hand = 0; PEER.y = y; PEER.z = .52; PEER.low = 0; loot.look({ key, name, i: b.i, w: b.w, empty, filled, change: () => { hand = 1; change?.(); }, shut: () => { if (!was && !hand) delete a.sim.s.box[key]; if (!was && loot.bare(b)) { empty(); change?.(); a.save(); } } }, 'peer', wait); }
+  browse(key, name, l, empty, change, y, wait, filled, tight) { const { a } = this, { loot } = a, was = a.sim.s.box[key], b = loot.book(key, () => l); let hand = 0; PEER.y = y; PEER.z = .52; PEER.low = 0; loot.look({ key, name, i: b.i, w: b.w, empty, filled, tight, change: () => { hand = 1; change?.(); }, shut: () => { if (!was && !hand) delete a.sim.s.box[key]; if (!was && loot.bare(b)) { empty(); change?.(); a.save(); } } }, 'peer', wait); }
   // what the use key does with a piece: search it while there is something to find, then whatever it is good for, and last an empty cupboard to put things in
   offer(s, f) {
     const T = aisle(f), full = !this.took(s, f) && (SHUT[T.t] || Object.keys(stock(s, f)).length); if (full) return { id: 'shelf', s, f, label: this.a.sim.s.box[boxOf(s, f)] ? `Look in the ${T.n} again` : `Search the ${T.n}` };
@@ -198,14 +200,14 @@ export class Shops {
     for (const q of c.around(x, z, 2)) {
       for (const t of q.shops) { if (t.rects ? abs(t.mx - x) > t.mr + 2 || abs(t.mz - z) > t.mr + 2 : abs(t.x - x) > 9 || abs(t.z - z) > 9) continue; const [u, v] = toLocal(t, x, z), d = max(0, -v - .3); if (t.k === 'home' || t.open) a.windows.spot(t, u, v, put); if (t.open) { if ((a.rooms.hinged(t) || a.rooms.door(t).b) && abs(u - t.u) < .8 && v < 0 && d < .8) put(d + abs(u - t.u) * .3 + .3, { id: 'door', s: t, label: a.rooms.doorLabel(t) }); continue; } if (t.k === 'home') { const e = abs(u - t.u); if (e < .8 && v < 0 && d < .8) put(d + e * .3 + .2, { id: 'force', s: t, label: sim.worn('crowbar') ? 'Lever the front door open' : 'Break the front door in' }); continue; } if (abs(u + (t.off || 0)) > (t.w0 ?? t.w) / 2 || v > 0 || d > .7) continue; if (t.st > 1) put(d + .25, { id: 'force', s: t, label: sim.worn('crowbar') ? t.st > 2 ? `Tear the boards off ${t.n}` : `Force the shutter of ${t.n}` : `${t.n}. ${t.st > 2 ? 'Boarded up' : 'Shutter down'}, needs a crowbar` }); else if (!(a.sim.s.loot[t.id]?.[1] & 1)) put(d + .25, { id: 'reach', s: t, label: `Search ${t.n} from the door` }); }
       for (const p of q.pumps) { const d = hypot(p.x - x, p.z - z) - .5; if (d < .9) { const n = this.fuel(p); put(max(.1, d), { id: 'pump', p, label: n > .2 ? `Draw petrol (about ${n.toFixed(0)} L left)` : 'The tanks are dry' }); } }
-      for (const p of q.stalls) { const d = hypot(p.x - x, p.z - z) - (p.r || .9); if (d < .7 && !(sim.s.loot['z' + p.id]?.[1])) put(max(.1, d), p.l && !p.t && sim.s.lug?.k === 'water' && sim.s.lug.l < 39 ? { id: 'fount', p, label: 'Fill the water can' } : { id: 'stall', p, label: p.l || 'Search the stall' }); }
+      for (const p of q.stalls) { const d = hypot(p.x - x, p.z - z) - (p.r || .9); if (d < .7 && !(sim.s.loot['z' + p.id]?.[1])) put(max(.1, d), p.l && !p.t && LUGS[sim.s.lug?.k]?.wet && sim.s.lug.l < LUGS[sim.s.lug.k].max - 1 ? { id: 'fount', p, label: `Fill the ${LUGS[sim.s.lug.k].n.toLowerCase()}` } : { id: 'stall', p, label: p.l || 'Search the stall' }); }
     }
   }
   // what is left in the tanks under the forecourt, shared by all its pumps
   fuel(p) { const l = this.a.sim.s.loot['f' + p.id]; const [x, z] = p.id.split(',').map(Number); return l ? l[1] : 45 + H(x, z, 5) * 95; }
   use(o) {
     const { a, c } = this, { me, sim, toast, horde } = a, face = (x, z) => atan2(x - me.p.x, z - me.p.z), work = (yaw, dur, bar, end, key = 'search') => a.go([me.p.x, me.p.z, yaw], () => a.perform(key, { dur, kind: 'work', bar, end: () => { a.free(); end(); a.draw(); a.save(); } })), loose = (k, x, z) => stock({ x, z }, { t: k, i: 0 });
-    if (o.id === 'shelf') { const { s, f } = o, T = aisle(f), [u, v] = toLocal(s, me.p.x, me.p.z), [x, z] = toWorld(s, max(f.u - f.w / 2, min(f.u + f.w / 2, u)), max(f.v - f.d / 2, min(f.v + f.d / 2, v))); return a.go([me.p.x, me.p.z, face(x, z)], () => { if (SHUT[T.t]) a.snd.play('lid', .5); this.browse(boxOf(s, f), `${T.n[0].toUpperCase()}${T.n.slice(1)}`, this.took(s, f) ? {} : stock(s, f), () => this.empty(s, f, 1), () => { this.left(s, f); this.redraw(s); }, max(.55, min(1.25, f.h * .8)), SHUT[T.t] ? .9 : .5, () => this.empty(s, f, 0)); }); }
+    if (o.id === 'shelf') { const { s, f } = o, T = aisle(f), [u, v] = toLocal(s, me.p.x, me.p.z), [x, z] = toWorld(s, max(f.u - f.w / 2, min(f.u + f.w / 2, u)), max(f.v - f.d / 2, min(f.v + f.d / 2, v))); return a.go([me.p.x, me.p.z, face(x, z)], () => { if (SHUT[T.t]) a.snd.play('lid', .5); this.browse(boxOf(s, f), `${T.n[0].toUpperCase()}${T.n.slice(1)}`, this.took(s, f) ? {} : stock(s, f), () => this.empty(s, f, 1), () => { this.left(s, f); this.redraw(s); }, max(.55, min(1.25, f.h * .8)), SHUT[T.t] ? .9 : .5, () => this.empty(s, f, 0), !ROOMY.has(T.t)); }); }
     if (o.id === 'reach') return a.go([me.p.x, me.p.z, o.s.a + PI], () => this.browse(`${o.s.id}|r`, o.s.n, loose((STORE[o.s.k] || STORE.junk)[0][0], o.s.x, o.s.z), () => { this.book(o.s.id)[1] |= 1; }, null, 1, .9));
     // a locked front door: quietly with a crowbar, or with his shoulder, which the whole street hears
     if (o.id === 'force' && o.s.k === 'home') { const { s } = o, bar = o.how ? o.how === 'bar' : sim.worn('crowbar'), [X, Z] = toWorld(s, s.u, -.62); if (o.how === 'bar' && !sim.worn('crowbar')) return toast('He has no crowbar on him.', 1); return a.go([X, Z, s.a + PI], () => { let n = 0; a.perform('standwork', { dur: (bar ? 3.4 : 5.2) / sim.rate('pry'), skill: 'pry', kind: 'work', bar: bar ? 'Crowbar: levering the door open' : 'Shoulder to the door', tick: k => { if (!bar && k > .25 + n * .25 && n < 3) { n++; a.snd.play('crash', .35); horde.noise(s.x, s.z, 17, .4, 'crash'); } }, end: () => { this.book(s.id)[0] = 1; Object.assign(a.rooms.own(s), { c: 0, b: 0, hp: 60, br: bar ? 0 : 1 }); if (!bar) sim.exert?.(.18); horde.noise(s.x, s.z, (bar ? 8 : 22) * (1 - .4 * sim.skill('pry')), .5, 'crash'); sim.did('pry', 3); a.snd.play('crash', bar ? .35 : .8); if (bar) a.fight.wear(.006, 'crowbar'); a.free(); c.redo(s); toast(bar ? 'The lock gives. It was quiet enough.' : 'The door flies open. Everything nearby heard that.'); a.draw(); a.save(); } }); }); }

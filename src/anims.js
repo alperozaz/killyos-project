@@ -403,6 +403,7 @@ Object.assign(ANIMS, {
   readup: { name: 'Read standing', loop: 1, book: [0, 1.19, .345], f: (p, t) => { stand(p, t); p.spRX = .05; book(p, t, 1.19); } },
   eatsit: { ...ANIMS.eat, f: sat(ANIMS.eat.f) }, drinksit: { ...ANIMS.drink, f: sat(ANIMS.drink.f) },
   cook: { name: 'Cook', loop: 1, prop: 'spoon', pan: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.075, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },
+  boil: { name: 'Stir a pot', loop: 1, prop: 'spoon', pot: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.115, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },
   idlewarm: { name: 'Warm his hands', loop: 1, f: (p, t) => { stand(p, t); const r = .012 * sin(t * 7); p.spRX = .16; p.hdRX = .22; hold(p, 'R', 1, [-.13 + r, .98, .36], [.12, .35, .9], [.85, .4, -.1], .12); hold(p, 'L', 1, [.13 - r, .98, .36], [-.12, .35, .9], [-.85, .4, -.1], .12); } },
 });
 export { upper, resetPose, newPose, mixPose, fist, front, HELD };

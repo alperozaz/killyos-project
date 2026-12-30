@@ -74,7 +74,7 @@ export class Cabin {
   // ---------- the bag, and the list on F ----------
   // the front of the car lies beside the bag, and on a saddle the ground does
   bag() {
-    const { a } = this, c = this.car, { cars, loot } = a; if (!this.ready) return a.toast(this.why(), 1); if (!c) return a.open('bag'); const p = { id: 'door' }, key = cars.key(c, p), claim = 'b|' + key, show = () => { const b = cars.goods(c, p); loot.show({ key, name: `Front of the ${a.drive.name(c)}`, i: b.i, w: b.w, empty: () => { cars.rec(c)[1] |= 1; }, filled: () => { cars.rec(c)[1] &= ~1; }, change: () => cars.fill(c), none: 'Nothing on the seats.', shut: () => a.net.drop(claim) }); };
+    const { a } = this, c = this.car, { cars, loot } = a; if (!this.ready) return a.toast(this.why(), 1); if (!c) return a.open('bag'); const p = { id: 'door' }, key = cars.key(c, p), claim = 'b|' + key, show = () => { const b = cars.goods(c, p); loot.show({ key, name: `Front of the ${a.drive.name(c)}`, i: b.i, w: b.w, empty: () => { cars.rec(c)[1] |= 1; }, filled: () => { cars.rec(c)[1] &= ~1; }, change: () => cars.fill(c), none: 'Nothing on the seats.', tight: 1, shut: () => a.net.drop(claim) }); };
     a.claim(claim, show, 'Somebody is already going through the front.');
   }
   // the best thing at hand for hunger or thirst
