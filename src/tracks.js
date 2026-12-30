@@ -88,6 +88,6 @@ export class Tracks {
     if (me.mode === 'free' && me.lie > .6) this.drag(me, me.p.x, me.p.z, me.p.y, .27, 4, 0, 1.6); else if ((me.mode === 'free' || me.mode === 'goto') && !me.swim && !me.hop && !me.dead) this.walk(me, a.hero.rig, me.p.x, me.p.y, me.p.z, dt);
     for (const p of net.who?.values?.() || []) if (p.on && p.H && !p.dead && !p.card.seat && !p.card.bed && near(p)) this.walk(p, p.H.rig, p.x, p.y, p.z, dt);
     for (const q of a.horde.list) if (q.st !== 'dead' && near(q)) this.shuffle(q);
-    a.bs.forEach((q, i) => { if (near(q)) this.bike(q, sim.s.bikes[i].model === 'alpx'); }); for (const c of a.drive.list) if (near(c)) this.car(c);
+    a.bs.forEach((q, i) => { if (near(q)) this.bike(q, sim.s.bikes[i].model === 'alpx'); }); for (const c of a.drive.list) if (near(c)) this.car(c); a.roll.lines((o, x, z, y, w, col, i) => this.drag(o, x, z, y, w, col, i, .4));
   }
 }

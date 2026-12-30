@@ -13,11 +13,12 @@ const locked = c => { const v = sin(c.x * 12.99 + c.z * 78.23) * 43758.5; return
 export { NAME as CALLED, body };
 // ---------- jerrycans, crates and tyres in the boot ----------
 // how wide and how long each one stands, and how much height and length there is to load
-const FOOT = { jerry: [.19, .35], water: [.19, .31], crate: [.52, .41], tyre: [.62, .62], wheel: [.62, .62], mwheel: [.65, .65], batt: [.19, .28], rad: [.60, .12], gasb: [.32, .32], ...Object.fromEntries(Object.entries(MADE).map(([k, K]) => [k, [K.w, K.d]])), ...Object.fromEntries(Object.entries(CARGO).map(([k, K]) => [k, K.foot])) }, HIGH = { hatch: .60, suv: .75, van: 1.35, pickup: .80, truck: 1.05 }, LONG = { van: 2.3, pickup: 1.75, truck: 3.0 };
+const FOOT = { jerry: [.19, .35], water: [.19, .31], crate: [.52, .41], tyre: [.62, .62], wheel: [.62, .62], mwheel: [.65, .65], batt: [.19, .28], rad: [.60, .12], gasb: [.32, .32], cycle: [.36, 1.66], skate: [.22, .82], ...Object.fromEntries(Object.entries(MADE).map(([k, K]) => [k, [K.w, K.d]])), ...Object.fromEntries(Object.entries(CARGO).map(([k, K]) => [k, K.foot])) }, HIGH = { hatch: .60, suv: .75, van: 1.35, pickup: .80, truck: 1.05 }, LONG = { van: 2.3, pickup: 1.75, truck: 3.0 };
 // packed as they would really go in, the big ones first: { t, x, z: the middle of it, y, a, b, h, r: turned }. x runs across from the left, z from where loading begins. What finds no room is left out
-export function pack(l, w, d, H) {
+// over: on a roof, where the ends of a bicycle may stick out
+export function pack(l, w, d, H, over) {
   const out = [], e = 1e-6, big = t => FOOT[t.k][0] * FOOT[t.k][1]; for (const t of [...l].sort((p, q) => big(q) - big(p))) {
-    const [A, B] = FOOT[t.k], h = LUGS[t.k].h; let hit = null; if (LUGS[t.k].two) for (const o of out) if (o.t.k === t.k) { const y = max(...out.filter(q => q.x === o.x && q.z === o.z).map(q => q.y + q.h)); if (y + h <= H + e) { hit = { x: o.x, z: o.z, y, r: o.r }; break; } }
+    const A = FOOT[t.k][0], B = over && LUGS[t.k].roll ? min(FOOT[t.k][1], d) : FOOT[t.k][1], h = LUGS[t.k].h; let hit = null; if (LUGS[t.k].two) for (const o of out) if (o.t.k === t.k) { const y = max(...out.filter(q => q.x === o.x && q.z === o.z).map(q => q.y + q.h)); if (y + h <= H + e) { hit = { x: o.x, z: o.z, y, r: o.r }; break; } }
     const X = [0, ...out.map(o => o.x + o.a / 2)].sort((p, q) => p - q), Z = [0, ...out.map(o => o.z + o.b / 2)].sort((p, q) => p - q); for (const r of A === B ? [0] : [0, 1]) { const a = r ? B : A, b = r ? A : B; for (const z of Z) { if (hit || z + b > d + e) break; for (const x of X) if (x + a <= w + e && !out.some(o => x < o.x + o.a / 2 - e && x + a > o.x - o.a / 2 + e && z < o.z + o.b / 2 - e && z + b > o.z - o.b / 2 + e)) { hit = { x: x + a / 2, z: z + b / 2, y: 0, r }; break; } } }
     // parts for cars are flat enough to lie on what is in there already
     if (!hit) for (const o of out) { if (hit) break; if (!LUGS[t.k].foot && !LUGS[o.t.k].foot || !LUGS[o.t.k].two) continue; for (const r of [0, 1]) { const a = r ? B : A, b = r ? A : B; if (a > w + e || b > d + e || o.a * o.b < a * b * .3) continue; const x = min(w - a / 2, max(a / 2, o.x)), z = min(d - b / 2, max(b / 2, o.z)), y = max(...out.map(q => abs(q.x - x) < (q.a + a) / 2 - e && abs(q.z - z) < (q.b + b) / 2 - e ? q.y + q.h : 0)); if (y + h <= H + e) { hit = { x, z, y, r }; break; } } }
@@ -107,7 +108,7 @@ export class Cars {
   }
   // ---------- big things, out of his arms and into the boot ----------
   // the floor in there: how wide, how long, how high, and the packing turned into places on the car. A boot fills from the back seats, an open bed or a van from the tail
-  bay(c, l, p) { if (p?.id === 'roof') { const T = topOf(c.k), w = T.w * 2 - .05, d = T.f - T.e + .22; return { d, open: 1, list: pack(l, w, d, .95).map(o => ({ ...o, x: o.x - w / 2, y: T.y + .012 + o.y, z: T.e - .11 + o.z })) }; } const K = body(c.k), T = K.bed || K.tub, open = LONG[c.k], w = T[2] * 1.8, d = open || abs(T[0] - T[1]) - .08; return { d, open, list: pack(l, w, d, HIGH[c.k] || .47).map(o => ({ ...o, x: o.x - w / 2, y: T[3] + .012 + o.y, z: open ? T[1] + .06 + o.z : T[0] - .04 - o.z })) }; }
+  bay(c, l, p) { if (p?.id === 'roof') { const T = topOf(c.k), w = T.w * 2 - .05, d = T.f - T.e + .22; return { d, open: 1, list: pack(l, w, d, .95, 1).map(o => ({ ...o, x: o.x - w / 2, y: T.y + .012 + o.y, z: T.e - .11 + o.z })) }; } const K = body(c.k), T = K.bed || K.tub, open = LONG[c.k], w = T[2] * 1.8, d = open || abs(T[0] - T[1]) - .08; return { d, open, list: pack(l, w, d, HIGH[c.k] || .47).map(o => ({ ...o, x: o.x - w / 2, y: T[3] + .012 + o.y, z: open ? T[1] + .06 + o.z : T[0] - .04 - o.z })) }; }
   big(b) { return b ? b.w.filter(t => LUGS[t.k]) : []; }
   // what keeps him from lifting the lid
   barred(c, p) { return p.id !== 'roof' && c.wreck === undefined && !OPEN.has(c.k) && this.shutTight(c) && !(this.rec2(c) & 2); }

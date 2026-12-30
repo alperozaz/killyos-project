@@ -83,7 +83,7 @@ export class Arms {
 
   // ---------- every frame ----------
   update(dt) {
-    const { a } = this, { me } = a, s = a.sim.s; this.t += dt; const sat = me.wheels || me.mode === 'row'; if (this.stale || this.lookKey !== a.hero.look || this.set !== s.slots || this.sat !== sat) { this.set = s.slots; this.sat = sat; this.dress(); } if (this.wall !== s.rack.length + s.rack.map(i => i.k).join()) this.hang(); const h = this.held, chop = me.act?.key === 'chop' ? s.slots.indexOf(a.sim.can('chop')) : -1; this.show(h, chop, me.act?.bed || me.act?.seat);
+    const { a } = this, { me } = a, s = a.sim.s; this.t += dt; const sat = me.wheels && me.mode !== 'roll' || me.mode === 'row'; if (this.stale || this.lookKey !== a.hero.look || this.set !== s.slots || this.sat !== sat) { this.set = s.slots; this.sat = sat; this.dress(); } if (this.wall !== s.rack.length + s.rack.map(i => i.k).join()) this.hang(); const h = this.held, chop = me.act?.key === 'chop' ? s.slots.indexOf(a.sim.can('chop')) : -1; this.show(h, chop, me.act?.bed || me.act?.seat);
   }
   // h: the one in his hand, chop: the one he works with. Lying or sitting he has them off his back
   show(h, chop, sit) {

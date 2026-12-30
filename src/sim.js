@@ -59,7 +59,7 @@ export const SLOTS = [['Right shoulder', 1], ['Left shoulder', 1], ['Right side'
 // a weapon is a thing of its own: k what it is, e how sound it is, m how many rounds are in it
 export const weapon = (k, e = 1, m) => ({ k, e, ...(WEAPONS[k].gun ? { m: m ?? WEAPONS[k].mix[0] + (Math.random() * (WEAPONS[k].mix[1] - WEAPONS[k].mix[0] + 1) | 0) } : 0) });
 // things too big for a pocket. r, h: size on the ground. two: takes both arms. max: what it holds. kg: empty, and for each unit inside
-export const LUGS = { jerry: { n: 'Jerrycan', r: .17, h: .45, max: 20, u: 'L', kg: [4, .75] }, water: { n: 'Water can', r: .16, h: .42, max: 40, u: 'cups', kg: [1.2, .3] }, crate: { n: 'Crate', r: .27, h: .33, two: 1, kg: [9, 0] }, tyre: { n: 'Tyre', r: .31, h: .136, two: 1, kg: [8, 0] } };
+export const LUGS = { jerry: { n: 'Jerrycan', r: .17, h: .45, max: 20, u: 'L', kg: [4, .75] }, water: { n: 'Water can', r: .16, h: .42, max: 40, u: 'cups', kg: [1.2, .3] }, crate: { n: 'Crate', r: .27, h: .33, two: 1, kg: [9, 0] }, tyre: { n: 'Tyre', r: .31, h: .136, two: 1, kg: [8, 0] }, cycle: { n: 'Bicycle', r: .28, h: .74, two: 1, roll: 1, long: 1.6, kg: [13, 0] }, skate: { n: 'Skateboard', r: .16, h: .13, roll: 2, flat: 1, kg: [2.8, 0] } };
 Object.assign(LUGS, BULK, MADE, CARGO);
 export const WOUNDS = { scratch: { name: 'Scratch', hp: .04, bleed: .02, germs: .004, heal: 10, pain: .08 }, cut: { name: 'Deep cut', hp: .09, bleed: .13, germs: .012, heal: 36, pain: .18 }, bite: { name: 'Bite', hp: .14, bleed: .15, germs: .030, heal: 60, pain: .28 } };
 // where each bike lives in the garage: x, z, heading

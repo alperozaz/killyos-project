@@ -44,6 +44,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
 | `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
 | `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
+| `src/cycles.js` | Bicycles and skateboards: their shapes, colours and figures, and where hands, feet and seat go |
+| `src/roll.js` | Riding them: pedalling, pushing, jumping, tricks, falling, where they are found |
 | `src/wild.js` | The motorcycles and jerrycans left about the map, and the landing places on the beach |
 | `src/cars.js` | Searching a parked car: which door, lock, glass or crowbar, what lies on the seats and in the boot, loading jerrycans, crates and tyres, the fuel in its tank |
 | `src/loot.js`, `src/wares.js` | The loot window and the bag: containers, dragging, weight, heaps on the ground; the shape and icon of every item |
@@ -90,7 +92,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
-| Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off | M map, I bag, H health, B build |
+| Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off. On a bicycle or board Space jumps, and E, Q and C do tricks | M map, I bag, H health, B build |
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload | | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
@@ -113,7 +115,7 @@ Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, a
 
 ## Skills
 
-There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, throwing, driving, riding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
+There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, throwing, driving, riding, cycling, skateboarding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
 
 ## Weapons and equipment
 
@@ -216,6 +218,25 @@ The parts have to be found. They lie in car and motorcycle workshops, scrapyards
 There the workshop screen (right click on the car, *Work on the car*, or the Motorcycle button beside it) shows the car with anything tried on, free of charge, and says what is missing. *Fit it* takes the parts out of his arms, off the ground, or out of a boot or bed within 14 metres, and he walks round the car and bolts them on one by one. Old parts are laid beside it.
 
 A winch pulls the car six metres ahead, to a tree if there is one, to a stake in the ground if not: out of a ford, or off the sand.
+
+## Bicycles and skateboards
+
+BMXs, mountain bikes and city bikes with a basket stand and lie about the map, and so do skateboards: by the front doors of houses, in parks and playgrounds, at the school and the sports pitches, and mountain bikes where paths meet the woods. There are about seventy. Some bicycles have a flat tyre, which a tube patch mends.
+
+F rides one, a right click also picks it up. A board hangs from one hand and is ridden from there with F; a bicycle takes both arms. Either goes into a van or onto a truck bed, a board into any boot, and a bicycle onto a roof rack with its ends sticking out.
+
+They need no fuel and make next to no noise: a bicycle is heard a few metres off, a board on asphalt further. What they cost is breath, uphill and with Shift most of all. Boards roll on hard ground only and stop dead at a kerb he does not jump; mountain bikes manage grass, dirt and sand far better than city bikes.
+
+| | Skateboard | Bicycle |
+| --- | --- | --- |
+| Space, held longer for more | ollie | bunny hop |
+| A or D in the air | 180, 360 | 180, 360 |
+| E in the air | kickflip; with S shove-it, with Shift 360 flip | tailwhip; with S the other way |
+| Q in the air | heelflip; with S or Shift its variants | barspin |
+| S or W again, high in the air | | backflip, frontflip |
+| C | manual, a grab in the air | wheelie, no hands in the air |
+
+Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
 
 ## Petrol stations
 

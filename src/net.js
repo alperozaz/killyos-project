@@ -7,6 +7,7 @@ import { Others } from './others.js';
 import { PARK } from './sim.js';
 import { FRESH_LOOK, HEAD, randomLook, tidy } from './look.js';
 import { tidyCfg } from './garage.js';
+import { isRoll } from './cycles.js';
 const { hypot, abs, min, max, round, floor } = Math, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), DAY = 1440, near = (a, b, e = .012) => abs(a - b) < e;
 const PIECE = ['t', 'x', 'z', 'r', 'w', 'lv', 'hp', 'p', 'up', 'o', 'age', 'wet', 'fuel', 'lit', 'v', 'paid'], ZERO = new Set(['x', 'z', 'r', 'p', 'up', 'age', 'wet', 'v']);
 // how often each part of the place is looked over for changes, in seconds
@@ -137,8 +138,8 @@ export class Net {
     const { horde } = this.a; for (let i = 1; i + 28 <= v.byteLength; i += 28) { const z = horde.read(v, i); if (t === 3) horde.take(z); else horde.echo(z); }
   }
   // he sat down at a wheel, or got up from one
-  seated(p) { const s = p.card.seat; if (p.veh) this.free(p); if (!s) return; if (s.k === 'boat') { this.boatBy = p.id; this.boatWas ??= this.a.sim.s.boat.slice(); p.veh = { boat: 1 }; return; } if (s.k === 'pass') return; const q = this.vehicle(s); if (q) { q.by = p.id; p.veh = q; } }
-  free(p) { const q = p.veh; p.veh = null; if (!q) return; if (q.boat) { this.boatBy = 0; Object.assign(this.a.boat, { guest: null, v: 0, turn: 0, amt: 0 }); return; } if (q.by !== p.id) return; q.by = 0; q.v = 0; q.dist = 0; q.steer = q.lean === undefined ? 0 : .32; q.air = 0; q.brake = 0; q.thr = 0; if (q.up !== undefined) q.up = 0; }
+  seated(p) { const s = p.card.seat; if (p.veh) this.free(p); if (!s) return; if (s.k === 'boat') { this.boatBy = p.id; this.boatWas ??= this.a.sim.s.boat.slice(); p.veh = { boat: 1 }; return; } if (s.k === 'roll') { p.veh = { onroll: 1, t: s.t || { k: 'skate' } }; return; } if (s.k === 'pass') return; const q = this.vehicle(s); if (q) { q.by = p.id; p.veh = q; } }
+  free(p) { const q = p.veh; p.veh = null; if (!q || q.onroll) return; if (q.boat) { this.boatBy = 0; Object.assign(this.a.boat, { guest: null, v: 0, turn: 0, amt: 0 }); return; } if (q.by !== p.id) return; q.by = 0; q.v = 0; q.dist = 0; q.steer = q.lean === undefined ? 0 : .32; q.air = 0; q.brake = 0; q.thr = 0; if (q.up !== undefined) q.up = 0; }
   // the motorcycle or car a seat belongs to
   vehicle(s) { return !s ? null : s.k === 'bike' || s.v === 'bike' ? this.a.bs[s.i] : this.a.drive.list.find(c => c.id === s.i) || null; }
   driver(q) { return q?.by ? this.who.get(q.by) : null; }
@@ -160,8 +161,8 @@ export class Net {
   // what the others have to know to draw him. Only what is new is sent
   card(dt) {
     if ((this.pubT -= dt) > 0) return; this.pubT = .12; const { a } = this, { me, sim, arms, carry, drive } = a, s = sim.s, A = me.act, chop = A?.key === 'chop' ? s.slots.indexOf(sim.can('chop')) : -1; const o = {
-      look: a.look(), sl: s.slots.map(i => i ? i.k : 0), at: chop >= 0 ? chop : arms.held, h: a.holds || [], lug: s.lug ? s.lug.k : 0, hp: round(s.hp * 20) / 20, wn: s.wounds.filter(w => !w.on).length, dw: s.wounds.filter(w => !w.clean).length, zz: A?.kind === 'sleep' ? 1 : 0, bed: A?.bed || A?.seat ? 1 : 0, away: this.hid > 20 ? 1 : 0,
-      seat: me.mode === 'ride' ? { k: 'bike', i: a.bs.indexOf(a.bike()) } : me.mode === 'drive' && drive.at ? { k: 'auto', i: drive.at.id } : me.mode === 'row' ? { k: 'boat' } : me.mode === 'pass' ? { k: 'pass', ...me.host } : 0,
+      look: a.look(), sl: s.slots.map(i => i ? i.k : 0), at: chop >= 0 ? chop : arms.held, h: a.holds || [], lug: s.lug ? isRoll(s.lug) ? `${s.lug.k}:${s.lug.c || ''}:${s.lug.p || 0}` : s.lug.k : 0, hp: round(s.hp * 20) / 20, wn: s.wounds.filter(w => !w.on).length, dw: s.wounds.filter(w => !w.clean).length, zz: A?.kind === 'sleep' ? 1 : 0, bed: A?.bed || A?.seat ? 1 : 0, away: this.hid > 20 ? 1 : 0,
+      seat: me.mode === 'ride' ? { k: 'bike', i: a.bs.indexOf(a.bike()) } : me.mode === 'drive' && drive.at ? { k: 'auto', i: drive.at.id } : me.mode === 'row' ? { k: 'boat' } : me.mode === 'roll' && s.roll ? { k: 'roll', t: { k: s.roll.k, c: s.roll.c, p: s.roll.p } } : me.mode === 'pass' ? { k: 'pass', ...me.host } : 0,
     }; const d = {}; let n = 0; for (const k in o) { const t = JSON.stringify(o[k]); if (this.pub[k] !== t) { this.pub[k] = t; d[k] = o[k]; n = 1; } } if (n) this.send({ k: 'me', o: d });
   }
   move(dt) { if (this.dead || (this.moveT -= dt) > 0) return; const { me } = this.a, busy = me.wheels || me.swing > 0 || me.mode === 'row', any = this.mates.length && min(...this.mates.map(p => hypot(p.at[0] - me.p.x, p.at[1] - me.p.z))) < 340; this.moveT = !any ? 1 : busy ? .066 : me.v > .1 || me.mode === 'act' || me.rdy > 0 ? .1 : .2; const b = this.others.pack(); if (b && this.line.ws.readyState === 1) this.line.ws.send(b); }
