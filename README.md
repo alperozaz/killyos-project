@@ -57,6 +57,10 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/choose.js` | The list a right click, or holding F, opens: everything that can be done with that thing, what it costs, and why not |
 | `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
 | `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
+| `src/cabin.js` | What he does without getting out: bag, food, bandages and sleep from the seat or the saddle, the windows, leaning out with a gun |
+| `src/keys.js` | Keys of cars and motorcycles as things in the bag, copies cut at the workbench, hot-wiring, whose vehicles the map shows |
+| `src/bonnet.js` | The bonnet sheet: every part in its slot, a line to its place in the picture, dragged out and in |
+| `src/haul.js` | Motorcycles rolled onto trucks, pickups and into vans, and taken along |
 | `src/spares.js` | Batteries, wheels, radiators, plugs, bulbs and oil out of one vehicle and into another |
 | `src/tuning.js`, `src/bodykit.js`, `src/workshop.js` | Parts for cars: the tables (what fits what, weight, effect, where they lie), their shapes, and the workshop screen, fitting, taking off and the winch |
 | `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
@@ -214,9 +218,27 @@ The noise is made where the thing lands, so the dead go there, and those who hav
 
 ## Cars and motorcycles
 
-Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
+Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. A look under the bonnet opens the bonnet sheet (below). An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
 
 Eighteen motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
+
+### From the seat
+
+Passengers do everything he does on foot: open the bag and the front of the car beside it, eat, drink, bandage, take pills, read, reload and sleep. The driver needs the vehicle to stand still for that; on the move he manages a drink or a snack. A right click or F held down lists it all, a tap of F gets out. It works from the saddle of a motorcycle as well.
+
+With a gun drawn Q leans out to the left and E to the right, winding the window down first if it is not down or broken already. The cursor aims, a click shoots, the same key sits him back. The driver, and whoever rides a motorcycle, has one hand for it: pistols only, less steady, and so is the steering. Passengers use any gun. Whoever sits next to him is in the way on that side, and the dead can get hold of him while he hangs out.
+
+### Keys
+
+Every car and motorcycle has its own key. He takes it along when he gets out, and it can be lost, dropped, put away or handed to a friend. With a tool kit he takes the pattern of a lock, and at a workbench cuts a key to it from scrap. Hot-wiring takes about six seconds with Space held down and works for one trip, but a vehicle is his, and on his map, only while he has a key to it. A vehicle he has used is never cleared away, with a key or without.
+
+### Motorcycles taken along
+
+A pickup and a van take one motorcycle, a truck two. Stand her within a few metres of the tail and right-click either of them. It takes two planks for a ramp, from his bag, the vehicle or a pile close by, or a friend who lifts the other end. She stands on the bed without being tied down and never falls off. Other things still fit beside or behind her. She comes down the same way. Bicycles go in like any other thing carried by hand.
+
+### Parts
+
+A look under the bonnet opens a sheet with a picture of the vehicle and a slot for each part: battery, radiator, spark plugs, oil, fuel, headlamps and the four wheels, each with a line to where it sits and a bar for its condition. Parts are dragged out and in, or clicked. Plugs, bulbs and oil go into the bag; a battery, a radiator or a wheel into his arms, or into any open boot close by.
 
 Parts move from one vehicle to another. With the bonnet open the right-click list offers the battery, the radiator, the four spark plugs, the oil and the headlight bulbs, each with the state it is in; the wheels come off at the side. Batteries, radiators and wheels are carried by hand, and lie, stack and ride in boots like anything else. A wheel fits its own size of vehicle: cars; 4x4s, pickups and vans; lorries and buses. A car without a wheel stands on a wooden block. On a motorcycle the repair screen takes out and fits spark plug, battery, chain, carburettor, brake pads, bulb and both wheels. A third of all boots hold a spare wheel, and workshops and petrol stations sell what is missing. `src/spares.js` is all of it.
 
