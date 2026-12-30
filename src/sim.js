@@ -6,6 +6,7 @@ import { PIECES, PIECEKG } from './garb.js';
 import { MORE, ALSO, GOODS, BULK, MADE } from './armoury.js';
 import { strays, CANS } from './wild.js';
 import { CARGO } from './tuning.js';
+import { CRAFTS } from './crude.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 // Needs run 0 (fine) to 1 (critical). Modelled on Project Zomboid's moodle system.
 export const NEEDS = {
@@ -78,6 +79,7 @@ export const RECIPES = [
   { id: 'loom', name: 'Wiring loom', need: { wire: 2, tape: 1 }, tool: 'Soldering iron', t: 6, note: 'For the headlight' }, { id: 'link', name: 'Master link', need: { nails: 2 }, tool: 'Bench vise', t: 5, note: 'Filed from nail stock. It will hold.' }, { id: 'bat', name: 'Nail bat', need: { plank: 1, nails: 6 }, tool: 'Claw hammer', t: 6, note: 'Longer reach than the wrench' },
   { id: 'plank', n: 3, name: 'Planks, three', need: { log: 1 }, tool: 'Hand saw', t: 5, note: 'Fell trees with the axe for logs' }, { id: 'nails', n: 10, name: 'Nails, ten', need: { scrap: 1 }, tool: 'Bench vise', t: 4, note: 'Cut and pointed from scrap' }, { id: 'sheet', name: 'Metal sheet', need: { scrap: 4 }, tool: 'Claw hammer', t: 6, note: 'Beaten flat, for facing walls' }, { id: 'barb', n: 2, name: 'Barbed wire, two', need: { scrap: 1, wire: 1 }, tool: 'Pliers', t: 6, note: 'Slows and cuts whatever walks into it' }, { id: 'bandage', name: 'Bandage', need: { rag: 2 }, tool: 'Shears', t: 3, note: 'Stops bleeding' },
 ];
+RECIPES.push(...CRAFTS);
 const STOCK = { plug: 3, cleaner: 2, acid: 2, oil: 4, lube: 2, bulb: 2, pads: 2, sand: 10, polish: 10, paint: 14 };
 // what is lying around the garage to start building with
 const KIT = { plank: 18, nails: 70, sheet: 4, scrap: 8, barb: 4, tin: 4, rag: 4, bandage: 2, disinfect: 1, seed: 4, axe: 1 };

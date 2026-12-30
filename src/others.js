@@ -80,12 +80,12 @@ export class Others {
   // what he holds. Every one of them needs his own copy of it
   prop(p, k) { if (typeof k === 'string' && k.startsWith('t:')) { const T = this.a.toss, i = k.slice(2); return T.can(i) ? p.props[k] ??= T.make(i) : null; } const src = this.a.props[k]; if (!src || !Object.hasOwn(this.a.props, k)) return null; return p.props[k] ??= src.clone(true); }
   hands(p, [r, l, guitar, flat]) {
-    const { H } = p, G = H.group; H.hold('R', r ? this.prop(p, r) : null); H.hold('L', l ? this.prop(p, l) : null); if (p.gt !== guitar) { p.gt = guitar; const g = this.prop(p, 'guitar'); if (guitar) { G.add(g); g.position.set(-.13, .79, .175); g.rotation.set(-.10, .06, .40); } else g.removeFromParent(); }
+    const { H } = p, G = H.group; H.hold('R', r ? this.prop(p, r) : null); H.hold('L', l ? this.prop(p, l) : null); this.a.bows.string(H); if (p.gt !== guitar) { p.gt = guitar; const g = this.prop(p, 'guitar'); if (guitar) { G.add(g); g.position.set(-.13, .79, .175); g.rotation.set(-.10, .06, .40); } else g.removeFromParent(); }
     const k = flat?.[0]; if (p.fl !== k) { if (p.fl) this.prop(p, p.fl)?.removeFromParent(); p.fl = k; } if (k) { const q = this.prop(p, k); if (q) { G.add(q); q.visible = true; q.position.set(+flat[1] || 0, +flat[2] || 0, +flat[3] || 0); q.rotation.set(k === 'book' ? .62 : 0, 0, 0); } }
   }
   // his weapons hang on him the way mine do on me
   arms(p, bare) {
-    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat; if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const k = !bare && card.sl?.[n]; return k && Object.hasOwn(a.props, k) ? { k } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed);
+    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat; if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const k = !bare && card.sl?.[n]; return k && Object.hasOwn(a.props, k) ? { k } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed, card.seat?.k === 'auto' || card.seat?.of?.k === 'auto');
   }
 
   // ---------- names over their heads ----------

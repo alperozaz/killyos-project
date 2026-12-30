@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { rod, box, rbox, turn, ball, pipe, loft, ring, Kit, at } from './geo.js';
 import * as T from './tex.js';
+import { crudeProps } from './crudeparts.js';
 const P = (color, specular = 0x444444, shininess = 40, env = 0) => { const m = new THREE.MeshPhongMaterial({ color, specular, shininess }); if (env) { m.envMap = T.envTex(); m.combine = THREE.MixOperation; m.reflectivity = env; } return m; };
 export const M = { chrome: P(0xa9adb2, 0xffffff, 90, .55), steel: P(0x6d7073, 0x999999, 40, .12), red: P(0x9c2015, 0xffaaaa, 60), wood: P(0x7a4e2a, 0x332211, 14), dark: P(0x1c1b1b, 0x444444, 20), tin: P(0x9b9a92, 0xcccccc, 50, .25), label: P(0xb5562a), glass: P(0x3f2410, 0xffeebb, 100, .12), cream: P(0xd8cba8, 0x222222), blue: P(0x2c5674, 0x99bbdd, 60), brass: P(0xb58a3c, 0xffdd99, 60, .2), top: P(0xb8692c, 0xffddaa, 80, .06), olive: P(0x454b33, 0x333326, 16), leather: P(0x2e2019, 0x443322, 18), rubber: P(0x19191a, 0x222222, 10), ply: P(0x8d6c42, 0x221a10, 8), can: P(0x8a2318, 0x996655, 34), jug: P(0x2f6a94, 0x88aacc, 40), white: P(0xc9c6b8, 0x555555, 30) };
 export const mk = f => { const k = new Kit(); f(k); return k.build(m => M[m]); };
 // guns are drawn pointing along +Z with the sights at +Y, then turned into the fist. RAKE: how far the fist leans forward round the grip
-export const RAKE = { pistol: .20, shotgun: .78, rifle: .78, g3: .30 };
+export const RAKE = { pistol: .20, shotgun: .78, rifle: .78, g3: .30, cross: .78 };
 // a blade: [how far along, its edge, its back], half as thick as t at the back of it
 const blade = (L, t, n = 2) => loft(L.map(([z, a, b], i) => [z, i === L.length - 1 ? .0006 : t * (1 - .35 * i / L.length), a, b, 2]), 8, n), plate = (pts, t, x = 0, y = 0, z = 0) => at(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q))), { depth: t, bevelEnabled: false }).translate(0, 0, -t / 2), x, y, z, 0, -Math.PI / 2, Math.PI / 2);
 // how each blade runs: [how far along, its edge, its back]. The sheath it hangs in is cut to the same line
@@ -32,7 +33,8 @@ const S40 = Math.sin(40 * Math.PI / 180), C40 = Math.cos(40 * Math.PI / 180), fi
 const EDGE = Math.PI - .70;
 // blades are drawn edge down; turned in the fist so that the edge leads the swing. The face of the pan too
 export const LEAD = -.70; const led = o => { for (const k of [...Object.keys(BLADE), 'skillet']) o[k].traverse(m => m.geometry?.rotateZ(LEAD)); return o; };
-export const makeProps = () => led({
+export const makeProps = () => ({ ...firstProps(), ...crudeProps(mk, fist) });
+const firstProps = () => led({
   pistol: fist(mk(k => { k.add('dark', rbox(.027, .026, .176, .004, 0, .046, .052), rbox(.029, .108, .046, .006, 0, -.012, -.012, .20), box(.024, .012, .030, 0, .030, .062), rod([0, .050, .135], [0, .050, .152], .0065)); k.add('steel', rbox(.028, .030, .192, .004, 0, .074, .050), box(.004, .007, .006, 0, .092, .138), box(.012, .006, .006, 0, .091, -.038)); k.add('dark', ring(.021, .0032, 0, .016, .052), box(.006, .02, .005, 0, .018, .046), box(.0292, .014, .042, 0, .076, .062)); }), 'pistol', [0, .076, .16]),
   shotgun: fist(mk(k => { k.add('steel', rod([.0115, .066, .10], [.0115, .066, .74], .0118, .0108, 10), rod([-.0115, .066, .10], [-.0115, .066, .74], .0118, .0108, 10), rbox(.044, .046, .11, .006, 0, .052, .075), box(.006, .006, .60, 0, .078, .42), ball(.004, 0, .084, .735, 6)); k.add('dark', ring(.026, .0036, 0, .012, .085), box(.006, .022, .005, .005, .014, .082), box(.006, .022, .005, -.005, .014, .094), new THREE.CircleGeometry(.0085, 10).translate(.0115, .066, .7412), new THREE.CircleGeometry(.0085, 10).translate(-.0115, .066, .7412)); k.add('wood', rbox(.044, .034, .25, .012, 0, .042, .26), loft([[-.36, .020, -.066, .058, 2.6], [-.20, .021, -.046, .040, 2.4], [-.08, .017, -.026, .022, 2.2], [.03, .018, -.022, .024, 2.2]], 12, 2).applyMatrix4(new THREE.Matrix4().makeRotationX(-.20)).translate(0, .024, .02)); k.add('dark', rbox(.036, .128, .014, .004, 0, -.050, -.343, -.20)); }), 'shotgun', [0, .066, .76]),
   // bolt-action hunting rifle with a scope

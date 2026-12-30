@@ -9,21 +9,24 @@ export class Guns {
   get W() { const W = WEAPONS[this.k]; return W.gun ? W : null; }
   get left() { return this.a.sim.item?.m || 0; }
   set left(n) { const i = this.a.sim.item; if (i) i.m = n; }
-  get spare() { return this.W ? this.a.sim.n(this.W.ammo) : 0; }
+  // what goes into it: arrows, bolts and stones come in kinds (bows.js)
+  get am() { return this.a.bows.kind(); }
+  get spare() { return this.W ? this.a.sim.n(this.am) : 0; }
+  get verb() { const W = this.W; return W.left ? 'Draw' : W.bow ? 'Shoot' : 'Fire'; }
   // how far a shot may stray: worse on the move, tired, hurt or firing fast; better crouched with the gun held steady
-  get spread() { const { me, sim } = this.a, N = sim.s.needs; return this.W.spread * (1 - .45 * sim.skill('shoot')) * (.55 + (me.steady > .35 ? 0 : .7) + me.v * .42 + (this.a.cabin.on ? min(1.6, this.a.cabin.v * .10) * (this.a.cabin.wheel ? 1.5 : 1) + (this.a.cabin.wheel ? .5 : .1) : 0) + this.heat * .8 + N.pain * .7 + N.tired * .5 + N.exertion * .5 - (me.lie > .8 ? .36 : me.crouch > .5 ? .2 : 0)); }
-  pull() { if (this.load > 0) return; this.want = .55; }
+  get spread() { const { me, sim } = this.a, N = sim.s.needs; return this.W.spread * this.a.bows.sway * (1 - .45 * sim.skill(this.W.bow ? 'bow' : 'shoot')) * (.55 + (me.steady > .35 ? 0 : .7) + me.v * .42 + (this.a.cabin.on ? min(1.6, this.a.cabin.v * .10) * (this.a.cabin.wheel ? 1.5 : 1) + (this.a.cabin.wheel ? .5 : .1) : 0) + this.heat * .8 + N.pain * .7 + N.tired * .5 + N.exertion * .5 - (me.lie > .8 ? .36 : me.crouch > .5 ? .2 : 0)); }
+  pull() { if (this.W.left) return this.a.bows.begin(); if (this.load > 0) return; this.want = .55; }
   reload() {
-    const { a, W } = this; const C = a.cabin; if (!W || this.load > 0 || a.me.mode !== 'free' && !(C.on && !a.me.act)) return; if (a.carry.lug && this.left < W.mag && this.spare) a.carry.drop(); if (this.jam) { this.load = 1.1 * (1 - .35 * a.sim.skill('shoot')); this.fix = 1; a.snd.play('rack'); return; } if (this.left >= W.mag) return a.toast('Already full.'); if (!this.spare) return a.toast(`No ${ITEMS[W.ammo][0].toLowerCase()} left.`, 1); this.load = W.load * (C.on && C.wheel && C.v > 1 ? 1.6 : 1) * (1 + a.sim.s.needs.stress * .4) * (1 - .35 * a.sim.skill('shoot')); this.dur = this.load; this.fix = 0; a.snd.play('magout');
+    const { a, W } = this; const C = a.cabin; if (!W || this.load > 0 || a.me.mode !== 'free' && !(C.on && !a.me.act)) return; if (W.left || W.bow && this.left >= W.mag) return a.bows.swap(); if (a.carry.lug && this.left < W.mag && this.spare) a.carry.drop(); if (this.jam) { this.load = 1.1 * (1 - .35 * a.sim.skill('shoot')); this.fix = 1; a.snd.play('rack'); return; } if (this.left >= W.mag) return a.toast('Already full.'); if (!this.spare) return a.toast(`No ${ITEMS[W.ammo][0].toLowerCase()}${W.bow ? 's' : ''} left.`, 1); this.load = W.load * (C.on && C.wheel && C.v > 1 ? 1.6 : 1) * (1 + a.sim.s.needs.stress * .4) * (1 - .35 * a.sim.skill(W.bow ? 'bow' : 'shoot')); this.dur = this.load; this.fix = 0; if (W.bow) a.sim.exert(.03); a.snd.play(W.bow ? 'span' : 'magout');
   }
-  drop() { this.load = 0; this.want = 0; this.rack = 0; }
+  drop() { this.a.bows.drop(); this.load = 0; this.want = 0; this.rack = 0; }
   update(dt, aimYaw) {
-    const { a, W } = this, { me, sim, snd } = a; this.gap = max(0, this.gap - dt); if (this.rack > 0 && (this.rack -= dt) <= 0) snd.play('rack', .8); this.heat = max(0, this.heat - dt * 1.7); this.kick = max(0, this.kick - dt * 6.5); if (!W || me.mode !== 'free' && !(a.cabin.on && !me.act)) { this.load = this.want = 0; this.line.visible = false; return; }
-    if (this.load > 0 && (this.load -= dt) <= 0) { if (this.fix) { this.jam = 0; a.toast('Cleared.'); } else { const n = min(W.mag - this.left, this.spare); this.left += n; sim.take({ [W.ammo]: n }); a.draw(); a.save(); } this.load = 0; snd.play('rack'); }
+    const { a, W } = this, { me, sim, snd } = a; this.gap = max(0, this.gap - dt); if (this.rack > 0 && (this.rack -= dt) <= 0) snd.play('rack', .8); this.heat = max(0, this.heat - dt * 1.7); this.kick = max(0, this.kick - dt * 6.5); if (!W || me.mode !== 'free' && !(a.cabin.on && !me.act)) { this.load = this.want = 0; this.line.visible = false; return; } if (W.left) { this.load = this.want = 0; this.line.visible = false; return a.bows.tend(dt, aimYaw); }
+    if (this.load > 0 && (this.load -= dt) <= 0) { if (this.fix) { this.jam = 0; a.toast('Cleared.'); } else { const n = min(W.mag - this.left, this.spare); const k = this.am; if (W.bow) sim.item.amm = k; this.left += n; sim.take({ [k]: n }); a.draw(); a.save(); } this.load = 0; snd.play('rack'); }
     if (this.want > 0) { this.want -= dt; if (me.rdy > .82 && this.gap <= 0 && !(this.load > 0)) { this.want = 0; this.shot(aimYaw); } }
-    const on = me.rdy > .6 && !a.eyes.on && !(this.load > 0); this.line.visible = on; if (on) { const p = this.muzzle(), L = min(W.reach, this.stop(p.x, p.z, aimYaw, W.reach)), hot = this.along(aimYaw).length; this.line.position.copy(p); this.line.rotation.set(0, aimYaw, 0); this.line.scale.set(1, 1, L); this.line.material.color.setHex(hot ? 0xff4a2a : 0xffd9a0); }
+    const on = this.W && me.rdy > .6 && !a.eyes.on && !(this.load > 0); this.line.visible = on; if (on) { const p = this.muzzle(), L = min(W.reach, this.stop(p.x, p.z, aimYaw, W.reach)), hot = this.along(aimYaw).length; this.line.position.copy(p); this.line.rotation.set(0, aimYaw, 0); this.line.scale.set(1, 1, L); this.line.material.color.setHex(hot ? 0xff4a2a : 0xffd9a0); }
   }
-  muzzle() { const o = this.a.props[this.k], q = o.userData.muzzle; return o.parent ? o.localToWorld(this.m.copy(q)) : this.m.set(this.a.me.p.x, this.a.me.p.y + 1.4, this.a.me.p.z); }
+  muzzle() { const P = this.a.props, o = P[this.k + '_']?.parent ? P[this.k + '_'] : P[this.k], q = o.userData.muzzle; return o.parent ? o.localToWorld(this.m.copy(q)) : this.m.set(this.a.me.p.x, this.a.me.p.y + 1.4, this.a.me.p.z); }
   // metres until a wall
   stop(x, z, yaw, R) { return max(.5, this.a.sight.ray(x, z, sin(yaw) * R, cos(yaw) * R) * R); }
   // the dead standing in the line of fire, nearest first
@@ -34,7 +37,7 @@ export class Guns {
   friend(yaw, pit, near) { const { me, nav, eyes, net } = this.a, W = this.W, P = this.a.cabin.k > 0 ? this.a.cabin.o : me.p, s = sin(yaw), c = cos(yaw), oy = eyes.on ? eyes.at.y : 0, ox = eyes.on ? eyes.at.x : P.x, oz = eyes.on ? eyes.at.z : P.z; let hit = null; for (const m of net.mates) { if (!m.on || m.card.bed) continue; const dx = m.x - ox, dz = m.z - oz, f = dx * s + dz * c; if (f < .3 || f > min(near, W.reach * 1.5) || abs(dx * c - dz * s) > .27) continue; let y = 1.2; if (pit !== undefined) { y = oy + tan(pit) * f - m.y; if (y < 0 || y > 1.85) continue; } if (!nav.sees(ox, oz, m.x, m.z)) continue; near = f; hit = [f, m, y]; } return hit; }
   shot(yaw) {
     const { a, W } = this, { me, sim, horde, snd, fx, view, eyes, world } = a, fp = eyes.on; if (this.jam) { snd.play('dry'); return a.toast('Jammed. R clears it.', 1); } if (this.left < 1) { snd.play('dry'); this.gap = .3; return this.spare ? this.reload() : a.toast(`Empty, and no ${ITEMS[W.ammo][0].toLowerCase()} left.`, 1); }
-    const edge = sim.item.e; if (edge < .4 && random() < (.4 - edge) * .22) { this.jam = 1; snd.play('dry'); return a.toast('Jammed. R clears it.', 1); }
+    if (W.bow) return a.bows.bolt(yaw); const edge = sim.item.e; if (W.crude && a.bows.burst(edge)) return; if (edge < .4 && random() < (.4 - edge) * .22) { this.jam = 1; snd.play('dry'); return a.toast('Jammed. R clears it.', 1); }
     this.left--; const sp = this.spread, hits = new Map(), mates = new Map(), p = this.muzzle().clone(); let far = null;
     for (let i = 0; i < W.pellets; i++) {
       const u = yaw + bell() * sp, v = fp ? eyes.pitch + bell() * sp * .8 : undefined, T = this.along(u, v)[0], M = a.net.on && this.friend(u, v, T ? T[0] : 1e9); if (M) { const [f, m, y] = M; mates.set(m, (mates.get(m) || 0) + W.dmg * clamp(1.35 - f / W.reach * .7, .35, 1)); if (!i) far = [m.x, m.y + y, m.z]; continue; } if (T) { const [f, q, low, y] = T, head = low ? 0 : fp ? y > 1.50 : random() < .16 + (me.steady > .6 ? .14 : 0), h = hits.get(q) || { n: 0, d: 0, head: 0, f }; h.n++; h.head ||= head; h.d += W.dmg * (.85 + random() * .3) * (head ? 2.3 : 1) * clamp(1.35 - f / W.reach * .7, .35, 1); hits.set(q, h); if (!i) far = [q.x, q.g + (low ? .3 : y ?? 1.2), q.z]; continue; }
