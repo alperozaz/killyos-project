@@ -24,6 +24,10 @@ Object.assign(ITEMS, PIECES); for (const k in GOODS) ITEMS[k] = GOODS[k].slice(0
 // what one of each weighs, in kilograms, and what he can bear: from EASY on it slows him, CAP is all he can lift
 export const KG = { roll: 2.4, beans: .45, peaches: .5, beer: .55, coffee: .28, plug: .06, cleaner: .4, acid: 1, oil: .9, lube: .35, patch: .06, gasket: .1, bulb: .04, loom: .25, sand: .03, polish: .2, pads: .3, paint: .45, rubber: .1, glue: .05, card: .1, wire: .3, tape: .08, plank: 1.5, nails: .01, rounds: .012, cart: .025, shells: .045, sheet: 2.6, scrap: 1, barb: .9, tin: .05, log: 8, rag: .08, seed: .1, bandage: .05, disinfect: .2, pills: .04, asp: .03, potato: .18, crisps: .08, link: .02, tuna: .19, olives: .5, pasta: .5, simit: .12, bread: .35, sucuk: .3, cheese: .35, apple: .16, tomato: .14, choc: .1, lokum: .35, wbot: .52, cola: .35, raki: .7, mag: .2, biscuit: .2, honey: .45, milk: 1.05, juice: 1.05, nuts: .25, ration: .8, curtain: 1.2, linen: .8, ebot: .3, pbot: .03, ejar: .22, gbot: .8, wjar: .6, drag: .08, stone: .35, fuel: .7, bomb: .75, scissors: .12, needle: .02, opener: .1 }, EASY = 14, CAP = 26;
 Object.assign(KG, PIECEKG); for (const k in GOODS) KG[k] = GOODS[k][2];
+// keys and patterns of locks: one kind for every car and motorcycle there is, named after it. keys.js says how
+let call = () => ''; export const naming = f => { call = f; };
+const turned = (o, make) => Object.setPrototypeOf(o, new Proxy({}, { get(_, k) { return typeof k === 'string' && /^(key|cast)\../.test(k) ? make(...k.split(/\.(.*)/s)) : Object.prototype[k]; } }));
+turned(ITEMS, (kind, id) => [call(kind, id), 'tool']); turned(KG, () => .03);
 const S = (tool, text, t, use) => ({ tool, text, t, use });
 const clean = (what, tool = 'socket') => [S(tool, `Unbolt and check the ${what}`, 3), S('brush', 'Brush off the scale', 4, { sand: 1 }), S('hands', 'Polish and refit', 3, { polish: 1 })];
 // low: kneel beside it. pos: where to stand in bike space [x, z]
