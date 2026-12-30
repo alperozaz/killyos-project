@@ -31,6 +31,11 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/plots.js`, `src/furnish.js` | The rooms of every building and what stands in them: homes, flats, shops and public buildings, each laid out for its use |
 | `src/floors.js`, `src/fitout.js`, `src/plans.js` | The older rooms, kept for places people had already used, and the list of those places. The outline of a building and its stairs come from `floors.js` for both |
 | `src/decor.js`, `src/papers.js` | Wall colours, wallpaper, tiles and floors room by room, what hangs on walls and lies about, the newer furniture; the painted sheets for all that |
+| `src/meals.js` | The dishes, what goes into them, the utensils and where they lie, and how a meal cools and spoils |
+| `src/kitchen.js` | Cooking: what he has to do it with, what stands in for it, the kitchen screen, making fire |
+| `src/camps.js` | The gangs, where their camps lie and how they are laid out |
+| `src/people.js` | Who the bandits are: names, faces, tempers, skills, what they carry and say |
+| `src/bandits.js` | What the bandits do: guard, talk, warn, fight, flee, give up, and raid |
 | `src/rooms.js` | Using what stands in any building: beds, seats, stoves, baths, books, radios, front doors that shut and take boards, which one is his shelter |
 | `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
 | `src/season.js` | How long an hour lasts, which season it is, sunrise and sunset, and what the season does to leaves, grass and snow |
@@ -228,7 +233,21 @@ The boxes in a building go by the number of the piece of furniture, so a place m
 
 `node tools/plans.mjs check` goes through every floor of every building and tells which room or piece cannot be reached; `node tools/plans.mjs draw plans.png "House|Villa" 9` draws floor plans.
 
-What worked in the garage works in every building. He sleeps in beds, sits on sofas and chairs, eats at tables, reads from bookshelves, plays a guitar he finds, listens to a radio, washes in a bath, cooks on a stove that still has gas, and lights a wood stove that warms the room. The gas bottle under a hob comes off with a screwdriver and fits any other kitchen. Cupboards keep what he puts in them, and work done in the same place uses it. Front doors shut, and take up to three boards; the dead have to break them down.
+What worked in the garage works in every building. He sleeps in beds, sits on sofas and chairs, eats at tables, reads from bookshelves, plays a guitar he finds, listens to a radio, washes in a bath, cooks on a stove that still has gas (see Cooking), and lights a wood stove that warms the room. The gas bottle under a hob comes off with a screwdriver and fits any other kitchen. Cupboards keep what he puts in them, and work done in the same place uses it. Front doors shut, and take up to three boards; the dead have to break them down.
+
+## Cooking
+
+A stove with gas left, a burning wood stove or a burn barrel opens the kitchen screen: what he can fry in, boil in and cut with, the gas and the water, what he can make now and what is missing for the rest. Seventeen dishes, from fried sucuk in bread to lentil soup and tea; several give two or three portions. A meal goes into the bag, or he eats it on the spot.
+
+- **Utensils.** A frying pan, a pot and a knife do it properly. Without them something else has to serve: a pot for a pan, a piece of sheet metal, a stick over the flames or the bare hob; a pan or an empty can for a pot; scissors or his hands for a knife. That takes longer and turns out worse. The pot that stands on a stove is the one in the cupboards, and can be taken along.
+- **Hot and cold.** Straight off the fire a meal does the most good and warms him. After four hours in the game it is cold, and any fire warms everything he has up again. After a day and a half it smells, after two and a half days it makes him ill.
+- **The same idea elsewhere.** A lighter makes fire at once, a stone and a blade take a while, two pieces of wood longer still. Soap gets the dirt out of a wound. A hose empties a tank fast and without spilling, a funnel puts every drop into the next one. A bucket carries water as the can does, sixteen cups of it. None of these is ever the only way.
+
+The dishes and the new things are in `src/meals.js`, the screen and the stand-ins in `src/kitchen.js`.
+
+## Keeping weapons
+
+Pistols, knives and the like go into any cupboard. Rifles, shotguns, axes, bats and bows need room: a wardrobe, a locker, an army crate, the space under a bed, a car boot, a roof box, or the floor. Two pieces are made for it, and both show what is in them. The **weapon rack** hangs on a wall and takes six; everybody knows how to build one. The **gun cabinet** takes six long guns and as many short ones, and can be locked; he learns to build it by unscrewing a locker. On a server only the one who locked it has the key. Everybody else needs a crowbar, nine seconds and good nerves, because the whole street hears it.
 
 ## Windows
 
@@ -250,7 +269,7 @@ A right click on anything in the bag, on a shelf or in a box lists what it is go
 
 ## Building furniture
 
-What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
+What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench, gun cabinet. A weapon rack he can build from the start. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
 
 ## Throwing
 
