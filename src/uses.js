@@ -42,6 +42,7 @@ export class Uses {
   water() {
     const { a } = this, { sim, me, shops, rooms, city } = a, s = sim.s, { x, z } = me.p, t = shops.in, lug = s.lug; if (sim.home) return { n: 'the water barrel', left: floor(s.water), st: [3.55, -2.4, PI / 2], use: n => { s.water -= n; } };
     if (t) { const [U, V] = toLocal(t, x, z), L = t.fit.filter(f => /tap|kitchen/.test(facility(f)) && hypot(f.u - U, f.v - V) < 12).map(f => { const w = rooms.frame(t, f).at(0, f.d / 2), p = rooms.by(t, ...w); return p && { p, w, d: hypot(p[0] - x, p[1] - z) }; }).filter(Boolean).sort((p, q) => p.d - q.d)[0]; if (L) return { n: 'the tap', left: rooms.water(t), st: [...L.p, atan2(L.w[0] - L.p[0], L.w[1] - L.p[1])], use: n => { rooms.of(root(t)).w = rooms.water(t) - n; } }; }
+    const T = s.things.find(i => i.k === 'ftank' && i.l >= 1 && hypot(i.x - x, i.z - z) < 2.2 && Math.abs(i.y - me.p.y) < 1.5); if (T) return { n: 'the water tank', left: floor(T.l), st: a.joiner.stand(T), use: n => { T.l = +(T.l - n).toFixed(2); } };
     for (const q of city.around(x, z, 4)) for (const p of q.stalls) if (p.l && !p.t && hypot(p.x - x, p.z - z) - (p.r || .9) < 1.6) return { n: 'the fountain', left: 99, st: [x, z, atan2(p.x - x, p.z - z)], use: () => { } };
     const can = lug && LUGS[lug.k].wet ? lug : s.things.find(i => LUGS[i.k]?.wet && i.l >= 1 && hypot(i.x - x, i.z - z) < 2.4); return can ? { n: `the ${LUGS[can.k].n.toLowerCase()}`, left: floor(can.l), st: null, use: n => { can.l -= n; } } : null;
   }

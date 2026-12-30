@@ -1,11 +1,12 @@
 // Off the ground: a jump, over a garden wall with one hand on it, and up and over a fence. What can be got over, what it costs, and who else manages it.
 import { OVER } from './anims.js';
 import { BUILD, widthOf } from './build.js';
+import { own, yawOf, local } from './field.js';
 const { sin, cos, min, max, abs, hypot, atan2, random } = Math, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a)), lerp = (a, b, t) => a + (b - a) * t;
 // the garden walls and fences of the streets: how high, how thick, what they are called, and whether they tear at the hands
 const WALL = { 0: [1.7, .2, 'the wall'], 1: [1.5, .2, 'the fence'], 2: [1.7, .1, 'the wire fence', .3], 3: [1.29, .12, 'the rails'], 4: [1.07, .1, 'the railing'], 6: [1.45, .22, 'the railings', .22], 7: [1.28, .72, 'the hedge', .1], 8: [1.18, .28, 'the wall'], 10: [2.45, .2, 'the palisade'] };
 // what somebody built in a yard and can be got over
-const BUILT = { low: 'the barrier', bed: 'the vegetable bed', spikes: 'the spikes', wire: 'the barbed wire', mesh: 'the fence', wall: 'the wall', gate: 'the gate' };
+const BUILT = { rail: 'the railing', dgate: 'the gate', hwall: 'the wall', hdoor: 'the wall', hwin: 'the wall', garage: 'the garage', low: 'the barrier', bed: 'the vegetable bed', spikes: 'the spikes', wire: 'the barbed wire', mesh: 'the fence', wall: 'the wall', gate: 'the gate' };
 // as high as one hand and a swing will do, and as high as he can pull himself
 export const EASY = 1.34, TOP = 2.12;
 export class Leap {
@@ -14,8 +15,10 @@ export class Leap {
   ahead(x, z, dx, dz, R) {
     const { city, base } = this.a; let best = null, bd = R; const put = (px, pz, d, nx, nz, w, h, n, rip) => { if (d >= bd) return; if (nx * dx + nz * dz < 0) { nx = -nx; nz = -nz; } if (nx * dx + nz * dz < .35) return; bd = d; best = { x: px, z: pz, d, nx, nz, w, h, n, rip: rip || 0 }; };
     for (const c of city.around(x, z, R + 1)) { const X = x - c.X, Z = z - c.Z, ex = dx * R, ez = dz * R; for (const w of c.walls) { const W = WALL[w.t]; if (max(X, X + ex) < w.b[0] || min(X, X + ex) > w.b[2] || max(Z, Z + ez) < w.b[1] || min(Z, Z + ez) > w.b[3]) continue; for (let i = 0; i + 3 < w.p.length; i += 2) { const a = w.p[i] - X, b = w.p[i + 1] - Z, p = w.p[i + 2] - w.p[i], q = w.p[i + 3] - w.p[i + 1], D = ex * q - ez * p; if (!D) continue; const t = (a * q - b * p) / D, u = (a * ez - b * ex) / D; if (t < 0 || t > 1 || u < 0 || u > 1) continue; const l = hypot(p, q) || 1; W ? put(x + ex * t, z + ez * t, t * R, -q / l, p / l, W[1], W[0], W[2], W[3]) : put(x + ex * t, z + ez * t, t * R, -q / l, p / l, .2, 9, 'that'); } } }
-    for (const s of base.list) { if (s.p !== undefined || s.gone || s.o || !BUILT[s.t] || abs(s.x - x) > R + 2 || abs(s.z - z) > R + 2) continue; const B = BUILD[s.t], v = s.r % 2, off = v ? s.x - x : s.z - z, go = v ? dx : dz, t = go ? off / go : -1; if (t < 0 || t > R) continue; const px = x + dx * t, pz = z + dz * t; if (abs(v ? pz - s.z : px - s.x) > widthOf(s.t) * (s.w || 1) / 2 + .05) continue; put(px, pz, t, v ? 1 : 0, v ? 0 : 1, B.d, B.h, BUILT[s.t], s.t === 'wire' ? .6 : s.t === 'spikes' ? .3 : s.t === 'mesh' ? .15 : 0); }
-    if (!best) return null; const o = best, k = min(1, .75 + (o.nx * dx + o.nz * dz) * .25); let cx = lerp(o.nx, dx, .5), cz = lerp(o.nz, dz, .5); const l = hypot(cx, cz) || 1; o.dx = cx / l; o.dz = cz / l; o.k = k; const g = e => city.land(o.x - o.nz * e, o.z + o.nx * e); o.top = max(g(0), (g(.5) + g(-.5)) / 2) + o.h; return o;
+    for (const s of base.list) { if (s.p !== undefined || s.gone || s.o || !BUILT[s.t] || abs(s.x - x) > R + 4 || abs(s.z - z) > R + 4) continue; if (own(s)) {
+        // turned any which way: seen from its own side. A house wall goes up two metres and more, too high for anybody
+        const y = this.a.me.p.y, B = BUILD[s.t]; if (s.y > y + 1.6 || s.y + B.h < y + .3) continue; const A = yawOf(s), [u, v] = local(s, x, z), du = dx * Math.cos(A) - dz * Math.sin(A), dv = dx * Math.sin(A) + dz * Math.cos(A), t = dv ? -v / dv : -1; if (t < 0 || t > R || abs(u + du * t) > widthOf(s.t) / 2 + .05) continue; const b = bd; put(x + dx * t, z + dz * t, t, Math.sin(A), Math.cos(A), B.d, B.h, BUILT[s.t], s.t === 'wire' ? .6 : s.t === 'spikes' ? .3 : s.t === 'mesh' ? .15 : 0); if (bd < b) best.y0 = s.y; continue; } const B = BUILD[s.t], v = s.r % 2, off = v ? s.x - x : s.z - z, go = v ? dx : dz, t = go ? off / go : -1; if (t < 0 || t > R) continue; const px = x + dx * t, pz = z + dz * t; if (abs(v ? pz - s.z : px - s.x) > widthOf(s.t) * (s.w || 1) / 2 + .05) continue; put(px, pz, t, v ? 1 : 0, v ? 0 : 1, B.d, B.h, BUILT[s.t], s.t === 'wire' ? .6 : s.t === 'spikes' ? .3 : s.t === 'mesh' ? .15 : 0); }
+    if (!best) return null; const o = best, k = min(1, .75 + (o.nx * dx + o.nz * dz) * .25); let cx = lerp(o.nx, dx, .5), cz = lerp(o.nz, dz, .5); const l = hypot(cx, cz) || 1; o.dx = cx / l; o.dz = cz / l; o.k = k; const g = e => city.land(o.x - o.nz * e, o.z + o.nx * e); o.top = (o.y0 ?? max(g(0), (g(.5) + g(-.5)) / 2)) + o.h; return o;
   }
   // room to come down on the far side: [x, z, height of the ground], or null. far: how much further than he must
   beyond(o, far, y) {

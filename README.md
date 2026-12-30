@@ -48,6 +48,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
 | `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
+| `src/field.js`, `src/estate.js` | Pieces built away from the garage: the plan they snap to, walls and floors in the way, a path through them; the Build screen, power, water, what holds what |
 | `src/base.js`, `src/raise.js` | Standing structures and their damage; build mode, placing, and the job queue |
 | `src/corpse.js`, `src/deadmoves.js` | The ten kinds of zombie; how they walk, lunge, bash, fall, crawl and climb |
 | `src/horde.js`, `src/nav.js` | Hearing, sight, states, and who a noise fetches; path fields that weigh walls by strength |
@@ -267,7 +268,18 @@ A right click on anything in the bag, on a shelf or in a box lists what it is go
 - **Furniture.** Beds are stripped for their sheets. A crowbar, a hammer or an axe breaks empty furniture up, quickly and heard 14 m off. A screwdriver takes it apart almost silently and in one piece: every plank and screw comes out whole, and he sees how it was made.
 - **Bedroll.** Something to sleep on, not a bag. He lays it out anywhere, sleeps on it and rolls it up again. It travels on his back or in his bag.
 
-## Building furniture
+## Building
+
+B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, Appliances, Crafting, Lighting, Farming and Garage, a picture of every piece, a search box, and what is missing in red. Furniture can be put together anywhere with a screwdriver or a tool roll. Everything that stays put needs a **crafting table within 25 metres**: the workbench he makes himself, a finished garage of his own, or a bench in the building he is in. What lies in his own chests, crates and shelves within 14 metres counts as if he had it with him.
+
+- **A house of his own.** Floors, walls, walls with a window or a door, open frames, roofs, stairs, steps and railings snap to a plan of two-metre squares that takes the direction of the first piece. The first floor stands on short legs above uneven ground; R lifts it a little. Storeys go on top of walls and frames, and stairs lead up. When what holds a floor is knocked away or falls to the dead, it comes down with everything on it.
+- **Turning.** R turns a piece by a quarter or an eighth, Shift+R by fifteen degrees. Furniture puts its back to the nearest wall.
+- **A garage.** Sixty planks, twenty sheets, two hundred nails and more, in four stages: slab and frame, walls, roof, roller door. A finished one is a real workshop: vehicles drive in, their parts and paint can be changed there, and it has a bench.
+- **Power, water and light.** A solar panel charges by day and runs lamps and a fridge within 25 metres; the garage generator does the same for its yard. A fridge that runs keeps meals four times longer. A water tank fills in the rain or from a bucket, and beds near it are watered from it. Rain waters beds by itself. A stove needs a plank every few hours, cooks and warms; a lantern burns lamp oil.
+- **Bunk beds** sleep two, one above the other.
+- **Learning.** Simple pieces are known from the start. The rest comes with carpentry, from do-it-yourself pages in magazines, or by taking such a piece apart.
+
+The dead walk up his stairs and through a door he left open. With no way in they hammer at the wall between them and him, and one wall lasts a single one of them about two minutes. `src/build.js` lists the pieces and what they cost, `src/pieces.js` draws them, `src/field.js` says where they may stand, what they block and which way leads through them, and `src/estate.js` has the Build screen, the power, the water and what holds up what.
 
 What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench, gun cabinet. A weapon rack he can build from the start. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
 

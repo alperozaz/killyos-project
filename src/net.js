@@ -9,7 +9,7 @@ import { FRESH_LOOK, HEAD, randomLook, tidy } from './look.js';
 import { tidyCfg } from './garage.js';
 import { isRoll } from './cycles.js';
 const { hypot, abs, min, max, round, floor } = Math, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), DAY = 1440, near = (a, b, e = .012) => abs(a - b) < e;
-const PIECE = ['t', 'x', 'z', 'r', 'w', 'lv', 'hp', 'p', 'up', 'o', 'age', 'wet', 'fuel', 'lit', 'v', 'paid'], ZERO = new Set(['x', 'z', 'r', 'p', 'up', 'age', 'wet', 'v']);
+const PIECE = ['t', 'x', 'z', 'r', 'a', 'y', 'h', 'leg', 'w', 'lv', 'hp', 'p', 'up', 'o', 'age', 'wet', 'fuel', 'lit', 'v', 'paid'], ZERO = new Set(['x', 'z', 'r', 'a', 'y', 'p', 'up', 'age', 'wet', 'v']);
 // how often each part of the place is looked over for changes, in seconds
 const ROUNDS = [[.25, ['things', 'piles', 'rack', 'base', 'inv', 'one']], [.5, ['box', 'bod', 'room', 'felled', 'fell', 'bands']], [1, ['loot', 'wrecks', 'bikes', 'autos']], [4, ['num']]];
 const clock = t => `${String(t % DAY / 60 | 0).padStart(2, '0')}:${String(t % 60 | 0).padStart(2, '0')}`;

@@ -143,7 +143,7 @@ export class Carry {
   add(t) { if (t.x === undefined) { const p = this.place(t, this.s.things.length % 2 ? 1 : -1); Object.assign(t, p); } this.s.things.push(t); return t; }
   // gone from the ground; what stood on it comes down
   lose(t) { const T = this.s.things, i = T.indexOf(t); if (i < 0) return; T.splice(i, 1); const h = LUGS[t.k]?.h; if (h) for (const o of T) if (o.y > t.y + .02 && o.y < t.y + 1.4 && hypot(o.x - t.x, o.z - t.z) < .25) o.y = max(t.y, o.y - h); }
-  circles(not) { const { x, z } = this.a.me.p, o = []; for (const t of this.s.things) { const K = LUGS[t.k]; if (!K || K.flat || t === not || abs(t.x - x) > 6 || abs(t.z - z) > 6) continue; if (!K.w || abs(K.w - K.d) < .1) { o.push([t.x, t.z, K.r]); continue; } const l = max(K.w, K.d), r = min(K.w, K.d) / 2, n = Math.ceil((l - 2 * r) / (r * 1.2)), A = (t.a || 0) + (K.w > K.d ? PI / 2 : 0); for (let i = 0; i <= n; i++) { const e = (i / n - .5) * (l - 2 * r); o.push([t.x + sin(A) * e, t.z + cos(A) * e, r]); } } return o; }
+  circles(not) { const { x, z } = this.a.me.p, o = []; for (const t of this.s.things) { const K = LUGS[t.k]; if (!K || K.flat || t === not || abs(t.y - this.a.me.p.y) > 2 || abs(t.x - x) > 6 || abs(t.z - z) > 6) continue; if (!K.w || abs(K.w - K.d) < .1) { o.push([t.x, t.z, K.r]); continue; } const l = max(K.w, K.d), r = min(K.w, K.d) / 2, n = Math.ceil((l - 2 * r) / (r * 1.2)), A = (t.a || 0) + (K.w > K.d ? PI / 2 : 0); for (let i = 0; i <= n; i++) { const e = (i / n - .5) * (l - 2 * r); o.push([t.x + sin(A) * e, t.z + cos(A) * e, r]); } } return o; }
 
   // ---------- on a motorcycle ----------
   // the highest point of the machine at these places along it

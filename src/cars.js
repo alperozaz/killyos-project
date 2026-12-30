@@ -45,6 +45,8 @@ export class Cars {
     const up = this.on(c, 'roof'); if (up) { const T = topOf(c.k), m = min((T.f + T.e) / 2, K.doors.at(-1)[1] + .35); for (const s of [1, -1]) add('roof', s * T.w * .8, m, s * (W + .36), m, -s * PI / 2, { s, y: T.y + .1 }); }
     if (c.k !== 'bus') add('boot', 0, z2, 0, z2 - .40, 0, { y: K.tub ? K.tub[3] + .25 : 1.3 }); return L;
   }
+  // half its width, its front and its back, for whoever needs the room it takes
+  half(c) { const K = BODY[c.k === 'taxi' ? 'sedan' : c.k]; return K ? [K.w + .12, K.S[0][0] + .12, K.S.at(-1)[0] - .12] : [1, 2.4, -2.4]; }
   near(r, f) { const { me, world, drive } = this.a, { x, z } = me.p; for (const c of drive.list) if (abs(c.x - x) < r + 6 && abs(c.z - z) < r + 6) f(c); for (const q of world.city.around(x, z, r + 3)) for (const c of q.cars || []) if (abs(c.x - x) < r + 6 && abs(c.z - z) < r + 6) f(c); for (const c of this.wrecks) if (abs(c.x - x) < r + 4 && abs(c.z - z) < r + 4) f(c); }
   shutTight(c) { return locked(c) && !(this.rec2(c) & 1); }
   rec2(c) { return this.s.loot['c' + c.id]?.[0] || 0; }

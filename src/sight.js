@@ -39,6 +39,7 @@ export class Sight {
     // the garage: a window lets a look through until its third board is up, the doorway until the shutter is down
     const x0 = G.x0 - .09, x1 = G.x1 + .09, z0 = G.z0 - .09, z1 = G.z1 + .09, B = this.a.sim.s.boards; F.push([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); add(x0, z0, x1, z0); add(x0, z1, G.door[0], z1); add(G.door[1], z1, x1, z1); for (const [id, X, a, b] of WIN) if (B[id] > 2) add(X, z0, X, z1); else { add(X, z0, X, a); add(X, b, X, z1); }
     for (const b of world.dyn) { const s = b.s; if (!s || !(s.t === 'shutter' || BUILD[s.t]?.sight || BUILD[s.t]?.lv[s.lv - 1]?.sight)) continue; const [a, c, d, e] = b, m = .04; if (d - a > e - c) add(a - m, (c + e) / 2, d + m, (c + e) / 2); else add((a + d) / 2, c - m, (a + d) / 2, e + m); }
+    for (const w of this.a.base.field.walls(x, z, R, this.a.me.p.y)) add(...w);
     const quads = (g, L) => { const P = new Float32Array(L.length * 12), I = new Uint32Array(L.length * 6); L.forEach((q, i) => { const o = i * 4; P.set(q, i * 12); I.set([o, o + 1, o + 2, o, o + 2, o + 3], i * 6); }); g.dispose(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); };
     quads(this.geo, Array.from({ length: S.length / 4 }, (_, i) => { const [a, b, c, d] = S.slice(i * 4, i * 4 + 4); return [a, b, 0, c, d, 0, c, d, 1, a, b, 1]; })); quads(this.rooms, F.map(q => q.flatMap(p => [...p, 0])));
   }
@@ -58,7 +59,7 @@ export class Sight {
     const { me, city, base, view, eyes, sim } = this.a, { x, z } = me.p, B = sim.s.boards, D = DEN.den.value, R = DEN.denR.value, Q = DEN.denQ.value, pit = view.pitch, inn = home || room ? 1 : 0;
     this.on = eyes.on ? 0 : damp(this.on, want ? 1 : 0, 6, dt); if (this.on < .01) this.on = 0; this.inn = damp(this.inn, inn, 7, dt); this.k = eyes.on ? 0 : damp(this.k, inn && want ? 1 : 0, inn ? 9 : 14, dt); if (this.k < .02) this.k = 0;
     if (home) { D.set((G.x0 + G.x1) / 2, G.z1, 0, 1); R.set((G.x1 - G.x0) / 2, G.z1 - G.z0, 0, 0); Q.set(-R.x, R.x, 0, R.y); } else if (room) { D.set(...global(room, 0, 0), sin(room.a), cos(room.a)); R.set(room.w / 2, room.d, room.y, 0); const r = roomAt(room, ...toLocal(room, x, z)) || this.lastR; if (r) { this.lastR = r; Q.set(r.u0, r.u1, r.v0, r.v1); } } R.w = this.k; DEN.denV.value.set(sin(view.yaw), cos(view.yaw)).multiplyScalar(cos(pit) / sin(pit));
-    const key = `${room?.id} ${base.ver} ${B.winL > 2} ${B.winR > 2} ${sim.s.born}`; this.wait -= dt; if (key !== this.key || hypot(x - this.at[0], z - this.at[1]) > 6 || this.at[2] !== city.ver && this.wait <= 0) { this.key = key; this.at = [x, z, city.ver]; this.wait = .25; this.gather(x, z, 74); }
+    const key = `${room?.id} ${base.ver} ${base.field.n ? Math.floor(me.p.y / 1.2) : 0} ${B.winL > 2} ${B.winR > 2} ${sim.s.born}`; this.wait -= dt; if (key !== this.key || hypot(x - this.at[0], z - this.at[1]) > 6 || this.at[2] !== city.ver && this.wait <= 0) { this.key = key; this.at = [x, z, city.ver]; this.wait = .25; this.gather(x, z, 74); }
   }
   // shadows from his eyes, straight down on the plan. cam: the camera the picture is taken with
   draw(r, cam) {

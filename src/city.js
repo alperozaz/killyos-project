@@ -108,7 +108,7 @@ export class City {
   kind(x, z) { const c = this.square(x, z); return c?.plan ? c.plan[min(KS - 1, (z - c.z) * 2 | 0) * KS + min(KS - 1, (x - c.x) * 2 | 0)] : 255; }
   inLot(x, z, r = 0) { return x > LOT[0] - r && x < LOT[2] + r && z > LOT[1] - r && z < LOT[3] + r; }
   // the highest thing underfoot no more than a step above y: shop floor, bridge deck or ground
-  floor(x, z, y = 1e9) { if (this.inLot(x, z)) return 0; let g = this.land(x, z); if (y < 1e8) { const s = this.room(x, z, 0, y); if (s && s.y - y < 3) return s.nf > 1 ? footing(s, ...local(s, x, z), y) : s.y; } for (const d of this.decks) { const h = this.onDeck(d, x, z, 0); if (h !== null && h > g && h <= y + 1.3) g = h; } return g; }
+  floor(x, z, y = 1e9) { const F = this.built?.n ? this.built.floor(x, z, y < 1e8 ? y : this.land(x, z)) : null; if (this.inLot(x, z)) return max(0, F ?? 0); let g = this.land(x, z); if (F !== null && F > g) return F; if (y < 1e8) { const s = this.room(x, z, 0, y); if (s && s.y - y < 3) return s.nf > 1 ? footing(s, ...local(s, x, z), y) : s.y; } for (const d of this.decks) { const h = this.onDeck(d, x, z, 0); if (h !== null && h > g && h <= y + 1.3) g = h; } return g; }
   onDeck(d, x, z, pad) { if (x < d.b[0] || x > d.b[2] || z < d.b[1] || z > d.b[3]) return null; for (let i = 0; i + 1 < d.p.length; i++) { const a = d.p[i], b = d.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l; if (t < -.02 - .3 / Math.sqrt(l) || t > 1.02 + .3 / Math.sqrt(l)) continue; const c = max(0, min(1, t)), e = hypot(a[0] + dx * c - x, a[1] + dz * c - z); if (e <= d.w / 2 + .35 - pad) return a[2] + (b[2] - a[2]) * c; } return null; }
   lifted(x, z, y) { if (!this.decks.length || y - this.land(x, z) < 1.6) return false; return this.decks.some(d => { const h = this.onDeck(d, x, z, -1.5); return h !== null && abs(h - y) < 1.5; }); }
   *around(x, z, r = 0) { for (const c of this.near) { const q = c.box; if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r) yield c; } }
@@ -155,6 +155,7 @@ export class City {
   // arm: can one reach across, which glass stops as well as boards
   // y: how high up all this happens
   clear(x0, z0, x1, z1, r = 0, arm, y) {
+    if (this.built?.cross(x0, z0, x1, z1, r ? 'walk' : arm ? 'arm' : 'look', y, r)) return false;
     const l = hypot(x1 - x0, z1 - z0), n = max(1, ceil(l / .6)), sx = (x1 - x0) / n, sz = (z1 - z0) / n; let was;
     for (let i = 0; i <= n; i++) {
       const x = x0 + sx * i, z = z0 + sz * i, now = this.room(x, z, 0, y); if (i && now !== was) for (const s of [was, now]) if (s && !this.through(s, x - sx, z - sz, x, z, r, arm)) return false; was = now;
@@ -170,7 +171,8 @@ export class City {
   walled(x, z) { for (const c of this.around(x, z, 1)) for (const s of c.shops) { if (!s.open || !s.rects || abs(s.mx - x) > s.mr || abs(s.mz - z) > s.mr) continue; const [u, v] = local(s, x, z); if (!into(s, u, v, .32)) continue; if (v < .6 && abs(u - s.u) < s.dw / 2) return 2; if (s.faces.some(F => { const [a, d] = F.a === 'u' ? [u, v - F.c] : [v, u - F.c]; return abs(d) < .3 && a > F.lo - .3 && a < F.hi + .3; })) return 1; } return 0; }
   nearDoor(x, z, any) { for (const c of this.around(x, z, 1)) for (const s of c.shops) if (s.open && (any || !s.shut) && abs(s.x - x) < 30 && abs(s.z - z) < 30) { const [u, v] = local(s, x, z); if (v > -.7 && v < .7 && abs(u - s.u) < s.dw / 2) return s; } return null; }
   // ford: shallow water will do
-  free(x, z, r = .3, ford) { const k = this.kind(x, z); if (k === 255 || (ford ? this.depth(x, z) > .8 : wetK(k)) || this.solid(x, z, r)) return false; for (const c of this.around(x, z, 3)) { if (c.cir) for (const q of c.cir) if (abs(q[0] - x) < q[2] + r && hypot(q[0] - x, q[1] - z) < q[2] + r) return false; if (this.fenced(c, x, z, r)) return false; } return true; }
+  // raw: whatever has been built there
+  free(x, z, r = .3, ford, raw) { const k = this.kind(x, z); if (k === 255 || (ford ? this.depth(x, z) > .8 : wetK(k)) || this.solid(x, z, r) || !raw && this.built?.full(x, z, r)) return false; for (const c of this.around(x, z, 3)) { if (c.cir) for (const q of c.cir) if (abs(q[0] - x) < q[2] + r && hypot(q[0] - x, q[1] - z) < q[2] + r) return false; if (this.fenced(c, x, z, r)) return false; } return true; }
   // does one cross the first d to the right (1), the first d downwards (2)
   between(x, z, d) {
     let o = 0; for (const c of this.around(x, z, 3)) { const X = x - c.X, Z = z - c.Z; for (const w of c.walls) if (X >= w.b[0] - d && X <= w.b[2] && Z >= w.b[1] - d && Z <= w.b[3]) for (let i = 0; i + 3 < w.p.length; i += 2) { const a = w.p[i] - X, b = w.p[i + 1] - Z, p = w.p[i + 2] - X, q = w.p[i + 3] - Z; if (b > 0 !== q > 0) { const t = a + (p - a) * b / (b - q); if (t >= 0 && t <= d) o |= 1; } if (a > 0 !== p > 0) { const t = b + (q - b) * a / (a - p); if (t >= 0 && t <= d) o |= 2; } } } return o;
@@ -312,7 +314,7 @@ export class City {
   }
   // roofs over the pumps: out of the way when he is under one, and dry below
   roofs(dt, p, v, eyes, room, day) { for (const c of this.near) if (c.roofs?.length && hypot(c.x + 32 - p.x, c.z + 32 - p.z) < 90) fade(c.roofs, dt, p, v, eyes, room, day); }
-  sheltered(p) { for (const c of this.near) if (c.roofs?.length) { const r = over(c.roofs, p); if (r) return r; } return null; }
+  sheltered(p) { const v = this.built?.cover(p); if (v) return v; for (const c of this.near) if (c.roofs?.length) { const r = over(c.roofs, p); if (r) return r; } return null; }
   fell(t, quiet) { t.gone = 1; this.street.tilt(t, 2, 0); const i = t.ch.cir.indexOf(t.c); if (i >= 0) t.ch.cir.splice(i, 1); if (!quiet) this.dirty = 1; }
 }
 import { LAYER } from './facade.js';
