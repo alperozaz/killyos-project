@@ -14,6 +14,8 @@ export const BANDS = [
   { id: 'gum0', g: 'gum', k: 'base', x: 604, z: -4358, a: 3, gate: 0, m: [10, 12] }, { id: 'gum1', g: 'gum', k: 'camp', x: 1160, z: -5160, a: 55, m: [3, 5] }, { id: 'gum2', g: 'gum', k: 'camp', x: 830, z: -3450, a: 53, m: [3, 5] }, { id: 'gum3', g: 'gum', k: 'house', x: 1531.6, z: -3779.4, a: -19, m: [3, 5] }, { id: 'gum4', g: 'gum', k: 'pack', m: [2, 5] }, { id: 'gum5', g: 'gum', k: 'pack', m: [2, 5] },
   { id: 'kis0', g: 'kis', k: 'base', x: 2875, z: -4605, a: -52, gate: 0, m: [11, 13] }, { id: 'kis1', g: 'kis', k: 'camp', x: 2230, z: -5585, a: -179, m: [4, 5] }, { id: 'kis2', g: 'kis', k: 'camp', x: 2762, z: -5181, a: 76, m: [4, 5] }, { id: 'kis3', g: 'kis', k: 'house', x: 2186.1, z: -4713.9, a: 22, m: [3, 5] }, { id: 'kis4', g: 'kis', k: 'pack', m: [3, 5] }, { id: 'kis5', g: 'kis', k: 'pack', m: [2, 5] },
 ];
+// and one small party for each gang, for when they have a score to settle with somebody
+for (const g of Object.keys(GANGS)) BANDS.push({ id: g + '9', g, k: 'raid', m: [2, 4] });
 export const BAND = new Map(BANDS.map(b => [b.id, b]));
 // from the camp's own frame to the map: u to the right of somebody looking out of the gate... v towards the gate
 export const spot = (b, u, v) => { const a = b.a * PI / 180, s = sin(a), c = cos(a); return [b.x + c * u + s * v, b.z - s * u + c * v]; };
@@ -27,8 +29,8 @@ const BASE = [
   ['banner', -3.7, 22.4, 0], ['banner', 3.7, 22.4, 0], ['banner', -4, -9, 0], ['stakes', 6.2, 26.4, 12], ['stakes', -6.2, 26.4, -12], ['stakes', 10.2, 25, 20], ['stakes', -10.2, 25, -20], ['tyres', 4.6, 20.4, 0], ['tyres', -4.6, 20.6, 40], ['sandbag', -7, 19.6, 0], ['sandbag', 8.6, 19.6, 0], ['tyres', 23, -9, 0], ['bale', -23, -10, 10],
   ['pickup', 11.6, 13.4, 205], ['van', -11.5, 12.6, 160], ['sedan', 9.5, -5.2, 95], ['drums', 14, 2, 0], ['table', -8.4, 3.4, 15], ['bedding', -11.2, -10.6, 80], ['bedding', 8.2, -13.8, 10],
 ];
-const CAMP = [['campfire', 0, 0, 0], ['logseat', 0, 2.5, 0], ['logseat', -2.5, .2, 90], ['ridge', -5.2, -3.4, 40], ['ridge', 4.6, -4.4, -30], ['stash', .4, -5.4, 8, 'b_camp|Search the crate'], ['bedding', 3.4, 1.6, 100], ['bags', 6, -.6, 80, 'b_loot|Search the bags']];
-const EXTRA = [['ridge', 6.4, 3.6, -100], ['banner', -4.6, 4.4, 0]];
+const CAMP = [['campfire', 0, 0, 0], ['logseat', 0, 2.5, 0], ['logseat', -2.5, .2, 90], ['ridge', -5.2, -3.4, 40], ['ridge', 4.6, -4.4, -30], ['stash', .4, -5.4, 8, 'b_camp|Search the crate'], ['bedding', 3.4, 1.6, 100], ['bags', 6, -.6, 80, 'b_loot|Search the bags'], ['banner', -4.6, 4.4, 0]];
+const EXTRA = [['ridge', 6.4, 3.6, -100]];
 const HOUSE = [['firebin', -2.6, 2.7, 0], ['banner', 1.9, 1.1, 0], ['stash', 3.7, 1.5, 10, 'b_camp|Search the crate'], ['bags', -4.3, 1.4, 40, 'b_loot|Search the bags'], ['stakes', 5.4, 3.6, 70]];
 export const layout = b => b.k === 'house' ? HOUSE : b.k === 'base' ? BASE : b.k === 'camp' ? b.m[1] > 4 ? [...CAMP, ...EXTRA] : CAMP : [];
 // which pieces burn
@@ -43,7 +45,9 @@ export const posts = b => POSTS[b.k] || [];
 // the beat they walk round: inside the fence of a base, a wider ring elsewhere
 export const beat = b => b.k === 'base' ? [[-18, 14], [-18, -10], [-2, -12], [18, -7.5], [18, 14.5], [0, 14]] : b.k === 'camp' ? [[0, 12], [11, 5], [10, -9], [-3, -12], [-12, -3], [-9, 9]] : [[6, 3], [9, 9], [-1, 11], [-9, 8], [-6, 3]];
 // how far their ground reaches
-export const REACH = { base: 34, camp: 17, house: 13, pack: 6 };
+export const REACH = { base: 34, camp: 17, house: 13, pack: 6, raid: 6 };
+// those without a place of their own
+export const roams = b => b.k === 'pack' || b.k === 'raid';
 
 const TILE = 1024, tenth = v => round(v * 10);
 const deltas = (P, X, Z) => { const o = []; let x = 0, z = 0; for (const p of P) { const a = tenth(p[0] - X), b = tenth(p[1] - Z); o.push(a - x, b - z); x = a; z = b; } return o; };
