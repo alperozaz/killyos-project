@@ -32,7 +32,11 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
 | `src/season.js` | How long an hour lasts, which season it is, sunrise and sunset, and what the season does to leaves, grass and snow |
 | `src/tracks.js` | Footprints and tyre tracks: which ground takes them, how they look, how long they stay |
-| `src/weather.js` | Fronts, temperature, rain, snow and wind for any hour; rain in the air and on the ground; what the weather asks of his clothes |
+| `src/weather.js`, `src/skies.js` | Fronts, temperature, rain, snow, fog and wind for any hour; rain in the air and on the ground, puddles; how far one sees and hears in it; what the weather asks of his clothes. The kinds of weather the console can hold |
+| `src/air.js` | Fog, drifting mist, and the beams of lamps, headlights, fires and lit windows |
+| `src/drips.js`, `src/sway.js` | Water dripping from eaves and trees, lightning in the sky; the wind in trees, bushes and grass |
+| `src/ears.js` | Where a sound comes from, what walls and distance keep back of it, the echo of the room he is in, and how quiet the weather goes when danger is near |
+| `src/life.js`, `src/critters.js`, `src/mites.js` | Street cats, gulls, crows and pigeons, the voices of the hours, thunder; the shapes of the animals; moths, fireflies and butterflies |
 | `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
 | `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
@@ -270,6 +274,16 @@ Boots, bare tyres and knees leave marks in snow, sand and wet earth: his own, hi
 
 `skyAt(hour, seed)` gives the weather of any hour from the season, the time of day and passing fronts, so the same save always gets the same sky. Rain soaks his clothes at a rate the outer layer sets, wet clothes hold less warmth, and wind goes through what does not stop it. `Sim.feel()` turns that and how hard he is working into degrees too cold or too warm; `Sim.body()` lets the cold or the heat build up over hours. Heavy rain also drowns out noise. A radio gives the forecast, and a fire or a roof dries him.
 
+Fog comes on still nights and is thickest after sunrise, mostly in spring, autumn and winter. In fog and storms both he and the dead see and hear less far (`sight` and `hush`): in thick fog they notice him from about 6 in 10 of the usual distance and hear about 8 in 10 of it. Nothing else changes. Puddles fill during rain and take hours to dry, wet asphalt mirrors the sky and the lamps, eaves and trees drip for a while afterwards, and trees and grass bend with the wind. Rain is kept thin on purpose, thinnest in front of the survivor, and its drops turn with the camera, because otherwise they would seem to rise when the view turns.
+
+*Beams of light and drifting mist* in Options is one extra pass over the picture at half its size, drawn only while there is something to show. It is off by default on phones. The fog itself costs nothing extra, and the dead always stand out of it.
+
+## The living town
+
+Street cats sit by some of the houses and by places that smell of food. A strange one runs from anybody who walks up to it. Send him over with a right click, or sneak, and give it tuna, sucuk or cheese: after the first time it lets itself be stroked, after the second it has a name, after the third it comes along for a while. Stroking one lifts his mood a little, less if it was stroked not long ago. What a cat thinks of him is kept in his own save (`cats`). Crows, pigeons and gulls stand about by day and all go up at a noise or when somebody comes too close. There are birds at dawn, cicadas in the heat, crickets, frogs, an owl and distant dogs at night, moths round lamps, fireflies in early summer.
+
+All of it is decoration. Every player's game makes its own, nothing is sent, and it never draws the dead. Only the thunder is the same for everybody, because it follows from the clock.
+
 ## Hands, shoulders and sides
 
 He wears what he owns: two long weapons slung at the shoulders, two one-handed ones at the sides, on keys 1 to 4 and in the boxes bottom right. Spares hang on the garage wall; anywhere else a weapon with no free place ends up on the ground. Fuel lives in jerrycans. A can goes in the left hand, which leaves the right one free for a pistol or a wrench, and it can be poured into a motorcycle or the generator, or tied behind a saddle. Long guns and the bat hang barrel down. Siphoning needs a can within reach. Crates and tyres take both arms.
@@ -290,7 +304,9 @@ Map data © OpenStreetMap contributors (ODbL) and Overture Maps Foundation. Heig
 
 ## Sounds
 
-`sfx/` holds recordings made with ElevenLabs (elevenlabs.io) on its free plan: voices of the dead, blows, grunts, footsteps, guns, doors, gates, glass, the shutter, fences, car alarm, hammer, axe and falling trees so far. As its help page has it, that plan asks for a visible credit, which the opening screen carries, and does not cover commercial use. Everything else is synthesised in `audio.js`.
+`sfx/` holds recordings made with ElevenLabs (elevenlabs.io) on its free plan: voices of the dead, blows, grunts, footsteps, guns, doors, gates, glass, the shutter, fences, car alarm, hammer, axe and falling trees so far. As its help page has it, that plan asks for a visible credit, which the opening screen carries, and does not cover commercial use. Everything else is synthesised in `audio.js`, thunder and dripping water too.
+
+Every sound that has a place is heard from there: `snd.by(thing).play(...)` for one sound, `snd.put(place, () => ...)` for several, and everything that goes through `near()` in `main.js`. `ears.js` turns the place into left and right, and into how much a wall, another floor or the distance takes away. Without a place a sound is his own. Halls, the garage and stairwells echo. Weather and the voices of the hour go through a volume of their own (`amb`), which drops when one of the dead is near; the dead themselves are never muffled below what can be heard.
 
 `tools/sounds.json` lists all 70 takes with their wording. A take can name the piece to cut out of it (`at`, in seconds) and how much to raise its quiet parts (`lift`). To add more, make a take, save it as `<id>.mp3` and run `python3 tools/cutsounds.py <folder>` (needs numpy and ffmpeg): it cuts and levels the pieces and writes `src/samples.js`. Takes can come in several lots; what is there already stays.
 
