@@ -144,15 +144,17 @@ export class Cars {
   }
   // something about how it looks has changed: put together again as it stands, open doors and all
   redo(c) {
-    const L = this.live.get(c.id); if (!L) return; const D = q => [...q.doors, ...q.back, ...(q.hood ? [q.hood] : [])], { lamp } = this.a, his = lamp.parent === L.g, was = D(L), slide = L.set; L.g.removeFromParent(); this.live.delete(c.id); const N = this.make(c); N.set = slide; if (his) N.g.add(lamp, lamp.target); D(N).forEach((q, i) => { const w = was[i]; if (!w) return; q.to = w.to; q.k = w.k; this.swing(q); if (q.glass && w.glass) q.glass.visible = w.glass.visible; }); N.g.visible = L.g.visible; c.fx = null; this.a.reach.shown = ' '; return N;
+    const L = this.live.get(c.id); if (!L) return; const D = q => [...q.doors, ...q.back, ...(q.hood ? [q.hood] : [])], { lamp } = this.a, his = lamp.parent === L.g, was = D(L), slide = L.set; L.g.removeFromParent(); this.live.delete(c.id); const N = this.make(c); N.set = slide; N.win = L.win; if (his) N.g.add(lamp, lamp.target); D(N).forEach((q, i) => { const w = was[i]; if (!w) return; q.to = w.to; q.k = w.k; this.swing(q); if (q.glass && w.glass) q.glass.visible = w.glass.visible; }); N.g.visible = L.g.visible; c.fx = null; this.a.reach.shown = ' '; return N;
   }
   swing(q) { const u = q.k * q.k * (3 - 2 * q.k) * q.open * q.dir; q.axis === 'x' ? q.p.rotation.x = u : q.p.rotation.y = u; }
   // the bonnet up or down
   lift(c, up = 1) { const h = this.make(c).hood; if (!h || h.to === up) return; h.to = up; this.a.reach.shown = ' '; this.a.snd.play('boot', .7); }
+  // the glass that is wound down, or gone
+  panes(c) { const L = this.live.get(c.id), r = c.auto; if (!L || !r) return; const w = r.win || 0, was = L.win || 0; for (const d of L.doors) { if (!d.glass) continue; const b = (d.s > 0 ? 1 : 2) << d.i * 2; if (w & b || !d.i && r.glass <= 0) d.glass.visible = false; else if (was & b) d.glass.visible = true; } L.win = w; }
   hoodUp(c) { return !!this.live.get(c.id)?.hood?.to; }
   // which parts are in it, which wheels are on it, and the block it stands on where one is missing
   under(c) {
-    const L = this.live.get(c.id); if (!L || c.wreck !== undefined) return; const k = this.a.drive.cond(c); if (L.under) for (const i in L.under) L.under[i].visible = k[i] >= 0; const w = c.auto?.w; if (!w && !L.blocks) return; const K = body(c.k); L.blocks ??= [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(BLOCK, BLOCKM); m.castShadow = m.receiveShadow = true; m.scale.set(1, K.sill - .02 + L.up, 1); m.position.set((i < 2 ? 1 : -1) * K.w * .74, -L.up, K.axle[i % 2] + (i % 2 ? K.ar + .16 : -K.ar - .16)); L.g.add(m); return m; }); L.wheels.forEach((q, i) => { const off = !!w && w[i] < 0; q.visible = !off; L.blocks[i].visible = off; });
+    const L = this.live.get(c.id); if (!L || c.wreck !== undefined) return; this.panes(c); const k = this.a.drive.cond(c); if (L.under) for (const i in L.under) L.under[i].visible = k[i] >= 0; const w = c.auto?.w; if (!w && !L.blocks) return; const K = body(c.k); L.blocks ??= [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(BLOCK, BLOCKM); m.castShadow = m.receiveShadow = true; m.scale.set(1, K.sill - .02 + L.up, 1); m.position.set((i < 2 ? 1 : -1) * K.w * .74, -L.up, K.axle[i % 2] + (i % 2 ? K.ar + .16 : -K.ar - .16)); L.g.add(m); return m; }); L.wheels.forEach((q, i) => { const off = !!w && w[i] < 0; q.visible = !off; L.blocks[i].visible = off; });
   }
   // what lies on the seats and in the boot, so that he and the player see the same things
   // slide: what has just been put in glides from his hands to its place

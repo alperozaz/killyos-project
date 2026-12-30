@@ -9,7 +9,7 @@ export class Gaze {
   update(dt) {
     const { a } = this, { me, eyes, keys, horde } = a, fp = eyes.on, sat = me.wheels || me.mode === 'row'; this.idle += dt; let y = 0, x = 0, k = 8;
     // leaning out: no further than the wall beside him
-    let L = fp && !me.dead && !a.busy() && (me.mode === 'free' || sat && me.mode !== 'roll') && !me.swim ? (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0) : 0; if (L && !sat) { const v = eyes.yaw, r = REACH + .22, dx = -cos(v) * L * r, dz = sin(v) * L * r, f = min(a.sight.ray(me.p.x, me.p.z, dx, dz), this.wall(dx, dz)); L *= clamp((f * r - .22) / REACH, 0, 1); } this.lean = damp(this.lean, L, 9, dt); if (abs(this.lean) < .002) this.lean = 0;
+    let L = fp && !me.dead && !a.busy() && (me.mode === 'free' || sat && me.mode !== 'roll') && !me.swim && !(a.cabin.on && a.guns.W) ? (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0) : 0; if (L && !sat) { const v = eyes.yaw, r = REACH + .22, dx = -cos(v) * L * r, dz = sin(v) * L * r, f = min(a.sight.ray(me.p.x, me.p.z, dx, dz), this.wall(dx, dz)); L *= clamp((f * r - .22) / REACH, 0, 1); } this.lean = damp(this.lean, L, 9, dt); if (abs(this.lean) < .002) this.lean = 0;
     if (fp) { y = sat ? wrap(eyes.off) + (me.mode === 'row' ? 0 : 0) : wrap(eyes.yaw - me.yaw); x = -eyes.pitch; k = 22; }
     else if (me.wheels) { const b = a.seat(); y = clamp((b.yr || 0) * .55, -.6, .6); x = 0; }
     else if (me.mode === 'row') y = 0;

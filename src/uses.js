@@ -24,7 +24,7 @@ export class Uses {
   // ---------- a hand for the work ----------
   // key: the move he makes. The bag may stay open, a box he is looking into may not
   work(bar, dur, end, key = 'rip', o = {}) {
-    const { a } = this, { me } = a; if (me.wheels || me.mode === 'row') return a.toast('Not from the saddle.'); if (a.panel === 'loot') a.closePanel(); if (me.swim) return a.toast('Not in the water.'); if (me.mode !== 'free') return;
+    const { a } = this, { me } = a; const C = a.cabin; if (C.on ? !C.ready : me.wheels || me.mode === 'row') return a.toast(C.on ? C.why() : 'Not from the saddle.', 1); if (C.on && o.st) return a.toast('Get out first.', 1); if (a.panel === 'loot') a.closePanel(); if (me.swim) return a.toast('Not in the water.'); if (!me.idle) return;
     const k = 'skill' in o ? o.skill : /^(Fill|Wash|Unload|Pour|Trim|Dry|Cutting his)/.test(bar) ? null : 'craft', go = () => a.perform(key, { dur: dur / a.sim.rate(k), skill: k, kind: 'work', bar, ...o, st: undefined, end: () => { a.free(); end(); a.draw(); a.save(); } }); o.st ? a.go(o.st, go) : go();
   }
   // so much of this turned into so much of that
@@ -53,7 +53,7 @@ export class Uses {
     this.work(q > 1 ? `Washing ${q} rags` : 'Washing the rag', 2.2 + q * .5, () => { if (tap) W.use(n); else { sim.take({ [own]: 1 }); sim.left(own); } const r = min(q, sim.n('drag')); sim.take({ drag: r }); sim.keep('rag', r); a.snd.play('slosh'); a.toast(r > 1 ? `${r} clean rags.` : 'Clean enough.'); }, 'search', { st: tap ? W.st : null, hush: 1 });
   }
   // he eats a thing from the bag. A can has to come open first
-  eat(k) { const { a } = this; if (a.panel === 'loot') a.closePanel(); if (a.me.mode === 'free') a.consume(k); }
+  eat(k) { const { a } = this; if (a.panel === 'loot') a.closePanel(); if (a.me.idle) a.consume(k); else if (a.cabin.on) a.cabin.have(k); }
   bash(k, then) { const { a } = this; let n = 0; this.work('Bashing the can open', 3.6, () => then(), 'search', { hush: 1, tick: u => { if (u * 6 > n + .5) { n++; a.snd.play('clank', .8); a.horde.noise(a.me.p.x, a.me.p.z, 9, .12, 'hammering'); } } }); }
   // a bag of cloth: straight onto his back when nothing hangs there
   bag(style, cloth, need) {

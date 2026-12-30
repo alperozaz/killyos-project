@@ -59,7 +59,7 @@ export class Arms {
   // ---------- taking one in hand ----------
   // n: key 0..3. The same one again puts it away
   draw(n) {
-    const { a } = this, { sim, me, toast, snd, guns } = a, it = this.S[n]; if (me.mode !== 'free') return; if (me.swim) return toast('Both arms are busy keeping him afloat.'); if (!it) return toast(`Nothing on the ${SLOTS[n][0].toLowerCase()}.`); const was = me.weapon && sim.item ? sim.s.at : -1; if (was === n) return this.stowAway();
+    const { a } = this, { sim, me, toast, snd, guns } = a, it = this.S[n], C = a.cabin; if (me.mode !== 'free' && !(C.on && !me.act)) return; C.sit(); if (me.swim) return toast('Both arms are busy keeping him afloat.'); if (!it) return toast(`Nothing on the ${SLOTS[n][0].toLowerCase()}.`); const was = me.weapon && sim.item ? sim.s.at : -1; if (was === n) return this.stowAway();
     if (WEAPONS[it.k].long && a.carry.lug || a.carry.two) a.carry.drop(); guns.drop(); guns.jam = 0; sim.s.at = n; me.weapon = 1; this.move(was, n); snd.play('sling');
   }
   stowAway() { const { me, sim, snd, guns } = this.a; if (!me.weapon) return; if (sim.item) { this.move(sim.s.at, -1); snd.play('sling', .7); } me.weapon = 0; guns.drop(); }
@@ -69,11 +69,11 @@ export class Arms {
   // which place the hand is at, and how far through that reach it is
   get reach() { if (this.t >= this.dur) return null; const a = this.out >= 0 ? .30 : 0; return this.t < a ? [this.out, this.t / a] : [this.in, (this.t - a) / .34]; }
   // the place whose weapon is in his hand rather than on him
-  get held() { const { me, sim } = this.a, r = this.reach; if (me.mode !== 'free' && me.mode !== 'goto') return -1; if (r) return r[0] === this.out && r[1] < .5 ? this.out : r[0] === this.in && r[1] >= .5 ? this.in : -1; return me.weapon && sim.item ? sim.s.at : -1; }
+  get held() { const { me, sim } = this.a, r = this.reach, C = this.a.cabin; if (C?.on) return me.weapon && sim.item && !me.act && (C.k > .25 || this.a.guns.load > 0) ? sim.s.at : -1; if (me.mode !== 'free' && me.mode !== 'goto') return -1; if (r) return r[0] === this.out && r[1] < .5 ? this.out : r[0] === this.in && r[1] >= .5 ? this.in : -1; return me.weapon && sim.item ? sim.s.at : -1; }
   // everything that has to leave or join him goes through these
   change() { this.stale = 1; const { sim, me, guns } = this.a; guns.drop(); if (!sim.item) me.weapon = 0; this.dur = 0; this.a.draw(); this.a.save(); }
   act(v, n) {
-    const { a, S } = this, { sim, toast, snd, me, carry } = a, s = sim.s, R = s.rack, home = a.inside(me.p), it = S[n]; if (me.mode !== 'free') return;
+    const { a, S } = this, { sim, toast, snd, me, carry } = a, s = sim.s, R = s.rack, home = a.inside(me.p), it = S[n]; if (!me.idle) return;
     if (v === 'hand') return this.draw(n), a.draw(); snd.play('sling'); if (v === 'other') { const o = n ^ 1;[S[n], S[o]] = [S[o], S[n]]; if (s.at === n) s.at = o; else if (s.at === o) s.at = n; return this.change(); }
     if (v === 'off') { if (!it) return; S[n] = null; if (home) R.push(it); else carry.add({ ...it }); toast(`${WEAPONS[it.k].name} ${home ? 'on the wall' : 'put down'}.`); return this.change(); }
     if (v === 'take') { const i = R[n]; if (!i) return; return a.net.grab('rack', i, ok => { const j = R.indexOf(i); if (!ok || j < 0) { toast('Somebody else has taken that.', 1); return a.draw(); } R.splice(j, 1); const w = carry.swapFor(i.k); if (w >= 0) { R.push(S[w]); toast(`The ${WEAPONS[S[w].k].name.toLowerCase()} goes on the wall.`); S[w] = i; } else sim.hang(i); this.change(); }); }
@@ -105,7 +105,7 @@ export class Arms {
   }
   // the weapons page of the bag
   page() {
-    const { a, S } = this, { sim, me, carry } = a, s = sim.s, home = a.inside(me.p), info = i => { const W = WEAPONS[i.k]; return `${W.gun ? `${i.m} of ${W.mag} loaded, ${sim.n(W.ammo)} spare. Hits for ${W.dmg}${W.pellets > 1 ? ` a pellet, ${W.pellets} pellets` : ''}, good to ${W.reach} m` : `Hits for ${W.dmg}, reaches ${W.reach.toFixed(1)} m`}. ${W.long ? 'Two hands' : 'One hand'}, ${Math.round(i.e * 100)}% sound`; }, busy = me.mode === 'free' ? '' : 'disabled', b = (v, n, t, on) => `<button data-a="slot" data-k="${v}" data-v="${n}" class="${on ? 'on' : ''}" ${busy}>${t}</button>`;
+    const { a, S } = this, { sim, me, carry } = a, s = sim.s, home = a.inside(me.p), info = i => { const W = WEAPONS[i.k]; return `${W.gun ? `${i.m} of ${W.mag} loaded, ${sim.n(W.ammo)} spare. Hits for ${W.dmg}${W.pellets > 1 ? ` a pellet, ${W.pellets} pellets` : ''}, good to ${W.reach} m` : `Hits for ${W.dmg}, reaches ${W.reach.toFixed(1)} m`}. ${W.long ? 'Two hands' : 'One hand'}, ${Math.round(i.e * 100)}% sound`; }, busy = me.idle ? '' : 'disabled', b = (v, n, t, on) => `<button data-a="slot" data-k="${v}" data-v="${n}" class="${on ? 'on' : ''}" ${busy}>${t}</button>`;
     const spot = (n) => { const i = S[n], on = me.weapon && s.at === n; return `<div class="gun${on ? ' on' : ''}"><header><kbd>${n + 1}</kbd><span>${SLOTS[n][0]}</span></header>${i ? `${this.img(i.k)}<b>${WEAPONS[i.k].name}</b><small>${info(i)}</small><div class="chips">${b('hand', n, on ? 'Put away' : 'Take in hand', on)}${b('other', n, SLOTS[n][1] ? 'Other shoulder' : 'Other side')}${b('off', n, home ? 'Hang on the wall' : 'Put down')}</div>` : `<small>${n < 2 ? 'Free. Rifles, shotguns, axes, bats and other long things go here.' : 'Free. Pistols, knives, swords, batons and hand tools go here.'}</small>`}</div>`; };
     const row = (i, btn, d) => `<div class="gun row1">${this.img(i.k)}<div><b>${WEAPONS[i.k].name}</b><small>${info(i)}</small></div>${btn}</div>`, far = this.near(), ammo = AMMO.filter(k => sim.n(k) > 0);
     return `<div class="body"><h3>On him</h3>${[0, 1, 2, 3].map(spot).join('')}${far.length ? `<h3>Lying here</h3>${far.map((t, n) => row(t, b('pick', n, 'Pick up'))).join('')}` : ''}<h3>On the garage wall</h3>${s.rack.length ? home ? s.rack.map((i, n) => row(i, b('take', n, 'Take'))).join('') : `<p>${s.rack.map(i => WEAPONS[i.k].name).join(', ')}. Go home to change weapons.</p>` : '<p>Nothing. What you hang up at home waits here.</p>'}<h3>Ammunition</h3>${ammo.length ? ammo.map(k => `<div class="kv"><span>${ITEMS[k][0]}</span><span>${sim.n(k)}</span></div>`).join('') : '<p>None.</p>'}</div>`;
