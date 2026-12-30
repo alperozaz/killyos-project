@@ -92,8 +92,8 @@ function fist(p, s, w, g, fd, td, curl = .9) { if (w <= .001) return; const f = 
 // Both hands and the weapon. kind: one (wrench, crowbar, baton), two (bat, axes), pistol, shotgun. low: carried in view, up: raised, ready to strike or fire.
 // eye: where he sees from, in his own space, when the camera is there; pitch: how far up he looks. load: 0..1 through a reload. kick: recoil
 const HELD = { // right hand, then the way the weapon points (clubs) or shoots (guns): [from the chest] and [from the eye]
-  one: { up: [[-.27, .03, .15], [-.02, .86, -.36], [-.27, -.150, .38], [.14, .90, -.22]], low: [[-.20, -.24, .30], [.1, .8, .5], [-.30, -.335, .40], [.20, .74, .62]], fd: [.12, 0, 1] },
-  two: { up: [[-.21, -.09, .24], [-.16, .88, -.34], [-.25, -.20, .36], [.10, .90, -.26]], low: [[-.10, -.27, .28], [-.34, .86, .2], [-.22, -.40, .36], [.20, .52, .83]], fd: [.45, 0, 1] },
+  one: { up: [[-.27, .03, .15], [-.02, .86, -.36], [-.27, -.150, .38], [.14, .90, -.22]], low: [[-.20, -.24, .30], [.1, .8, .5], [-.27, -.255, .43], [.06, .62, .78]], fd: [.12, 0, 1] },
+  two: { up: [[-.21, -.09, .24], [-.16, .88, -.34], [-.25, -.20, .36], [.10, .90, -.26]], low: [[-.10, -.27, .28], [-.34, .86, .2], [-.23, -.27, .43], [.02, .50, .86]], fd: [.45, 0, 1] },
   pistol: { up: [[-.055, .0, .50], [0, 0, 1], [-.012, -.112, .44], [0, 0, 1]], low: [[-.12, -.30, .30], [.12, -.75, .7], [-.18, -.225, .38], [.10, -.04, 1]] },
   shotgun: { up: [[-.135, -.085, .23], [.05, 0, 1], [-.040, -.150, .20], [.008, .012, 1]], low: [[-.17, -.36, .14], [.62, -.36, .72], [-.17, -.27, .17], [.32, .10, 1]] },
 };

@@ -1,6 +1,10 @@
 {
- "built": 1798664814,
+ "built": 1798666875,
  "news": [
+  [
+   1798666875,
+   "Through his own eyes you see his arms: looking down, running, and on whatever he carries"
+  ],
   [
    1798664814,
    "Cooking with pots and pans, meals you carry in your bag, buckets, soap and lighters, a weapon rack and a gun cabinet with a lock"
@@ -294,7 +298,7 @@
   "sfx/wood3.mp3": "5be2a495357ce3358a6072fabc49d4f794ae0e110ffd3b18071fbe96b9e9be5c",
   "src/ahead.js": "af202ddd26d170ca370706a5fa771f232b886ebc3620fab4713cd03c4701b4f8",
   "src/air.js": "d07a7d6bba9d90110eb136648f3156b67663ce690ee8bb943fa0aabc5e96e973",
-  "src/anims.js": "7dac56f60ea353f48580a4db2af70232eccdbbd3f160fde7a87d60310029ae45",
+  "src/anims.js": "98c3794f65447d19f3968c7daf7f083dc2ad217e4df291c2184f834af9262649",
   "src/armoury.js": "06ebe74a893a2ac399cf4d3403d8c609d9bd476935f0ec69ad33b232cc9691d0",
   "src/arms.js": "39daa4bd151d032085d3649e9914fee0c1c19488ed5692c35d714793372a6300",
   "src/audio.js": "eba554df97baa9a0b2575be8c2b2312e3d6b58d025635d2cbec4c4cc3be50454",
@@ -332,7 +336,7 @@
   "src/drips.js": "779e258bbb534bfa4497f9559eebe8585f52a1d5c366b85c174b7fb37eac6897",
   "src/drive.js": "f3b43259e0d586aa47579441e056783696afc8e7cada909f797a2e9a96aa0a99",
   "src/ears.js": "eb0372f700245ac58efc63285536e645fc29687bc275134d15fd244fd5a7c628",
-  "src/eyes.js": "e806938611455a3ec36809494d0948849279aa9612e5efdaaa9b30269713418f",
+  "src/eyes.js": "4db30a997fc447adf88d16753619dcaf8727d3b2e945e8881e23cbf2eed87bcc",
   "src/facade.js": "397c02e8fdd931f4f4ea05d6df92d81a882dea7f7c31c7285123a6a10a024c91",
   "src/fallen.js": "6998b87abe21e13bb3bfa64ca13e7c754d4ed53de685a4c0f757cd198d6629e9",
   "src/fight.js": "80b220837e0723160e24abaea39f983cad624078b4618b7b5ad5d3a6d60814f2",
