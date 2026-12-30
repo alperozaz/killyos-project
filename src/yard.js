@@ -17,7 +17,7 @@ export class Yard {
       if (s.p !== undefined) L(`Carry on building the ${n}`); else if (s.up !== undefined) L(`Carry on reinforcing`); else if (s.t === 'gate') L(s.o ? 'Close the gate' : 'Open the gate'); else if (s.t === 'fire') L(s.fuel > 0 ? `Feed the fire (${s.fuel.toFixed(0)} h left)` : 'Light the fire (1 plank)'); else if (s.t === 'bed') L(s.age === undefined ? inv.seed > 0 ? 'Plant a seed potato' : 'Needs a seed potato' : s.age >= 72 ? 'Dig up the potatoes' : s.wet > 4 ? `Growing, ready in ${ripe(s.age, this.a.weather.year)}` : 'Water the bed (1 cup)');
       const c2 = s.p === undefined && s.up === undefined && s.t !== 'gate' && s.hp < maxHp(s) * .8 && mendCost(s); if (c2) put(d + .1, { id: 'mend', s, label: `Mend the ${n} (${listed(c2)})` }); }
     for (const q of horde.list) if (q.st === 'dead' && !q.looted && q.t > .8) { const d = hypot(q.x - x, q.z - z); if (d < 1.15) put(d * .6, { id: 'body', q, label: this.a.fallen.word(q) }); }
-    this.a.cars.spot(put); this.a.loot.spot(put); this.a.bows.spot(put); this.a.shops.spot(put); if (sim.can('chop')) for (const t of world.trees) if (!t.gone && Math.abs(t.x - x) < 1.4) { const d = hypot(t.x - x, t.z - z) - t.c[2]; if (d < .75) put(d + .2, { id: 'tree', t, label: 'Fell the tree' }); }
+    this.a.cars.spot(put); this.a.loot.spot(put); this.a.bows.spot(put); this.a.bandits.spot(x, z, put); this.a.shops.spot(put); if (sim.can('chop')) for (const t of world.trees) if (!t.gone && Math.abs(t.x - x) < 1.4) { const d = hypot(t.x - x, t.z - z) - t.c[2]; if (d < .75) put(d + .2, { id: 'tree', t, label: 'Fell the tree' }); }
     return best && { ...best, d: bd };
   }
   left(i) { const { sim } = this.a, [n, d] = sim.s.wrecks[i] || [3, sim.s.day]; return min(3, n + ((sim.s.day - d) / 2 | 0)); }

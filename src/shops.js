@@ -213,6 +213,6 @@ export class Shops {
     if (o.id === 'pump') { const n = this.fuel(o.p); if (n < .2) return toast('Nothing left in the tanks.', 1); if (!a.carry.can(o.p.x, o.p.z, 5)) { const v = a.yard.atPump(o.p).find(v => !v.no); if (v) return a.yard.crank(o.p, v); } return a.yard.siphon(o.p.x, o.p.z, n, l => { this.book('f' + o.p.id)[1] = l; }, 9, null, 20); }
     // village fountains run on gravity, so they still run
     if (o.id === 'stall' && o.p.l && !o.p.t) return a.go([me.p.x, me.p.z, face(o.p.x, o.p.z)], () => a.perform('drink', { end: () => { sim.add('thirst', -.4); sim.add('sad', -.01); a.free(); a.draw(); a.save(); } }));
-    if (o.id === 'stall') return a.go([me.p.x, me.p.z, face(o.p.x, o.p.z)], () => this.browse('z' + o.p.id, o.p.l && o.p.t ? o.p.l.replace(/^Search the |^Search /, '').replace(/^./, c => c.toUpperCase()) : 'Market stall', loose(o.p.t || (H(o.p.x | 0, o.p.z | 0) < .65 ? 'fruit' : 'clothes'), o.p.x, o.p.z), () => { this.book('z' + o.p.id)[1] = 1; }, null, .92, .6));
+    if (o.id === 'stall') a.bandits.theft(o.p.x, o.p.z); if (o.id === 'stall') return a.go([me.p.x, me.p.z, face(o.p.x, o.p.z)], () => this.browse('z' + o.p.id, o.p.l && o.p.t ? o.p.l.replace(/^Search the |^Search /, '').replace(/^./, c => c.toUpperCase()) : 'Market stall', loose(o.p.t || (H(o.p.x | 0, o.p.z | 0) < .65 ? 'fruit' : 'clothes'), o.p.x, o.p.z), () => { this.book('z' + o.p.id)[1] = 1; }, null, .92, .6));
   }
 }

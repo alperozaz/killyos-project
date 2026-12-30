@@ -1,14 +1,14 @@
 // What belongs to the place and what belongs to each person in it. Playing alone both live in one save. Together the server keeps the place,
 // and every player's game keeps a copy of it: a change is sent as a small patch, one line for each thing that changed.
 // A patch is [collection, key, op, data]. ops: '!' here is one, whole; '-' it is gone; '*' these fields are now so; '+' so many more or fewer of these
-export const PLACE = ['things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'bod', 'loot', 'wrecks', 'room', 'felled', 'fell', 'crowd', 'inv', 'num', 'one'];
+export const PLACE = ['things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'bod', 'loot', 'wrecks', 'room', 'felled', 'fell', 'crowd', 'inv', 'num', 'one', 'bands'];
 // where things are counted, two people taking from the same heap must not undo each other, so only the difference is sent
 export const COUNTS = { inv: 'o', num: 'o', piles: 'o', box: 'i', bod: 'i' };
 // things that come and go. News about one that is gone already must not bring half of it back
 export const ENTITY = new Set(['things', 'piles', 'rack', 'base']);
 // what he has seen is his own affair
 export const PRIVATE = { bikes: ['seen'], things: ['seen'], piles: ['new'] };
-export const OURS = ['day', 'min', 'sky', 'things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'loot', 'wrecks', 'room', 'felled', 'inv', 'water', 'shut', 'gen', 'boards', 'boat', 'zs', 'z', 'air_', 'plans'];
+export const OURS = ['day', 'min', 'sky', 'things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'loot', 'wrecks', 'room', 'felled', 'inv', 'water', 'shut', 'gen', 'boards', 'boat', 'zs', 'z', 'air_', 'plans', 'bands'];
 const plain = o => o && typeof o === 'object', round = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
 // three decimals are plenty, and what has not changed must read the same every time
 export function trim(v) { if (!plain(v)) return round(v); if (Array.isArray(v)) return v.map(trim); const o = {}; for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') o[k] = trim(v[k]); return o; }
@@ -22,7 +22,7 @@ export function personOf(s) { const own = {}; for (const k in s) if (!OURS.inclu
 export function split(s) {
   let n = 0; const id = () => 'a' + (n++).toString(36), W = Object.fromEntries(PLACE.map(c => [c, {}])), own = personOf(s);
   for (const c of ['things', 'piles', 'rack', 'base']) for (const t of s[c] || []) W[c][t.id || id()] = trim(without(t, ['id', ...(PRIVATE[c] || [])])); (s.bikes || []).forEach((r, i) => { W.bikes[i] = trim(without(r, PRIVATE.bikes)); });
-  for (const c of ['autos', 'box', 'room', 'loot', 'wrecks']) for (const k in s[c]) W[c][k] = trim(s[c][k]); for (const t of s.felled || []) W.felled[t] = { v: 1 }; (s.z?.fell || []).forEach((f, i) => { W.fell['f' + i] = { v: f }; });
+  for (const c of ['autos', 'box', 'room', 'loot', 'wrecks', 'bands']) for (const k in s[c]) W[c][k] = trim(s[c][k]); for (const t of s.felled || []) W.felled[t] = { v: 1 }; (s.z?.fell || []).forEach((f, i) => { W.fell['f' + i] = { v: f }; });
   W.inv.all = { o: trim(s.inv || {}) }; W.num.all = { o: { water: s.water || 0, gen: s.gen?.fuel || 0 } }; W.one.gen = { on: s.gen?.on || 0 }; W.one.shut = { hp: 600, open: 1, ...s.shut }; W.one.boards = { winL: 0, winR: 0, ...s.boards }; W.one.boat = { p: trim(s.boat) }; W.one.boat.p[3] = 0; W.one.radio = { r: null }; W.one.sky = { k: s.air_?.k || null };
   own.known = [(s.bikes || []).flatMap((r, i) => r.seen ? [i] : []), Object.entries(W.things).flatMap(([k], i) => s.things[i].seen ? [k] : [])];
   return { world: W, person: own, clock: { day: s.day, min: s.min, sky: s.sky ?? 37 } };
@@ -30,7 +30,7 @@ export function split(s) {
 const copy = o => JSON.parse(JSON.stringify(o));
 export function join({ world, person, clock }) {
   const W = copy(world), s = { ...copy(person), day: clock.day, min: clock.min, sky: clock.sky }, [kb, kt] = s.known || [[], []]; for (const c of ['things', 'piles', 'rack', 'base']) s[c] = Object.entries(W[c]).map(([id, t]) => ({ ...t, id }));
-  s.bikes = []; for (const i in W.bikes) s.bikes[i] = W.bikes[i]; for (const i of kb) if (s.bikes[i]) s.bikes[i].seen = 1; for (const t of s.things) if (kt.includes(t.id)) t.seen = 1; for (const c of ['autos', 'box', 'room', 'loot', 'wrecks']) s[c] = W[c]; for (const k in s.box) { s.box[k].i ??= {}; s.box[k].w ??= []; } for (const p of s.piles) p.o ??= {}; for (const k in s.loot) s.loot[k] = listOf(s.loot[k]); for (const k in s.wrecks) s.wrecks[k] = listOf(s.wrecks[k]);
+  s.bikes = []; for (const i in W.bikes) s.bikes[i] = W.bikes[i]; for (const i of kb) if (s.bikes[i]) s.bikes[i].seen = 1; for (const t of s.things) if (kt.includes(t.id)) t.seen = 1; for (const c of ['autos', 'box', 'room', 'loot', 'wrecks', 'bands']) s[c] = W[c] || {}; for (const k in s.box) { s.box[k].i ??= {}; s.box[k].w ??= []; } for (const p of s.piles) p.o ??= {}; for (const k in s.loot) s.loot[k] = listOf(s.loot[k]); for (const k in s.wrecks) s.wrecks[k] = listOf(s.wrecks[k]);
   s.felled = Object.keys(W.felled).map(k => isNaN(k) ? k : +k); s.z = { kills: 0, ...s.z, fell: Object.values(W.fell).map(f => f.v) }; s.inv = W.inv.all?.o || {}; s.water = W.num.all?.o.water || 0; s.gen = { on: W.one.gen?.on || 0, fuel: W.num.all?.o.gen || 0 }; const { hp, open } = W.one.shut || { hp: 600, open: 1 }; s.shut = { hp, open }; s.boards = { winL: 0, winR: 0, ...W.one.boards }; s.boat = [...(W.one.boat?.p || [347.8, -95.4, 2.725])]; s.boat[3] = 0; if (W.one.sky?.k) s.air_ = { k: W.one.sky.k }; else delete s.air_; s.zs = []; s.cur = Math.min(s.cur || 0, s.bikes.length - 1); return s;
 }
 // a list with numbered fields travels as an object

@@ -34,6 +34,8 @@ export class Sight {
         if (d < 16 || s === inn) for (const p of s.part) p.w > p.d ? line('u', p.v, p.u - p.w / 2, p.u + p.w / 2) : line('v', p.u, p.v - p.d / 2, p.v + p.d / 2);
       }
     }
+    // a palisade is higher than anybody's eyes
+    for (const c of city.around(x, z, R)) for (const w of c.walls) if (w.t === 10 && w.b[0] + c.X < x + R && w.b[2] + c.X > x - R && w.b[1] + c.Z < z + R && w.b[3] + c.Z > z - R) for (let i = 0; i + 3 < w.p.length; i += 2) add(w.p[i] + c.X, w.p[i + 1] + c.Z, w.p[i + 2] + c.X, w.p[i + 3] + c.Z);
     // the garage: a window lets a look through until its third board is up, the doorway until the shutter is down
     const x0 = G.x0 - .09, x1 = G.x1 + .09, z0 = G.z0 - .09, z1 = G.z1 + .09, B = this.a.sim.s.boards; F.push([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); add(x0, z0, x1, z0); add(x0, z1, G.door[0], z1); add(G.door[1], z1, x1, z1); for (const [id, X, a, b] of WIN) if (B[id] > 2) add(X, z0, X, z1); else { add(X, z0, X, a); add(X, b, X, z1); }
     for (const b of world.dyn) { const s = b.s; if (!s || !(s.t === 'shutter' || BUILD[s.t]?.sight || BUILD[s.t]?.lv[s.lv - 1]?.sight)) continue; const [a, c, d, e] = b, m = .04; if (d - a > e - c) add(a - m, (c + e) / 2, d + m, (c + e) / 2); else add((a + d) / 2, c - m, (a + d) / 2, e + m); }

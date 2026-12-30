@@ -29,6 +29,7 @@ export class Choose {
     else if (id === 'car' && o.c.by) { const n = a.net.called(o.c.by); title = cars.title(o.c, o.p); info = `${n} is driving`; add(`Get in beside ${n}`, () => a.hop({ k: 'auto', i: o.c.id }, o.c), { no: lug ? 'His hands are full' : '' }); }
     else if (id === 'cat') { title = label; info = a.life.menu(o.c, add); }
     else if (id === 'body') { const p = o.q.his && a.fallen.pile(o.q.id); title = p ? a.fallen.name(p) : 'Body'; if (a.bows.has(o.q)) add('Pull the arrows out', () => a.bows.unpin(o.q), { sub: `${a.bows.has(o.q)} in it` }); add('Search the body', use(o)); add('Take everything on it', all(o)); }
+    else if (id === 'man' || id === 'flag') ({ title, info } = a.bandits.choices(o, add));
     else if (id === 'heap') { title = 'Things on the ground'; info = `${Object.values(o.p.o).reduce((p, q) => p + q, 0)} in the heap`; add('Look through them', use(o)); add('Pick everything up', all(o)); }
     else if (id === 'lift') {
       const { t } = o, W = WEAPONS[t.k], first = lug ? `Put the ${carry.name(lug)} down and ` : '', up = (then, slot) => () => { if (s.lug) carry.drop(); carry.lift(t, then, slot); }, say = n => first ? first + n.replace(/\bit\b/, 'this') : cap(n); title = cap(carry.name(t));

@@ -3,7 +3,7 @@ import { OVER } from './anims.js';
 import { BUILD, widthOf } from './build.js';
 const { sin, cos, min, max, abs, hypot, atan2, random } = Math, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a)), lerp = (a, b, t) => a + (b - a) * t;
 // the garden walls and fences of the streets: how high, how thick, what they are called, and whether they tear at the hands
-const WALL = { 0: [1.7, .2, 'the wall'], 1: [1.5, .2, 'the fence'], 2: [1.7, .1, 'the wire fence', .3], 3: [1.29, .12, 'the rails'], 4: [1.07, .1, 'the railing'], 6: [1.45, .22, 'the railings', .22], 7: [1.28, .72, 'the hedge', .1], 8: [1.18, .28, 'the wall'] };
+const WALL = { 0: [1.7, .2, 'the wall'], 1: [1.5, .2, 'the fence'], 2: [1.7, .1, 'the wire fence', .3], 3: [1.29, .12, 'the rails'], 4: [1.07, .1, 'the railing'], 6: [1.45, .22, 'the railings', .22], 7: [1.28, .72, 'the hedge', .1], 8: [1.18, .28, 'the wall'], 10: [2.45, .2, 'the palisade'] };
 // what somebody built in a yard and can be got over
 const BUILT = { low: 'the barrier', bed: 'the vegetable bed', spikes: 'the spikes', wire: 'the barbed wire', mesh: 'the fence', wall: 'the wall', gate: 'the gate' };
 // as high as one hand and a swing will do, and as high as he can pull himself

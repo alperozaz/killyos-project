@@ -87,7 +87,7 @@ export class Tracks {
     const d = world.dir, l = d ? hypot(d.x, d.z) || 1 : 1; if (d) u.L.value.set(d.x / l, d.z / l, clamp((world.sun.intensity || 0) * .55, .15, 1.5) * (1 - .6 * (n.cloud || 0))); u.me.value.set(me.p.x, me.p.z); const near = q => hypot(q.x - me.p.x, q.z - me.p.z) < 52;
     if (me.mode === 'free' && me.lie > .6) this.drag(me, me.p.x, me.p.z, me.p.y, .27, 4, 0, 1.6); else if ((me.mode === 'free' || me.mode === 'goto') && !me.swim && !me.hop && !me.dead) this.walk(me, a.hero.rig, me.p.x, me.p.y, me.p.z, dt);
     for (const p of net.who?.values?.() || []) if (p.on && p.H && !p.dead && !p.card.seat && !p.card.bed && near(p)) this.walk(p, p.H.rig, p.x, p.y, p.z, dt);
-    for (const q of a.horde.list) if (q.st !== 'dead' && near(q)) this.shuffle(q);
+    for (const q of a.horde.foes) if (q.st !== 'dead' && near(q)) this.shuffle(q);
     a.bs.forEach((q, i) => { if (near(q)) this.bike(q, sim.s.bikes[i].model === 'alpx'); }); for (const c of a.drive.list) if (near(c)) this.car(c); a.roll.lines((o, x, z, y, w, col, i) => this.drag(o, x, z, y, w, col, i, .4));
   }
 }
