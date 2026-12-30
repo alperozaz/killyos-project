@@ -180,9 +180,23 @@ Other survivors live here too, in five gangs: the Dune Dogs near Kilyos, the Qua
 - **Meeting them.** Whoever comes close is warned, and then warned once more. Walking away is enough. Weapons in the hand make them short of patience. Talking, giving food and sparing somebody who gave up are remembered by the whole gang; so are theft, blows and shots. Friends are let in, and told where the others live.
 - **Fighting.** They take cover, move, reload, and help each other. Hurt or outnumbered they run, or put their hands up: then their pockets can be searched, they can be asked where the others are, and they can be let go. Gangs fight each other, and the dead, whether he is there or not.
 - **Empty places.** What was theirs stays there. After about a week somebody else moves in, unless he puts up his own colours at the flag (one rag).
-- **Raids.** A gang with a real grudge may send two to four people to the garage. That happens rarely, at most once in five days, and only while the one they are after is at home and awake. They go for the shelves, beat down a closed shutter, and leave with what they could carry. What they took is in their pockets.
+- **Raids.** A gang with a real grudge may send two to four people to the garage. That happens rarely, at most once in five days, and only while the one they are after is at home and awake. They go for the shelves, beat down a closed shutter, and leave with what they could carry. What they took is in their pockets. Bases with people in them can be raided too, see below.
 
 With friends, all of this is shared: the same people, the same wounds, the same pockets. What a gang thinks of somebody is each player's own affair. The console has `bandits` for trying them out. `src/camps.js` says where they live, `src/people.js` who they are and `src/bandits.js` what they do.
+
+## People in the base
+
+A base that is fit to live in draws others. He sets up a noticeboard (Build menu, 4 planks and 12 nails) and everything within 26 metres of it counts as that base: a cabin he has built, a house he has done up, a yard with a fence, or the garage. There can be several.
+
+- **Who comes, and when.** One person at a time, by day, if there is a free bed, food and water for a few days and a few walls or fences. The board says what is still missing. Somebody walks up, stands at the board and asks; he says yes or no there or with a right click on them. Six at most live in one base.
+- **What they need.** A bed each (a bunk sleeps two), a little food each day (about a third of what he eats himself) from any crate, fridge or shelf in the base, and two glasses of water a day from a tank, a rain barrel or bottles. A stove and somebody who cooks make the food go further. Their mood shows on the board. Hungry, thirsty or sleeping on the floor for long, they say so, and then they leave.
+- **Jobs.** A right click on somebody, or the board: rest, stand guard, cook, farm, repair, go and find things, come with me. Guards walk the rounds at night too. The one who goes out for things is away for some hours, comes back with something for the crate, and may come back hurt, or not at all.
+- **Weapons and clothes.** "Give or take things" opens their pockets. They use what they are given: a gun wants its ammunition, a vest and a jacket protect them.
+- **Company.** Up to three who come along get into a car or a van with him and get out where he does. They fight beside him.
+- **Living there.** They sleep in the beds, sit by the fire, open and shut the doors, and talk to him now and then. Fed and rested, their wounds heal. Whoever hits one of them loses the trust of all of them, and who dies stays dead.
+- **Raids.** A gang with a grudge, or one that has heard of full stores, may now go for any base, never more often than before and never while nobody who lives there is playing.
+
+With friends, everybody sees the same people and can give them jobs. In the console, `people come`, `people come stay`, `people fill` and `people back` try it out. `src/settlers.js` has all of it.
 
 ## Notes to the developer
 
