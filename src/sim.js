@@ -1,4 +1,5 @@
 // Survival simulation: needs, inventory, tools, repair jobs, recipes. No rendering here.
+import { NEWLY } from './plans.js';
 import { yardFence } from './build.js';
 import { SKILLS, level as skilled, grade as gradeOf, learnt } from './skills.js';
 import { PIECES, PIECEKG } from './garb.js';
@@ -104,7 +105,7 @@ function pack(s) {
 }
 const alpx = () => ({ model: 'alpx', cfg: null, prog: {}, fuel: 6.2, pos: null, cond: { frame: .93, engine: .82, plugs: .78, carb: .84, battery: .80, chain: .58, exhaust: .84, tank: .90, seat: .90, shocks: .86, rearWheel: .84, frontWheel: .80, forks: .84, bars: .92, headlight: .92, brakes: .62, fenders: .86, taillight: .94 } });
 const vtwin = () => ({ model: 'vtwin', cfg: null, prog: {}, fuel: 1.6, pos: null, cond: { frame: .62, engine: .42, plugs: .1, carb: .15, battery: .1, chain: .12, exhaust: .55, tank: .55, seat: .6, shocks: .5, rearWheel: .55, frontWheel: .06, forks: .55, bars: .6, headlight: .1, brakes: .35, fenders: .5, taillight: .5 } });
-export const fresh = () => equip({
+export const fresh = () => equip({ plans: NEWLY(),
   v: 1, day: 19, min: 17 * 60 + 10, needs: { hunger: .38, thirst: .33, tired: .22, exertion: 0, boredom: .42, sad: .2, stress: .34, pain: 0 },
   map: 1, inv: { beans: 4, peaches: 2, beer: 3, coffee: 2, ...STOCK, rubber: 2, glue: 2, card: 2, wire: 4, tape: 2, plank: 8, nails: 34 }, water: 14, boards: { winL: 0, winR: 0 },
   bikes: [alpx(), vtwin()].map(r => ({ ...r, seen: 1 })), cur: 0, tools: { wear: 0 }, skills: {},

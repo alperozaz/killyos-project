@@ -8,7 +8,7 @@ export const COUNTS = { inv: 'o', num: 'o', piles: 'o', box: 'i', bod: 'i' };
 export const ENTITY = new Set(['things', 'piles', 'rack', 'base']);
 // what he has seen is his own affair
 export const PRIVATE = { bikes: ['seen'], things: ['seen'], piles: ['new'] };
-export const OURS = ['day', 'min', 'sky', 'things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'loot', 'wrecks', 'room', 'felled', 'inv', 'water', 'shut', 'gen', 'boards', 'boat', 'zs', 'z', 'air_'];
+export const OURS = ['day', 'min', 'sky', 'things', 'piles', 'rack', 'base', 'bikes', 'autos', 'box', 'loot', 'wrecks', 'room', 'felled', 'inv', 'water', 'shut', 'gen', 'boards', 'boat', 'zs', 'z', 'air_', 'plans'];
 const plain = o => o && typeof o === 'object', round = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
 // three decimals are plenty, and what has not changed must read the same every time
 export function trim(v) { if (!plain(v)) return round(v); if (Array.isArray(v)) return v.map(trim); const o = {}; for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') o[k] = trim(v[k]); return o; }

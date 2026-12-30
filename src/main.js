@@ -70,6 +70,7 @@ import { Life } from './life.js';
 import { Net, door, stranger } from './net.js';
 import { seatsOf } from './others.js';
 import { join, personOf } from './share.js';
+import { ofSave, keep as plansOf } from './plans.js';
 const $ = id => document.getElementById(id), { sin, cos, PI, min, max, abs } = Math, KEY = 'dead-idle-1';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), wrap = a => Math.atan2(sin(a), cos(a)), damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -80,13 +81,13 @@ const server = document.querySelector('meta[name="dead-idle-server"]')?.content,
 function landing() { const [x, z, y] = SHORE[Math.random() * SHORE.length | 0]; return [x, z, .62, y]; }
 // saves from before the garage stood in Kilyos: the same yard, new surroundings
 function moveIn(d) {
-  const s = d?.sim; if (!s || s.map) return d; const out = (x, z, r = 0) => x < LOT[0] - r || x > LOT[2] + r || z < LOT[1] - r || z > LOT[3] + r; Object.assign(s, { map: 1, loot: {}, felled: [], zs: [], wrecks: s.wrecks?.[0] ? { 0: s.wrecks[0] } : {} }); if (d.pos && out(d.pos[0], d.pos[1])) d.pos = null; for (const r of s.bikes || []) if (r.pos && out(r.pos[0], r.pos[1])) r.pos = null; if (d.bike && out(d.bike[0], d.bike[1])) d.bike = null;
+  const s = d?.sim; if (s) s.plans ??= ofSave(s, d.pos); if (!s || s.map) return d; const out = (x, z, r = 0) => x < LOT[0] - r || x > LOT[2] + r || z < LOT[1] - r || z > LOT[3] + r; Object.assign(s, { map: 1, loot: {}, felled: [], zs: [], wrecks: s.wrecks?.[0] ? { 0: s.wrecks[0] } : {} }); if (d.pos && out(d.pos[0], d.pos[1])) d.pos = null; for (const r of s.bikes || []) if (r.pos && out(r.pos[0], r.pos[1])) r.pos = null; if (d.bike && out(d.bike[0], d.bike[1])) d.bike = null;
   s.base = (s.base || []).filter(p => { if (!out(p.x, p.z, .3)) return true; const o = refund(p); for (const k in o) s.inv[k] = (s.inv[k] || 0) + o[k]; return false; }); return d;
 }
 moveIn(saved);
 if (server !== undefined) {
   line = await door(server, { bring: d => { const s = moveIn(d); return { sim: migrate(s.sim, s.bike), look: s.look, pos: s.pos }; }, fresh: () => ({ sim: shore(), look: null, pos: landing() }) });
-  const { hi } = line, S = shore(), P = hi.person || { ...personOf(S), born: hi.clock.day, ...hi.kept }; saved = { v: 1, sim: join({ world: hi.world, person: P, clock: hi.clock }), look: hi.look || stranger(), pos: hi.pos || landing(), opts: { ...stored('dead-idle-opts'), dead: hi.world.one.dead?.v ?? 1 } };
+  const { hi } = line, S = shore(), P = hi.person || { ...personOf(S), born: hi.clock.day, ...hi.kept }; saved = { v: 1, sim: { ...join({ world: hi.world, person: P, clock: hi.clock }), plans: hi.plans }, look: hi.look || stranger(), pos: hi.pos || landing(), opts: { ...stored('dead-idle-opts'), dead: hi.world.one.dead?.v ?? 1 } };
 }
 // a new life washes up on the town beach. &garage in the address starts in the garage, as the tests do
 const Q = new URLSearchParams(location.search), home0 = !saved && !server && (Q.has('garage') || Q.has('test') && !Q.has('beach'));
@@ -155,7 +156,7 @@ const ears = app.ears = new Ears(app), air = app.air = new Air(app, gfx), life =
 function spill(s) { s.apart = net.on; s.spill = i => { if (inside(me.p)) s.s.rack.push(i); else carry.add({ ...i }); arms.spilt.push(i.k); }; s.over = (k, n) => { loot.heap(k, n); arms.heavy = 1; }; return s; } spill(sim);
 // how far each noise carries, in metres, how many of the dead it fetches from further off, and what it was
 const LOUD = { nail: [16, .03, 'hammering'], chop: [22, .09, 'axe'], clank: [6, 0], chain: [8, 0], strum: [9, .01, 'guitar'] }, loud = k => { const l = LOUD[k]; if (l) horde.noise(me.p.x, me.p.z, ...l); };
-const settle = () => { base.load(sim.s.base, sim.s.shut); city.felled = new Set(sim.s.felled); shops.reset(); cars.reset(); drive.reset(); locks.first(); loot.reset(); toss.reset(); city.reset(); nav.stale = 1; nav.bake(); horde.clear(); if (opts.dead) horde.load(sim.s.zs); }; settle(); if (saved) unstick();
+const settle = () => { plansOf(sim.s.plans); base.load(sim.s.base, sim.s.shut); city.felled = new Set(sim.s.felled); shops.reset(); cars.reset(); drive.reset(); locks.first(); loot.reset(); toss.reset(); city.reset(); nav.stale = 1; nav.bake(); horde.clear(); if (opts.dead) horde.load(sim.s.zs); }; settle(); if (saved) unstick();
 // put a whole saved state into play
 function adopt(st) { const d = moveIn(JSON.parse(JSON.stringify(st))); closePanel(); builder.stop(); builder.halt(); if (me.mode === 'ride') hero.setRiding(false); roll.reset(); drive.leave(1); sim = spill(new Sim(migrate(d.sim, d.bike))); carry.reset(); arms.stale = 1; arms.dur = 0; look = renew(d.look); hero.wear(look); bs.length = sim.s.bikes.length; bikes.forEach((q, i) => { const r = sim.s.bikes[i]; if (!r) { q.group.removeFromParent(); return delete bikes[i]; } q.apply(tidyCfg({ ...r.cfg, model: r.model })); q.real = q.cfg; }); for (let i = 0; i < bs.length; i++) bs[i] = Object.assign(bs[i] || {}, parked(i)); bike = rig(sim.s.cur); b = bs[sim.s.cur]; bike.light(); syncCond(); sim.home = 1; settle(); Object.assign(me, { dead: 0, v: 0, swing: 0, safe: 2, weapon: 0, sneak: 0, crouch: 0, prone: 0 }); free(); me.p.set(-1.6, 0, 1.9); if (d.pos) [me.p.x, me.p.z, me.yaw, me.p.y = 0] = d.pos; unstick(); if (!city.inLot(me.p.x, me.p.z) && !city.square(me.p.x, me.p.z)) { const at = me.p.clone(); city.ready(at.x, at.z).then(() => { if (me.p.distanceTo(at) < 60) me.p.copy(at); unstick(); }); } view.c.copy(me.p); guns.drop(); guns.jam = 0; yard.alarm = null; anim.key = ''; mark = null; hurtT = 0; me.ward = me.fell = null; death.hide(); hero.group.visible = true; if (sim.s.gone) stillDead(); aboard(); save(); }
 // loaded in the middle of it: he is still dead

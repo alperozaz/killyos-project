@@ -2,6 +2,9 @@
 // A unit (a home or a shop with a front door) keeps the rooms of its ground floor itself. Every floor above is a unit of its own, named after it: id^1, id^2 …
 import { building, storey, roll, lights, FH } from './floors.js';
 import { fitout } from './fitout.js';
+import { premises, storey as storey2 } from './plots.js';
+import { furnish as furnish2 } from './furnish.js';
+import { old } from './plans.js';
 export { FH };
 const { min, max, abs, floor, ceil, round, sin, cos, hypot, PI } = Math, TH = .12;
 // u runs along the front from the middle of the building, v from the front inwards
@@ -40,10 +43,10 @@ function sides(L, ok, out) {
 // door: where along the front its door is, as the map knows the front
 export function plan(s, door) {
   if (s.P) return s.P; const all = s.b.shops.filter(q => q.d0 ?? q.d).map(q => ({ x: q.x, z: q.z, a: q.a, w: q.w0 ?? q.w, d: q.d0 ?? q.d, k: q.k, n: q.n, holes: q.front, of: q })), me = all.find(q => q.of === s) || { x: s.x, z: s.z, a: s.a, w: s.w0, d: s.d0, k: s.k, n: s.n, holes: s.front, of: s }, main = all.reduce((a, b) => (b.k === 'home') - (a.k === 'home') > 0 || (b.k === 'home') === (a.k === 'home') && b.w * b.d > a.w * a.d ? b : a, me) === me; me.b = { ...s.b, shops: all };
-  const g = building(me, max(1, round((s.b.h - .3) / FH)), door, main), u0 = min(...g.rects.map(r => r.u0)), u1 = max(...g.rects.map(r => r.u1)), v1 = max(...g.rects.map(r => r.v1)); return s.P = { g, door, off: (u0 + u1) / 2, w: u1 - u0, d: v1, L: [], F: [] };
+  const g = (old(s) ? building : premises)(me, max(1, round((s.b.h - .3) / FH)), door, main), u0 = min(...g.rects.map(r => r.u0)), u1 = max(...g.rects.map(r => r.u1)), v1 = max(...g.rects.map(r => r.v1)); return s.P = { g, door, off: (u0 + u1) / 2, w: u1 - u0, d: v1, L: [], F: [] };
 }
 function level(s, lv) {
-  const { g, off, w, d, L } = s.P; if (L[lv]) return L[lv]; const f = storey(g, lv, roll(s.x, s.z, 70 + lv)), W = lights(g, f, lv), S = r => ({ ...r, u0: r.u0 - off, u1: r.u1 - off }), rects = g.rects.map(S), rooms = f.rooms.map(r => ({ ...S(r) })), part = [], gaps = f.doors.map(d => [d.u - off, d.v, d.g, d.a]), faces = [], voids = [], bars = [], t = g.stair ? S(g.stair) : null;
+  const { g, off, w, d, L } = s.P; if (L[lv]) return L[lv]; const f = (g.fresh ? storey2 : storey)(g, lv, roll(s.x, s.z, 70 + lv)), W = lights(g, f, lv), S = r => ({ ...r, u0: r.u0 - off, u1: r.u1 - off }), rects = g.rects.map(S), rooms = f.rooms.map(r => ({ ...S(r) })), part = [], gaps = f.doors.map(d => [d.u - off, d.v, d.g, d.a]), faces = [], voids = [], bars = [], t = g.stair ? S(g.stair) : null;
   sides(rooms, (p, q) => has(rects, ...p) && has(rects, ...q), (a, c, lo, hi) => { const G = gaps.filter(q => q[3] === a && abs((a === 'u' ? q[1] : q[0]) - c) < .06).map(q => { const m = a === 'u' ? q[0] : q[1]; return [m - q[2], m + q[2]]; }).filter(q => q[1] > lo && q[0] < hi).sort((x, y) => x[0] - y[0]); let d = lo; for (const [x, y] of [...G, [hi, hi]]) { if (x - d > .02) part.push(a === 'u' ? { u: (d + x) / 2, v: c, w: x - d, d: TH } : { u: c, v: (d + x) / 2, w: TH, d: x - d }); d = max(d, y); } });
   sides(rects, (p, q) => has(rects, ...p) !== has(rects, ...q), (a, c, lo, hi) => { const m = (lo + hi) / 2, o = has(rects, ...(a === 'u' ? [m, c + .07] : [c + .07, m])) ? -1 : 1; faces.push({ a, c, lo, hi, o, n: a === 'v' ? o < 0 ? 0 : 1 : o < 0 ? 3 : 2 }); });
   // what of the box round it all is no room: outside a corner of the building, or walled up. shut: inside the walls
@@ -73,10 +76,10 @@ function pathed(s, lv, fit) {
   } return gone.size ? fit.filter(f => !gone.has(f)) : fit;
 }
 // what stands on a floor. Asked for only once someone comes near enough to see it. A piece keeps its number for good: boxes and saves go by it
-function furnish(s, lv, goods, keep) { const { P } = s; return P.F[lv] ??= (() => { const l = level(s, lv), S = P.g.shop, in_ = keep && S ? keep.filter(q => q.u - q.w / 2 > S.u0 - .12 && q.u + q.w / 2 < S.u1 + .12 && q.v + q.d / 2 < S.v1 + .12) : keep, X = fitout(P.g, l.f, l.W, lv, roll(s.x, s.z, 90 + lv), goods, in_), mv = q => ({ ...q, u: q.u - P.off }); return { fit: pathed(s, lv, X.fit.map(mv)), trim: X.trim.map(mv) }; })(); }
+function furnish(s, lv, goods, keep) { const { P } = s; return P.F[lv] ??= (() => { const l = level(s, lv), S = P.g.shop, in_ = keep && S ? keep.filter(q => q.u - q.w / 2 > S.u0 - .12 && q.u + q.w / 2 < S.u1 + .12 && q.v + q.d / 2 < S.v1 + .12) : keep, X = P.g.fresh ? furnish2(P.g, l.f, l.W, lv, roll(s.x, s.z, 90 + lv), goods) : fitout(P.g, l.f, l.W, lv, roll(s.x, s.z, 90 + lv), goods, in_), mv = q => ({ ...q, u: q.u - P.off }); return { fit: pathed(s, lv, X.fit.map(mv)), trim: X.trim.map(mv) }; })(); }
 // hang the plan on a unit. fresh: its pieces are made again
 function dress(t, s, lv, goods, keep, fitted) {
-  const { P } = s, l = level(s, lv); Object.assign(t, { off: P.off, w: P.w, d: P.d, rects: l.rects, rooms: l.rooms, part: l.part, gaps: l.gaps, faces: l.faces, voids: l.voids, bars: l.bars, stair: l.stair, wins: l.wins, nf: P.g.nf, lv, wide: l.voids.some(v => !v.shut), size: l.rooms.reduce((a, r) => a + (r.u1 - r.u0) * (r.v1 - r.v0), 0) }); [t.mx, t.mz] = toWorld(t, 0, P.d / 2); t.mr = hypot(P.w / 2, P.d / 2) + .6;
+  const { P } = s, l = level(s, lv); Object.assign(t, { fresh: P.g.fresh || 0, off: P.off, w: P.w, d: P.d, rects: l.rects, rooms: l.rooms, part: l.part, gaps: l.gaps, faces: l.faces, voids: l.voids, bars: l.bars, stair: l.stair, wins: l.wins, nf: P.g.nf, lv, wide: l.voids.some(v => !v.shut), size: l.rooms.reduce((a, r) => a + (r.u1 - r.u0) * (r.v1 - r.v0), 0) }); [t.mx, t.mz] = toWorld(t, 0, P.d / 2); t.mr = hypot(P.w / 2, P.d / 2) + .6;
   const lazy = (k, get) => Object.defineProperty(t, k, { configurable: true, enumerable: false, get, set(v) { Object.defineProperty(t, k, { value: v, writable: true, configurable: true, enumerable: false }); } }); t.refit = () => { t.all = null; lazy('fit', () => { t.fit = furnish(s, lv, goods, keep).fit.map(f => ({ ...f })); fitted?.(t); return t.fit; }); }; t.refit(); lazy('trim', () => furnish(s, lv, goods, keep).trim); return t;
 }
 export function settle(s, goods, keep, fitted) { dress(s, s, 0, goods, keep, fitted); s.goods = goods; s.hook = fitted; for (const t of s.P.T || []) t?.refit(); return s; }

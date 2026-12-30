@@ -5,12 +5,13 @@ import { AMMO } from './armoury.js';
 import { LAYER as L } from './facade.js';
 import { ROOMS, ROOMLOW, ROOMSHUT, furniture, clothes, trims } from './home.js';
 import { hue } from './garb.js';
+import { FITTINGS, OPAQUE, fittings } from './decor.js';
 import { KIT } from './tuning.js';
 const { sin, cos, min, max, abs, floor, ceil, round, PI } = Math, memo = {}, C = s => memo[s] ??= new THREE.Color(s).toArray(), dim = (c, k) => c.map(v => v * k);
 export const dice = (a, b = 0, c = 0) => { let s = (sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453 % 1 + 1) % 1 * 1048576 >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
 // ---------- shapes in a small frame: a along the front, h up, o out towards whoever is looking ----------
-class At {
+export class At {
   constructor(q, x, y, z, yaw) { Object.assign(this, { q, x, y, z, yaw, c: cos(yaw), s: sin(yaw) }); }
   p(a, h, o) { return [this.x + this.c * a + this.s * o, this.y + h, this.z - this.s * a + this.c * o]; }
   turn(a, o, yaw) { const [x, , z] = this.p(a, 0, o), t = new At(this.q, x, this.y, z, this.yaw + yaw); t.gone = this.gone; return t; }
@@ -96,7 +97,7 @@ export const AISLE = {
   guns: { t: 'gunrack', n: 'gun rack', L: [['mp5', .34, 1, 1], ['pump', .36, 2], ['g3', .28, 1], ['mpt55', .16], ['rounds', .40, 30], ['shells', .30, 12], ['gunkit', .40]], F: [] }, blasts: { t: 'depot', n: 'ammunition crates', L: [['rounds', .60, 40, 1], ['shells', .45, 14], ['cart', .35, 20], ['r556', .40, 30], ['stun', .40, 3], ['smoke', .40, 3], ['gren', .14, 2]], F: [] },
   // what the army keeps differs from what the police do
   aguns: { t: 'gunrack', n: 'rifle rack', L: [['mpt76', .30, 1, 1], ['mpt55', .36, 2, 1], ['g3', .34, 2], ['bora', .14], ['r556', .45, 30], ['cart', .45, 20], ['gunkit', .40]], F: [] }, ablasts: { t: 'depot', n: 'ammunition crates', L: [['r556', .60, 45, 1], ['cart', .60, 40, 1], ['rounds', .35, 30], ['r39', .20, 30], ['gren', .50, 4], ['smoke', .45, 3], ['ration', .25, 2]], F: [] },
-  ...ROOMS,
+  ...ROOMS, ...FITTINGS,
 };
 // trade: [aisles down the walls, rows in the middle, along the back, tiled floor?, counter by the door]
 export const STORE = {
@@ -108,7 +109,7 @@ export const STORE = {
 };
 export const LOW = { disp: 1.0, table: .78, desk: .78, sdesk: .72, exam: .82, bed: .62, stove: .92, cab: 1.35, depot: .95, crate: 1.0, stackup: .9, sofa: .8, till: 1.0, ...ROOMLOW }, FLAT = { table: 1, desk: 1, sdesk: 1, exam: 1 };
 // things you cannot see into are always worth a look
-export const SHUT = { till: 1, drawer: 1, locker: 1, cab: 1, desk: 1, depot: 1, truck: 1, ...ROOMSHUT };
+export const SHUT = { till: 1, drawer: 1, locker: 1, cab: 1, desk: 1, depot: 1, truck: 1, ...ROOMSHUT, ...OPAQUE };
 export const aisle = f => AISLE[f.t] || AISLE.bric;
 // what a fixture holds, fixed for good by where it stands
 // the fronts of shops still hold most of it. Homes and back rooms have been gone through more than once
@@ -148,7 +149,7 @@ const SHOP = {
   rail(A, f, has, r, a) { const { w, d, h } = f; for (const e of [-1, 1]) A.box(e * (w / 2 - .03), 0, 0, .035, 1.62, .035, '#a9adb0'); A.box(0, 1.6, 0, w, .035, .035, '#a9adb0'); A.box(0, .1, 0, w, .025, d - .08, '#a9adb0'); const S = ['#2f3b4a', '#6b2b22', '#59604a', '#9a8a68', '#1e1d1d', '#7c5a6a', '#c9c2ac', '#3f6a8a']; for (let x = -w / 2 + .1; x < w / 2 - .08; x += .085) if (r() < .72) { const c = pick(r, S), t = .55 + r() * .4; A.box(x, 1.58 - t, 0, .05, t, .4, c); A.box(x, 1.5 - .3, 0, .06, .32, .5, c); } board(A, w - .1, .125, .02, share(has, 1, r)[0], a.F, r, .4); },
   hooks(A, f, has, r, a) { const { w, d } = f; A.box(0, .5, -d / 2 + .02, w, 1.5, .04, '#b9b2a0'); A.box(0, .02, 0, w, .3, d, '#5a4632', L.white, L.white, 0, '#8a6a45'); A.box(0, 1.72, -.06, w, .03, d - .12, '#8a6a45'); for (let x = -w / 2 + .22; x < w / 2 - .1; x += .4) if (r() < .85) { A.box(x, .72, -.06, .32, .86, .16, '#2b2a26'); for (const y of [.8, 1.12]) A.box(x, y, -.06, .33, .05, .17, '#d8d23c'); A.box(x, 1.36, -.06, .4, .16, .14, '#2b2a26'); A.box(x, 1.4, -.06, .41, .045, .145, '#c9cdca'); } board(A, w - .1, 1.75, -.04, [], ['_fhelm'], r, .85); board(A, w - .1, .32, .08, share(has, 1, r)[0], ['_wellies'], r, .7); },
   stackup(A, f, has, r, a) { const { w, d } = f, B = share(has, 2, r); board(A, w - .06, .01, -.08, [], a.F, r, .92); board(A, w - .1, .27, -.06, B[1], a.F, r, .6); board(A, w - .1, .01, d / 2 - .02, B[0], [], r); },
-  sofa(A, f, has, r) { const { w, d } = f, c = pick(r, ['#5a4a6a', '#6a4a34', '#4a5a5a', '#7a3a30', '#5d6650']), m = max(2, round(w / .8)); A.box(0, .08, 0, w - .06, .34, d - .04, c); for (let i = 0; i < m; i++) A.box(-w / 2 + .2 + (w - .4) * (i + .5) / m, .40, .05, (w - .4) / m - .02, .1, d - .24, c); if (r() < .6) A.box((r() < .5 ? -1 : 1) * (w / 2 - .38), .5, -d / 2 + .26, .34, .3, .12, pick(r, ['#c9a86a', '#a8342a', '#d8d2c0', '#2f4a5a']), L.white, L.white, (r() - .5) * .5); A.box(0, .42, -d / 2 + .1, w - .06, .38, .16, c); for (const e of [-1, 1]) A.box(e * (w / 2 - .1), .3, 0, .14, .3, d - .06, c); board(A, w - .4, .42, .06, share(has, 1, r)[0], [], r); },
+  sofa(A, f, has, r, a) { const { w, d } = f; if (a.sedir) { const c = pick(r, ['#8a3a2a', '#3f5264', '#5d6650', '#7a5a34']), m = max(2, round(w / .62)); A.box(0, 0, 0, w - .02, .30, d - .02, '#8a6a48', L.fwood, L.white); A.box(0, .30, .02, w - .04, .14, d - .06, c); A.box(0, .20, d / 2, w - .04, .12, .012, '#e0c890'); for (let i = 0; i < m; i++) A.box(-w / 2 + w * (i + .5) / m, .44, -d / 2 + .11, w / m - .04, .30, .14, i % 2 ? c : pick(r, ['#c9a24a', '#d8c8a0', '#26324a']), L.white, L.white, (r() - .5) * .12); board(A, w - .4, .45, .1, share(has, 1, r)[0], [], r); return; } const c = pick(r, ['#5a4a6a', '#6a4a34', '#4a5a5a', '#7a3a30', '#5d6650']), m = max(2, round(w / .8)); A.box(0, .08, 0, w - .06, .34, d - .04, c); for (let i = 0; i < m; i++) A.box(-w / 2 + .2 + (w - .4) * (i + .5) / m, .40, .05, (w - .4) / m - .02, .1, d - .24, c); if (r() < .6) A.box((r() < .5 ? -1 : 1) * (w / 2 - .38), .5, -d / 2 + .26, .34, .3, .12, pick(r, ['#c9a86a', '#a8342a', '#d8d2c0', '#2f4a5a']), L.white, L.white, (r() - .5) * .5); A.box(0, .42, -d / 2 + .1, w - .06, .38, .16, c); for (const e of [-1, 1]) A.box(e * (w / 2 - .1), .3, 0, .14, .3, d - .06, c); board(A, w - .4, .42, .06, share(has, 1, r)[0], [], r); },
   till(A, f, has, r, a) { const { w, d } = f; A.box(0, 0, 0, w, .94, d, '#7a6a52', L.counter, L.white, 0, '#a89878'); A.box(0, .94, 0, w + .06, .05, d + .06, '#b9ab8c'); const Z = A.turn(w * .25, -.04, PI); Z.box(0, .99, 0, .34, .14, .32, '#26282b'); Z.box(0, 1.13, -.06, .3, .16, .06, '#1b1d20'); Z.face(0, 1.15, -.028, .24, .11, L.white, '#35505a'); if (f.done) A.box(w * .25, .99, .2, .32, .07, .18, '#3a3c3e', L.white, L.white, 0, '#0e1012'); board(A, w * .6, .99, .12, share(has, 1, r)[0].map(q => q), a.F, r, .5); },
   // a small red engine with everything in its side lockers
   truck(A, f, has, r) { const { w, d } = f, R = '#c5161d', Z = A.turn(0, 0, PI / 2), l = d, t = w; /* its nose points at the door */
@@ -157,7 +158,7 @@ const SHOP = {
     for (const e of [-1, 1]) { const S = B.turn(e * (t / 2 - .055), 0, e * PI / 2), m = 4, w0 = (l - 2.4) / m; for (let i = 0; i < m; i++) { const x = e * .9 * 1 - (l - 2.4) / 2 + w0 * (i + .5), op = f.done && i % 2; S.box(x, .7, 0, w0 - .08, 1.05, .03, op ? '#121314' : '#b9bdbf', op ? L.white : L.corr); } S.box(e * .9, 1.86, .0, l - 2.1, .14, .03, '#f1efe8'); }
     for (let i = 0; i < 6; i++) B.box(-.36 + (i % 2) * .72, 2.28, -.9, .06, .06, l - 2.4, '#c9cdca'); for (let o = -l / 2 + .5; o < l / 2 - 2.2; o += .42) B.box(0, 2.3, o, .76, .05, .05, '#c9cdca'); let i = 0; if (!A.gone) for (const k in has) if (P[k]) { P[k][1](B, .85 * (i % 2 ? 1 : -1), 2.27, -l / 2 + .5 + i * .45, .5); i++; } },
 };
-Object.assign(SHOP, furniture({ board, share, pick, L, hue, boots, helm }));
+Object.assign(SHOP, furniture({ board, share, pick, L, hue, boots, helm }), fittings({ board, share, pick }));
 // draw one fixture. A: where it stands and which way it faces
 export function fixture(q, s, f, x, y, z, yaw, done) {
   const a = aisle(f), T = SHOP[a.t] || SHOP.gon, r = dice(f.i + 3, s.z, s.x), has = stock(s, f), side = f.side === 1 && !FLAT[a.t] && a.t !== 'truck', along = abs(f.side) === 1 && a.t !== 'truck', w = along ? f.d : f.w, d = along ? f.w : f.d, g = { w, d, h: f.h, done, ch: chairs(s, f), away: s.away === f.i };

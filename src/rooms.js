@@ -4,7 +4,7 @@ import { local as toLocal, global as toWorld } from './shops.js';
 import { listed, ITEMS, WOUNDS } from './sim.js';
 import { root, solids, flight, footing, mark, boxOf, up, FH } from './inside.js';
 const { min, max, abs, hypot, floor, ceil, round, atan2, sin, cos, PI } = Math, H = (a, b = 0, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); }, NONE = {}, cap = s => s.replace(/^./, c => c.toUpperCase());
-const FAC = { dbed: 'bed', bed: 'bed', bunk: 'bed', exam: 'bed', sofa: 'seat', arm: 'seat', wait: 'seat', table: 'seat', desk: 'seat', kitch: 'kitchen', stove: 'kitchen', basin: 'tap', tub: 'tap', wc: 'tap', cooler: 'tap', soba: 'soba', set: 'radio', guitar: 'guitar', bench: 'bench' }, TOP = { dbed: .485, bed: .47, bunk: .475, exam: .69 };
+const FAC = { dbed: 'bed', bed: 'bed', bunk: 'bed', exam: 'bed', sofa: 'seat', arm: 'seat', wait: 'seat', table: 'seat', desk: 'seat', kitch: 'kitchen', stove: 'kitchen', basin: 'tap', tub: 'tap', sink1: 'tap', sinks: 'tap', shower: 'tap', wc: 'tap', cooler: 'tap', soba: 'soba', set: 'radio', guitar: 'guitar', bench: 'bench' }, TOP = { dbed: .485, bed: .47, bunk: .475, exam: .69 };
 // what can be cooked: what goes in, cups of water, what it does for him. Hot food warms him as well
 export const MEALS = [
   { n: 'Fry the sucuk with bread', use: { sucuk: 1, bread: 1 }, w: 0, e: { hunger: -.56, thirst: .05, sad: -.16, stress: -.05 } }, { n: 'Fry the sucuk', use: { sucuk: 1 }, w: 0, e: { hunger: -.36, thirst: .05, sad: -.12 } }, { n: 'Boil pasta with tomatoes', use: { pasta: 1, tomato: 1 }, w: 2, e: { hunger: -.58, thirst: -.06, sad: -.13 } }, { n: 'Boil the pasta', use: { pasta: 1 }, w: 2, e: { hunger: -.46, sad: -.05 } },
