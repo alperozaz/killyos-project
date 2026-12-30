@@ -56,7 +56,7 @@ export class Carry {
   get kg() { const l = this.lug; return l ? partKg(l) || LUGS[l.k].kg[0] + LUGS[l.k].kg[1] * (l.l || 0) : 0; }
   get two() { return this.lug ? LUGS[this.lug.k].two || 0 : 0; }
   name(t) { return (WEAPONS[t.k] || {}).name?.toLowerCase() || (isRoll(t) ? specOf(t).n : t.k === 'wheel' && ROLLS[t.q] ? ROLLS[t.q].n : LUGS[t.k].n.toLowerCase()); }
-  full(t) { if (isRoll(t)) return this.a.roll.about(t); if (kitOf(t)) return `fits ${goesOn(kitOf(t))}`;  return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : LUGS[t.k].wet ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
+  full(t) { if (isRoll(t)) return this.a.roll.about(t); if (kitOf(t)) return `fits ${goesOn(kitOf(t))}`;  return t.k === 'jerry' ? `${t.l.toFixed(1)} L` : LUGS[t.k]?.wet ? t.l < .5 ? 'empty' : `${Math.round(t.l)} cups` : t.k === 'gasb' ? t.l < 1 ? 'empty' : `${t.l} meals` : part(t) ? state(t) : ''; }
   text(t) { const f = this.full(t); return this.name(t) + (f ? ` (${f})` : ''); }
   model(k, t) { if (k.includes(':')) { const [a, c, p] = k.split(':'); k = a; t = { k, c, p: +p }; } if (isRoll({ k })) { const b = build(t || { k }); b.pose({ steer: .30, crank: .5 }); return b.g; } const x = kitOf({ k }); if (x || k === 'wheel') { const g = new THREE.Group(), m = new THREE.InstancedMesh(x ? loose(x) : wheelOf(t?.c || 'car', t?.q), this.a.city.street.car, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); return g; } return k === 'bedroll' ? bedroll(t || {}) : WEAPONS[k] ? this.a.arms.lying(k) : t ? sized(mk(SHAPE[k]), t) : mk(SHAPE[k]); }
   // everything of one kind, wherever it is: [thing, where, x, z]
@@ -143,7 +143,7 @@ export class Carry {
   add(t) { if (t.x === undefined) { const p = this.place(t, this.s.things.length % 2 ? 1 : -1); Object.assign(t, p); } this.s.things.push(t); return t; }
   // gone from the ground; what stood on it comes down
   lose(t) { const T = this.s.things, i = T.indexOf(t); if (i < 0) return; T.splice(i, 1); const h = LUGS[t.k]?.h; if (h) for (const o of T) if (o.y > t.y + .02 && o.y < t.y + 1.4 && hypot(o.x - t.x, o.z - t.z) < .25) o.y = max(t.y, o.y - h); }
-  circles(not) { const { x, z } = this.a.me.p, o = []; for (const t of this.s.things) { const K = LUGS[t.k]; if (!K || K.flat || t === not || abs(t.x - x) > 6 || abs(t.z - z) > 6) continue; if (!K.w || abs(K.w - K.d) < .1) { o.push([t.x, t.z, K.r]); continue; } const l = max(K.w, K.d), r = min(K.w, K.d) / 2, n = Math.ceil((l - 2 * r) / (r * 1.2)), A = (t.a || 0) + (K.w > K.d ? PI / 2 : 0); for (let i = 0; i <= n; i++) { const e = (i / n - .5) * (l - 2 * r); o.push([t.x + sin(A) * e, t.z + cos(A) * e, r]); } } return o; }
+  circles(not) { const { x, z } = this.a.me.p, o = []; for (const t of this.s.things) { const K = LUGS[t.k]; if (!K || K.flat || t === not || abs(t.y - this.a.me.p.y) > 2 || abs(t.x - x) > 6 || abs(t.z - z) > 6) continue; if (!K.w || abs(K.w - K.d) < .1) { o.push([t.x, t.z, K.r]); continue; } const l = max(K.w, K.d), r = min(K.w, K.d) / 2, n = Math.ceil((l - 2 * r) / (r * 1.2)), A = (t.a || 0) + (K.w > K.d ? PI / 2 : 0); for (let i = 0; i <= n; i++) { const e = (i / n - .5) * (l - 2 * r); o.push([t.x + sin(A) * e, t.z + cos(A) * e, r]); } } return o; }
 
   // ---------- on a motorcycle ----------
   // the highest point of the machine at these places along it

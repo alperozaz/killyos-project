@@ -15,7 +15,7 @@ export class Workshop {
   constructor(a) { Object.assign(this, { a, c: null, tab: 'looks', q: null, t: 0, sig: '', line: null }); }
   get s() { return this.a.sim.s; }
   // ---------- where it can be done ----------
-  here(x = this.a.me.p.x, z = this.a.me.p.z) { const { city, net } = this.a; if (net.guest && city.inLot(x, z, 9)) return 1; for (const q of city.around(x, z, 20)) for (const s of q.shops) if ((s.k === 'auto' || s.k === 'moto') && hypot((s.mx ?? s.x) - x, (s.mz ?? s.z) - z) < 15 + (s.mr || 0) * .5) return 1; return 0; }
+  here(x = this.a.me.p.x, z = this.a.me.p.z) { const { city, net } = this.a; if (net.guest && city.inLot(x, z, 9) || this.a.base.list.some(s => s.t === 'garage' && s.lv > 3 && hypot(s.x - x, s.z - z) < 9)) return 1; for (const q of city.around(x, z, 20)) for (const s of q.shops) if ((s.k === 'auto' || s.k === 'moto') && hypot((s.mx ?? s.x) - x, (s.mz ?? s.z) - z) < 15 + (s.mr || 0) * .5) return 1; return 0; }
   // the nearest car that could be worked on
   near(r = 7) { let o = null, bd = r; const { me, cars } = this.a; cars.near(r + 3, c => { if (c.wreck !== undefined || c.by) return; const d = hypot(c.x - me.p.x, c.z - me.p.z) - body(c.k).S[0][0] + 2; if (d < bd) { bd = d; o = c; } }); return o && { c: o, d: bd }; }
   // ---------- by hand ----------

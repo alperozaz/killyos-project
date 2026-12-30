@@ -6,11 +6,11 @@ export class Way {
   covers(x, z) { return x > this.x0 && z > this.z0 && x < this.x0 + N * C && z < this.z0 + N * C; }
   // rows are filled a few at a time, so moving on never costs a whole frame
   update(x, z, rows = 14) {
-    const c = this.c; if (this.row >= N && (abs(x - this.x0 - N * C / 2) > 9 || abs(z - this.z0 - N * C / 2) > 9 || this.ver !== c.ver)) { this.nx = (floor(x / C) - N / 2) * C; this.nz = (floor(z / C) - N / 2) * C; this.row = 0; this.b = new Uint8Array(N * N); this.g = new Uint8Array(N * N); this.nv = c.ver; }
+    const c = this.c; if (this.row >= N && (abs(x - this.x0 - N * C / 2) > 9 || abs(z - this.z0 - N * C / 2) > 9 || this.ver !== c.ver || this.fv !== c.built?.ver)) { this.nx = (floor(x / C) - N / 2) * C; this.nz = (floor(z / C) - N / 2) * C; this.row = 0; this.b = new Uint8Array(N * N); this.g = new Uint8Array(N * N); this.nv = c.ver; this.fv = c.built?.ver; }
     if (this.row < N) { for (let n = 0; n < rows && this.row < N; n++, this.row++) for (let i = 0; i < N; i++) { const X = this.nx + (i + .5) * C, Z = this.nz + (this.row + .5) * C; if (!this.open(X, Z)) this.b[this.row * N + i] = 1; else this.g[this.row * N + i] = c.between(X, Z, C); } if (this.row >= N) { this.s = this.b; this.e = this.g; this.x0 = this.nx; this.z0 = this.nz; this.ver = this.nv; this.to = -1; } }
     if (!this.covers(x, z)) return; let k = this.cell(x, z); if (this.s[k]) k = this.free(k, x, z); if (k !== this.to) { this.to = k; this.flood(k); }
   }
-  open(x, z) { const c = this.c, W = c.walled(x, z); if (W) return W > 1; const s = c.room(x, z) || c.nearDoor(x, z, 1); if (s) { const [u, v] = toLocal(s, x, z); return !bumps(s, u, v).some(f => { const r = f.t ? .2 : .12; return abs(u - f.u) < f.w / 2 + r && abs(v - f.v) < f.d / 2 + r; }); } return c.free(x, z, .2, 1); }
+  open(x, z) { const c = this.c, W = c.walled(x, z); if (W) return W > 1; const s = c.room(x, z) || c.nearDoor(x, z, 1); if (s) { if (c.built?.full(x, z, .2)) return false; const [u, v] = toLocal(s, x, z); return !bumps(s, u, v).some(f => { const r = f.t ? .2 : .12; return abs(u - f.u) < f.w / 2 + r && abs(v - f.v) < f.d / 2 + r; }); } return c.free(x, z, .2, 1); }
   // a wall too thin for the grid stands between two cells side by side
   bar(v, a, b) { const { e } = this; return a ? e[a > 0 ? v : v - 1] & 1 : e[b > 0 ? v : v - N] & 2; }
   barred(v, a, b) { return a && b ? this.bar(v, a, 0) || this.bar(v, 0, b) || this.bar(v + a, 0, b) || this.bar(v + b * N, a, 0) : this.bar(v, a, b); }
