@@ -85,6 +85,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
 | `src/death.js` | The choice after dying, the wait in bed, the bed that is his own |
+| `src/seats.js` | Which seat a door leads to, moving over, the back of a van and the aisle of a bus |
 | `src/restock.js` | Loot that comes back after a game week, and what stays |
 | `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
 | `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
@@ -332,6 +333,16 @@ G takes something in hand, and holding G opens a wheel to choose from (a right c
 The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time, or until rain puts it out, sets the dead alight and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
 
 ## Cars and motorcycles
+
+### Doors, seats and the back of a van
+
+- **The door he uses is where he sits.** The driver's door puts him at the wheel, the one across from it in the passenger seat, a back door in the back. He gets out on the same side. The list on F moves him to another seat without getting out, behind the wheel too. With friends, somebody who opens the door of a taken seat gets the nearest free one.
+- **Into the back of a van.** "Climb in" at the back doors, with a right click or by holding F. He walks about in there, stooped, round whatever is loaded, and up to four people fit in while somebody drives. Space pulls the doors shut and opens them again. F gets him out.
+- **With the doors shut** neither the dead nor bandits see him, and rain and wind stay out. The dead who have heard him beat on the metal, and after a while they have the doors open.
+- **Sleeping there.** With a bedroll in the van, in his bag or on his back he can lie down, as well rested as in a bed. The doors have to be shut, and there has to be room between the things in there.
+- **In a bus** he can stand up from his seat, walk down the aisle and lay the bedroll there. It has windows, so he is seen.
+
+`src/seats.js` does all of this.
 
 Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. A look under the bonnet opens the bonnet sheet (below). An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
 

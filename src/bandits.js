@@ -142,8 +142,8 @@ export class Bandits {
   // ---------- eyes and ears ----------
   // everybody worth noticing: { me | p | q, x, z, y, name }
   folk() {
-    if (this.folkT === this.t) return this.folk_; this.folkT = this.t; const { a } = this, { me, net } = a, L = []; if (!me.dead && a.playing) L.push({ me: 1, name: this.me_, x: me.p.x, z: me.p.z, y: me.p.y, v: me.wheels ? 9 : me.v, low: me.lie > .4 ? .35 : me.sneak ? .55 : 1, armed: a.raised && a.arms.k !== 'fists', gun: a.raised && !!WEAPONS[a.arms.k]?.gun, yaw: me.yaw, cab: me.cab, wheels: me.wheels, say: 'you' });
-    for (const p of net.mates) if (p.on) L.push({ p, name: p.name, x: p.x, z: p.z, y: p.y, v: p.v || 0, low: p.pose && p.pose.hipY < -.25 ? .55 : 1, armed: 0, gun: !!WEAPONS[p.card.sl?.[p.card.at]]?.gun, yaw: p.yaw || 0, cab: 0, wheels: !!p.card.seat }); return this.folk_ = L;
+    if (this.folkT === this.t) return this.folk_; this.folkT = this.t; const { a } = this, { me, net } = a, L = []; if (!me.dead && a.playing && !a.seats.hid) L.push({ me: 1, name: this.me_, x: me.p.x, z: me.p.z, y: me.p.y, v: me.wheels ? 9 : me.v, low: me.lie > .4 ? .35 : me.sneak ? .55 : 1, armed: a.raised && a.arms.k !== 'fists', gun: a.raised && !!WEAPONS[a.arms.k]?.gun, yaw: me.yaw, cab: me.cab, wheels: me.wheels, say: 'you' });
+    for (const p of net.mates) if (p.on && !(p.card.seat?.n > 100 && p.card.seat.c)) L.push({ p, name: p.name, x: p.x, z: p.z, y: p.y, v: p.v || 0, low: p.pose && p.pose.hipY < -.25 ? .55 : 1, armed: 0, gun: !!WEAPONS[p.card.sl?.[p.card.at]]?.gun, yaw: p.yaw || 0, cab: 0, wheels: !!p.card.seat }); return this.folk_ = L;
   }
   alive(f) { if (!f) return false; if (f.q) return f.q.st !== 'dead' && f.q.st !== 'leave' && f.q.st !== 'yield' && this.has(f.q); if (f.me) return !this.a.me.dead; return f.p.on && !f.p.dead; }
   has(q) { return q.man ? this.ids.get(q.id) === q : this.a.horde.list.includes(q); }

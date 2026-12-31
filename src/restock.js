@@ -8,7 +8,7 @@ const { hypot } = Math, WEEK = 7, NEAR = 45, EVERY = 4;
 const BOOK = /^(?:q?(-?\d+,-?\d+)(?:\^-?\d+)?|([czf]-?\d+,-?\d+))$/, BOX = /^(?:q?(-?\d+,-?\d+)(?:\^-?\d+)?\||(c-?\d+,-?\d+)[bdr]$|(z-?\d+,-?\d+)$)/;
 export const placeOf = (k, box) => { const m = (box ? BOX : BOOK).exec(k); return m && (m[1] || m[2] || m[3]) || ''; };
 export class Restock {
-  constructor(a) { Object.assign(this, { a, t: 1 }); TURN.of = id => this.s.loot?.['@' + id]?.[1] || 0; }
+  constructor(a) { Object.assign(this, { a, t: 1, last: new Map() }); TURN.of = id => this.s.loot?.['@' + id]?.[1] || 0; }
   get s() { return this.a.sim.s; }
   get now() { return Math.round((this.s.day + this.s.min / 1440) * 1000) / 1000; }
   // he has put something of his own in there
@@ -30,9 +30,9 @@ export class Restock {
     }
   }
   watched(x, z) { const { me, net } = this.a; return hypot(me.p.x - x, me.p.z - z) < NEAR || net.on && net.mates.some(m => hypot(m.at[0] - x, m.at[1] - z) < NEAR); }
-  // with others about it takes three rounds: out with the leftovers, away with the box, and then the book. In that order everybody hears of it
+  // with others about it takes three rounds, a few seconds apart so that each has reached everybody: out with the leftovers, away with the box, and then the book. In that order everybody hears of it
   fill(p, { l, b }, book) {
-    const { a, s } = this, L = s.loot, on = a.net.on; if (b.length) { for (const k of b) { const o = s.box[k]; if (on && !a.loot.bare(o)) { for (const i in o.i) delete o.i[i]; o.w.length = 0; } else delete s.box[k]; } if (on) return; }
+    const { a, s } = this, L = s.loot, on = a.net.on, T = performance.now(); if (on) { if (T - (this.last.get(p) ?? -1e9) < 3000) return; this.last.set(p, T); } if (b.length) { for (const k of b) { const o = s.box[k]; if (on && !a.loot.bare(o)) { for (const i in o.i) delete o.i[i]; o.w.length = 0; } else delete s.box[k]; } if (on) return; }
     for (const k of l) { const r = L[k]; if (p[0] === 'f') r[1] = a.shops.full(p.slice(1)); else if (p[0] === 'c') { r[1] = 0; r.length = 2; } else for (let i = 1; i < r.length; i++) r[i] = 0; }
     book[0] = 0; book[1] = (book[1] || 0) + 1; this.fresh(p);
   }
