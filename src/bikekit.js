@@ -6,16 +6,17 @@ import { PAINTS } from './garage.js';
 import { snapVertex } from './psx.js';
 const { PI, sin, cos, abs, min, max } = Math;
 export const S2 = [1, -1];
-const grimeU = () => ({ g: { value: 0 }, gt: { value: T.pixTex() } });
+const grimeU = () => ({ g: { value: 0 }, gt: { value: T.pixTex() }, soil: { value: new THREE.Vector4() } });
 export function mat({ add, ...o }, env, rust = [.20, .095, .045]) {
   const m = new THREE.MeshPhongMaterial({ shininess: 50, specular: 0x666666, ...o }); if (env) { m.envMap = T.envTex(); m.combine = env > .4 && !add ? THREE.MixOperation : THREE.AddOperation; m.reflectivity = env; }
   const u = m.userData.u = grimeU(), R = rust.map(v => v.toFixed(3)).join();
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rP,rN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrP=position;rN=normal;'); snapVertex(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 rP,rN;uniform float g;uniform sampler2D gt;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rP,rN;varying float rY;uniform vec4 soil;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrP=position;rN=normal;rY=(modelMatrix*vec4(position,1.)).y-soil.w;'); snapVertex(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 rP,rN;varying float rY;uniform vec4 soil;uniform float g;uniform sampler2D gt;')
       .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
       vec3 bw=pow(abs(normalize(rN)),vec3(6.));bw/=bw.x+bw.y+bw.z;vec3 q=rP*1.45;vec2 gv=texture2D(gt,q.zy).rg*bw.x+texture2D(gt,q.xz).rg*bw.y+texture2D(gt,q.xy).rg*bw.z;
-      float gk=smoothstep(1.02-g*1.0,1.25-g*.75,gv.r+.12*bw.y); diffuseColor.rgb*=.74+.52*gv.g; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${R})*(.45+gv.g*1.1),gk*.92); diffuseColor.rgb*=1.-g*.22; specularStrength*=(1.-gk)*(1.-g*.45)*(.6+.8*gv.g);`)
+      float gk=smoothstep(1.02-g*1.0,1.25-g*.75,gv.r+.12*bw.y); diffuseColor.rgb*=.74+.52*gv.g; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${R})*(.45+gv.g*1.1),gk*.92); diffuseColor.rgb*=1.-g*.22; specularStrength*=(1.-gk)*(1.-g*.45)*(.6+.8*gv.g);
+      if(soil.x+soil.y+soil.z>.004){float sx=pow(soil.x,.7);vec2 g2=texture2D(gt,rP.zy*4.1).rg*bw.x+texture2D(gt,rP.xz*4.1).rg*bw.y+texture2D(gt,rP.xy*4.1).rg*bw.z;float nm=gv.r*.55+g2.r*.45,hi=smoothstep(.45+1.*sx,.10+.5*sx,rY),du=clamp(soil.y*(.25+.8*gv.g)*(.45+.55*hi),0.,.75)*(1.-.5*soil.z),mk=smoothstep(.0,.16,nm-(1.-sx*1.05*hi-.12*sx))*step(.004,soil.x);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.22*soil.z),vec3(.30,.25,.18),du);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.060,.037,.021),vec3(.150,.100,.060),g2.g*.6+gv.g*.4)*(1.-.28*soil.z),mk*.96);specularStrength=mix(specularStrength*(1.-du)*(1.+.8*soil.z),.35*soil.z,mk);}`)
       // parts thinner than a pixel must not sparkle: fade the highlight where the surface turns faster than pixels can show, and cap what is left
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 nx=dFdx(normal),ny=dFdy(normal);float nk=smoothstep(.05,.6,dot(nx,nx)+dot(ny,ny));specularStrength*=1.-.92*nk;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(1.1,.04,nk)));'); };
