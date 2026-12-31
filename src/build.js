@@ -26,6 +26,7 @@ export const BUILD = {
   hframe: { name: 'Open frame', tab: 'build', at: 'edge', hold: 1, block: 'posts', h: 2.42, d: .14, lv: [{ cost: { plank: 3, nails: 6 }, hp: 200, t: 6 }], note: 'Two posts and a beam: carries a roof, and he walks through' },
   roof: { name: 'Roof', tab: 'build', at: 'cell', flat: 2, block: 'none', h: .16, d: 2, lv: [{ cost: { plank: 3, sheet: 1, nails: 8 }, hp: 260, t: 8 }], note: 'Keeps the rain out. He can stand on it' },
   stairs: { name: 'Stairs', tab: 'build', at: 'edge', block: 'stairs', h: 2.5, w: 1.9, d: 4, at0: .06, lv: [{ cost: { plank: 12, nails: 26 }, hp: 260, t: 14 }], note: 'Up to the next floor, two squares long. Leave the squares above it open' },
+  ramp: { name: 'Ramp', tab: 'build', group: 'Yard', block: 'solid', over: 1, w: 2.6, h: 1.1, d: 4, lv: [{ cost: { plank: 9, nails: 22 }, hp: 300, t: 12 }], note: 'Boards for a jump. Come at the low end with a run-up' },
   steps: { name: 'Steps', tab: 'build', at: 'edge', block: 'stairs', h: 1, w: 1.5, d: 1.5, lv: [{ cost: { plank: 3, nails: 8 }, hp: 160, t: 6 }], note: 'From the ground up to a floor' },
   rail: { name: 'Railing', tab: 'build', at: 'edge', block: 'solid', over: 1, h: .98, d: .1, lv: [{ cost: { plank: 2, nails: 4 }, hp: 110, t: 4 }], note: 'So that he does not walk off the edge' },
   // ---------- for vehicles ----------
@@ -46,12 +47,12 @@ export function rectsOf(s) {
   if (s.t === 'hdoor') return [[-1, -T, -.5, T, 0, h, 0], [.5, -T, 1, T, 0, h, 0], s.o ? [-.56, min(0, s.o * .98), -.48, max(0, s.o * .98), 0, 2.02, 0] : [-.5, -T, .5, T, 0, h, 0]];
   if (s.o && (s.t === 'gate' || s.t === 'dgate')) { const L = s.t === 'gate' ? [[-.87, 1.70]] : [[-1.88, 1.86], [1.88, 1.86]]; return [[-w - .01, -T, -w + .13, T, 0, h, 1], [w - .13, -T, w + .01, T, 0, h, 1], ...L.map(([e, l]) => [e - .05, min(0, s.o * l), e + .05, max(0, s.o * l), 0, h, see])]; }
   if (s.t === 'stairs') return [...[[-1.05, 0], [0, 1.05]].flatMap(([a, b]) => { const y = b / 4 * ST + ST / 2 + .4; return [[-.96, a, -.88, b, 0, y, 1], [.88, a, .96, b, 0, y, 1]]; }), [-.96, 1.9, .96, 2, 0, ST - .3, 1]];
-  if (s.t === 'steps') return [];
+  if (s.t === 'steps') return []; if (s.t === 'ramp') return [[-w, 1.84, w, 2, 0, .6, 1], [-w, .2, -w + .08, 2, 0, .5, 1], [w - .08, .2, w, 2, 0, .5, 1]];
   if (s.t === 'garage') { if (lv < 2) return [[-w, -3.7, -w + .2, -3.5], [w - .2, -3.7, w, -3.5], [-w, 3.5, -w + .2, 3.7], [w - .2, 3.5, w, 3.7], [-w, -.1, -w + .2, .1], [w - .2, -.1, w, .1]].map(q => [...q, 0, h, 1]); const L = [[-w, -3.7, -w + .14, 3.7], [w - .14, -3.7, w, 3.7], [-w, -3.7, w, -3.56], [-w, 3.56, -1.9, 3.7], [1.9, 3.56, w, 3.7]]; if (lv > 3 && !s.o) L.push([-1.9, 3.58, 1.9, 3.68]); return L.map(q => [...q, 0, h, 0]); }
   return [[-w, -B.d / 2, w, B.d / 2, 0, h, see]];
 }
 // what can be stood on: [u0, v0, u1, v1, height at v0, height at v1]
-export function platesOf(s) { if (s.t === 'floor') return [[-1.02, -1.02, 1.02, 1.02, 0, 0]]; if (s.t === 'roof') return [[-1.04, -1.04, 1.04, 1.04, .09, .09]]; if (s.t === 'stairs') return [[-1.0, -2.05, 1.0, 2.05, 0, ST]]; if (s.t === 'steps') return [[-.75, -.05, .75, 1.5, s.h || .5, .02]]; if (s.t === 'garage') return (s.lv || 1) > 2 ? [[-3.3, -3.7, 3.3, 3.7, .02, .02], [-3.4, -3.8, 3.4, 3.8, 3.05, 3.05]] : [[-3.3, -3.7, 3.3, 3.7, .02, .02]]; return []; }
+export function platesOf(s) { if (s.t === 'floor') return [[-1.02, -1.02, 1.02, 1.02, 0, 0]]; if (s.t === 'roof') return [[-1.04, -1.04, 1.04, 1.04, .09, .09]]; if (s.t === 'stairs') return [[-1.0, -2.05, 1.0, 2.05, 0, ST]]; if (s.t === 'ramp') return [[-1.3, -2.15, 1.3, 2, .01, 1.1]]; if (s.t === 'steps') return [[-.75, -.05, .75, 1.5, s.h || .5, .02]]; if (s.t === 'garage') return (s.lv || 1) > 2 ? [[-3.3, -3.7, 3.3, 3.7, .02, .02], [-3.4, -3.8, 3.4, 3.8, 3.05, 3.05]] : [[-3.3, -3.7, 3.3, 3.7, .02, .02]]; return []; }
 export const covers = s => s.t === 'roof' || s.t === 'floor' || s.t === 'garage' && s.lv > 2;
 export const levelOf = s => BUILD[s.t].lv[(s.lv || 1) - 1];
 // what opens and shuts, and what to say about it

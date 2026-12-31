@@ -59,6 +59,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
 | `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
 | `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
+| `src/chassis.js` | What carries a vehicle: a spring at every wheel, the grip of every kind of ground dry and wet, what it is loaded with, sliding, hard landings, and the dust, mud and smoke off the tyres |
+| `src/stuck.js`, `src/ramps.js` | Wheels that dig in, pushing and the tow rope; the heaps, broken roads and tipped trailers that vehicles jump off |
 | `src/cycles.js` | Bicycles and skateboards: their shapes, colours and figures, and where hands, feet and seat go |
 | `src/roll.js` | Riding them: pedalling, pushing, jumping, tricks, falling, where they are found |
 | `src/wild.js` | The motorcycles and jerrycans left about the map, and the landing places on the beach |
@@ -117,8 +119,8 @@ Everybody has it at their next start, up to five minutes later. A push without a
 
 | On foot | Riding and driving | Anywhere |
 | --- | --- | --- |
-| WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
-| Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
+| WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, with Shift through the gears to full speed, S brake (and reverse in a car), A and D steer, Space on the move handbrake | T first person, and back |
+| Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Standing still, Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | Y: shout "Hey!" | Y: the horn, for as long as it is held; the bell on a bicycle. The battery has to have something in it | |
 | U: lock or unlock the closest vehicle he has the key to | U: the same from the seat | |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
@@ -350,6 +352,20 @@ The noise is made where the thing lands, so the dead go there, and those who hav
 
 `src/seats.js` and `src/bed.js` do all of this.
 
+### Driving: gears, brakes, springs and grip
+
+- **Two ways to drive.** W alone stays in the low gears: about 40 km/h, strong, quieter, and it burns less. W with Shift goes through the gears to full speed. Let go of Shift and the engine slows it down again. Motorcycles do the same.
+- **Brakes.** S brakes hard. Held down for about half a second at speed the wheels stop turning: smoke, black marks, a slightly longer way to stop, and next to no steering. Short presses stop it clean.
+- **Handbrake.** Space while it rolls locks the back wheels and it slides round. Space standing still starts and stops the engine.
+- **Springs.** Every wheel has its own. The nose dips under braking, the back squats when it pulls away, it leans in bends, and the wheels follow the ground. A car, a van, an SUV and a truck each have their own softness; the lowering springs and the lift kit change it.
+- **Grip.** Asphalt, dirt, grass, sand and rock hold differently, and rain or snow changes all of them. More power than the ground can take and the wheels spin. Mud and sand tyres, a lift kit and a vehicle made for it keep much more of the grip.
+- **Getting stuck.** Dry grass and dirt roads are fine for everything. Wet mud and deep sand are not: an ordinary car's wheels spin, dig in and it stands there. A pickup or a truck gets further, a 4×4 with mud tyres and a lift kit nearly everywhere. Soft on the throttle digs slower than Shift.
+- **Getting out.** *Push*: at the back or at the nose, from the bonnet or boot menu. Alone it takes about half a minute and all his breath; friends make it much faster, best with one at the wheel, and whoever stands behind the spinning wheels gets the mud. *Winch*: to a tree, a post or another vehicle. *Tow rope*: found with car parts, at petrol stations, fire stations and the harbour; one end on each vehicle, then drive off gently. It also brings a dead car home, with or without somebody at its wheel.
+- **Jumps.** Heaps of earth and sand, broken road edges and tipped trailers stand about the map with room to run up and come down, and a wooden ramp is in the build menu. Any crest or bank will do as well. Small jumps are free. Hard landings bend the springs, hole tyres and the radiator and hurt everybody in it; a lift kit and a skid plate take more. Bent springs are straightened from the vehicle's menu with scrap and a tool roll. `tp ramp` in the console goes to the nearest one.
+- **Loads.** Goods in the boot or on the bed, a motorcycle up there and everybody on board weigh something: it sits lower at the back, pulls slower and brakes longer.
+
+`src/drive.js` decides what the driver does, `src/chassis.js` what comes of it. A friend's screen works out wheels, marks, smoke and dust by itself from where the vehicle is and four small flags.
+
 Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. A look under the bonnet opens the bonnet sheet (below). An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
 
 Eighteen motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
@@ -388,7 +404,7 @@ The parts have to be found. They lie in car and motorcycle workshops, scrapyards
 
 There the workshop screen (right click on the car, *Work on the car*, or the Motorcycle button beside it) shows the car with anything tried on, free of charge, and says what is missing. *Fit it* takes the parts out of his arms, off the ground, or out of a boot or bed within 14 metres, and he walks round the car and bolts them on one by one. Old parts are laid beside it.
 
-A winch pulls the car six metres ahead, to a tree if there is one, to a stake in the ground if not: out of a ford, or off the sand.
+A winch pulls the car six metres ahead, to a tree, a post or another vehicle if there is one, to a stake in the ground if not: out of a ford, out of the mud, or off the sand.
 
 ## Bicycles and skateboards
 
