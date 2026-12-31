@@ -1,6 +1,10 @@
 {
- "built": 1798686056,
+ "built": 1798687094,
  "news": [
+  [
+   1798687094,
+   "First person in a car: the view no longer trembles back and forth"
+  ],
   [
    1798686056,
    "The door you use is where you sit, vans to climb into, shut and sleep in, loot that comes back after a week, and a skateboard that hangs at your side"
@@ -44,10 +48,6 @@
   [
    1798662216,
    "Bandits: gangs with camps out in the country, small groups in houses and woods, each with a mind of its own"
-  ],
-  [
-   1798659026,
-   "New rooms in every building, bows and other weapons to make, and vehicles: bag and shooting from the seat, keys, a bonnet sheet, motorcycles taken along"
   ]
  ],
  "files": {
@@ -339,10 +339,10 @@
   "src/decorate.js": "0fb58d710f8aea88cdf0460ea8da4558a6a12142e484ca8c6f9f67437a26aab9",
   "src/dress.js": "920222d2d15c6f729bc324104d2be100a7a55d6003b2983d07e21257e61d5a4a",
   "src/drips.js": "779e258bbb534bfa4497f9559eebe8585f52a1d5c366b85c174b7fb37eac6897",
-  "src/drive.js": "4a60b80187cf4790553439e478a0ebc9133443367c76b83be471e2a245a342ca",
+  "src/drive.js": "eb51abfc1fafe9cc4d91276993f45c471276f2e351b2ea587d61107d0a3123d9",
   "src/ears.js": "eb0372f700245ac58efc63285536e645fc29687bc275134d15fd244fd5a7c628",
   "src/estate.js": "760c952e13343ddd0072b2704fc80141314215c6dbbf455d8650cdfd63b7e2f0",
-  "src/eyes.js": "99e28133b26a8ced3253851bedec7cf3afa05ea2c3cc06373bc47e3c4da7a722",
+  "src/eyes.js": "27e86dfb6e39ed6ecbeaf27da387c3ef8f70701b372e6f1856cc16a77bbef04e",
   "src/facade.js": "be427a694ca1e177fe3c20cea3d47c39e5825f6407870042cef613802902b783",
   "src/fallen.js": "2f26e6031f8b04be02665c9292ce2f74060bc41e1da765d7ad817a90c0ce9fc9",
   "src/field.js": "c7c7ccd8f25c07ec77e0a44970a65db540632ee6d6ccc675790f714eb2f9a502",
@@ -374,7 +374,7 @@
   "src/life.js": "647917b99ce5dbb6ee5a1fbc3173b5b18739acb8de134ef161edb98bbfb79e42",
   "src/look.js": "4886c40d97b5c7106bc1905197f52400d1ce772f2530bc973c35b30674f47dfa",
   "src/loot.js": "35107d97198c03511a06a1ce4766376f800e86ec6302cc3724ac7725858cf9a2",
-  "src/main.js": "fad4ff5d58c9c606ac273acac0db42916f9091055c262ebb62e152c37e6c7bc2",
+  "src/main.js": "d8dade6e6808b3167ebf2f43ed0992c4747c2a6c29644e3f1543e590e942b92d",
   "src/map.js": "082e26ff206dfb818e6caed8f84859c4f3e6c2fb10573eeb18f81ccf53deb435",
   "src/meals.js": "4ead4de577cae7458b2103e30042f308c8e2900abd261a8ea9f3ee2d5b47b598",
   "src/mites.js": "e099f86fb56d091c84cfda233c08b22ce3bd7d979954ac39ed8f8c6ee7fa0c2d",
