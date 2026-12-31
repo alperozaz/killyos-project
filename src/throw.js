@@ -24,6 +24,7 @@ export class Toss {
     this.dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M({ opacity: .95 }), 64); this.ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 32), M({ opacity: .95, side: THREE.DoubleSide })); this.spot = new THREE.Mesh(new THREE.CircleGeometry(.16, 12), M({ opacity: .95, side: THREE.DoubleSide })); this.ring.add(this.spot); for (const m of [this.dots, this.ring]) { m.visible = false; m.frustumCulled = false; m.renderOrder = 60; scene.add(m); } this.spot.renderOrder = 61; this.scene = scene; this.m4 = new THREE.Matrix4(); this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.ray = new THREE.Raycaster();
   }
   can(k) { return !!THROW[k]; }
+  arm(k) { return !!THROW[k].arm; }
   // what it does where it lands, in a few words
   say(k) { const T = THROW[k]; return T.arm ? 'It can be pulled out again' : `${T.fuse ? `Goes off ${T.fuse.toFixed(1)} seconds after he lets go. ` : T.fire ? 'Burns where it lands. ' : T.glass ? 'Breaks. ' : ''}Heard ${T.r} m off from there`; }
   list() { return FIRST.filter(k => this.has(k)); }

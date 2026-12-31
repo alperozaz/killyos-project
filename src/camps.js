@@ -27,14 +27,20 @@ const BASE = [
   ['firebin', 5.4, 18.6, 0], ['firebin', -15.5, -7, 0], ['firebin', 15, 7.5, 0], ['shack', -13.5, -17.6, 0], ['shack', -6.5, -18, 0], ['shack', 4.5, -18, 0], ['ridge', -21, 9, 90], ['ridge', -21.4, 4, 90], ['ridge', -21, -1.2, 90], ['ridge', 21.2, 4.5, -90], ['ridge', 21.4, 10, -90], ['ridge', 21, -4, -90],
   ['tarp', 13.4, -13, 0], ['ammo', 12.2, -14, 0, 'b_arms|Search the weapon crates'], ['chest', 15, -14.2, 0, 'b_tools|Search the tool chest'], ['stash', 17.4, -11, 90, 'b_stuff|Search the building supplies'], ['stash', -9.8, -14.6, 20, 'b_loot|Search the loot'], ['cooler', 4.2, 7.4, 30, 'b_food|Search the food box'], ['sacks', 1.4, -15, 0, 'b_food|Search the food stores'], ['bags', -17.6, -13, 60, 'b_med|Search the medical bags'],
   ['banner', -3.7, 22.4, 0], ['banner', 3.7, 22.4, 0], ['banner', -4, -9, 0], ['stakes', 6.2, 26.4, 12], ['stakes', -6.2, 26.4, -12], ['stakes', 10.2, 25, 20], ['stakes', -10.2, 25, -20], ['tyres', 4.6, 20.4, 0], ['tyres', -4.6, 20.6, 40], ['sandbag', -7, 19.6, 0], ['sandbag', 8.6, 19.6, 0], ['tyres', 23, -9, 0], ['bale', -23, -10, 10],
+  // the kitchen, where they sleep, the beds they grow things in, and what stands between them and the gate
+  ['tarp', -9, 4.6, 0], ['stove', -11.2, 6.1, 180], ['butt', -12.4, 4.2, 0], ['butt', 6.6, -16.9, 0], ['wood', -4.4, 8.8, 20], ['wood', -1.2, -16.4, 0], ['line', -15.4, 1, 90], ['privy', -21.4, -17.6, 30], ['patch', 2.4, -5.2, 0], ['patch', 2.4, -7.4, 0], ['target', 23.4, 14.6, -100],
+  ['bedding', -5.5, -18.1, 0], ['bedding', -12.5, -17.7, 0], ['bedding', 5.5, -18.1, 0], ['bedding', -21.2, 9, 90], ['bedding', -21.6, 4, 90], ['bedding', -21.2, -1.2, 90], ['bedding', 21.4, 4.5, -90], ['bedding', 21.6, 10, -90], ['bedding', 21.2, -4, -90],
+  ['sandbag', -7.4, 10.4, -12], ['sandbag', 6.4, 11.4, 14], ['sandbag', -.6, 13.2, 0], ['bale', 3.4, 12.6, 60], ['stakes', 15.4, 25, 8], ['stakes', -15.4, 25, -8], ['stakes', -28.4, 8, 90], ['stakes', 28.4, 2, 90], ['tyres', 7, -7.6, 0], ['tyres', 8.2, -8, 30], ['firebin', 9.2, -11.6, 0],
   ['pickup', 11.6, 13.4, 205], ['van', -11.5, 12.6, 160], ['sedan', 9.5, -5.2, 95], ['drums', 14, 2, 0], ['table', -8.4, 3.4, 15], ['bedding', -11.2, -10.6, 80], ['bedding', 8.2, -13.8, 10],
 ];
-const CAMP = [['campfire', 0, 0, 0], ['logseat', 0, 2.5, 0], ['logseat', -2.5, .2, 90], ['ridge', -5.2, -3.4, 40], ['ridge', 4.6, -4.4, -30], ['stash', .4, -5.4, 8, 'b_camp|Search the crate'], ['bedding', 3.4, 1.6, 100], ['bags', 6, -.6, 80, 'b_loot|Search the bags'], ['banner', -4.6, 4.4, 0]];
+const CAMP = [['campfire', 0, 0, 0], ['logseat', 0, 2.5, 0], ['logseat', -2.5, .2, 90], ['ridge', -5.2, -3.4, 40], ['ridge', 4.6, -4.4, -30], ['stash', .4, -5.4, 8, 'b_camp|Search the crate'], ['bedding', 3.4, 1.6, 100], ['bags', 6, -.6, 80, 'b_loot|Search the bags'], ['banner', -4.6, 4.4, 0], ['wood', -3, 5.4, 30], ['line', -7.6, 2, 60], ['bedding', -5.2, -3.4, 40], ['bedding', 4.6, -4.4, -30], ['stakes', 3.4, 9.4, 15], ['stakes', -4, 9, -20]];
 const EXTRA = [['ridge', 6.4, 3.6, -100]];
 const HOUSE = [['firebin', -2.6, 2.7, 0], ['banner', 1.9, 1.1, 0], ['stash', 3.7, 1.5, 10, 'b_camp|Search the crate'], ['bags', -4.3, 1.4, 40, 'b_loot|Search the bags'], ['stakes', 5.4, 3.6, 70]];
 export const layout = b => b.k === 'house' ? HOUSE : b.k === 'base' ? BASE : b.k === 'camp' ? b.m[1] > 4 ? [...CAMP, ...EXTRA] : CAMP : [];
 // which pieces burn
-export const FIRES = { campfire: .32, firebin: .86 };
+export const FIRES = { campfire: .32, firebin: .86, stove: .5 };
+// behind the sandbags, looking at the gate
+export const COVER = [[-7.6, 9.2], [6.2, 10.2], [-.6, 12], [-7, 18.4], [8.6, 18.4], [-9.6, 9.8], [3.4, 11.4], [12.6, 10.6]];
 // where they stand and sit: [what they do there, u, v, looking, how high up]. The first ones are taken first
 const POSTS = {
   base: [['boss', -4.6, -6.4, 0], ['guard', -3.4, 20.4, 0], ['guard', 3.4, 20.4, 0], ['tower', -22, 17.7, -30, 3.3], ['tower', 22, -17.7, 150, 3.3], ['round', 0, 0, 0], ['sit', 0, 5.7, 180, .4], ['sit', 2.7, 3, -90, .4], ['warm', -15.5, -5.9, 180], ['round', 0, 0, 0], ['sit', -2.7, 3, 90, .4], ['work', 14.8, -13.2, 180], ['sit', 0, .3, 0, .4]],
@@ -42,6 +48,18 @@ const POSTS = {
   house: [['guard', 1.5, 1.6, 0], ['warm', -2.3, 3.6, 0], ['round', 0, 0, 0], ['guard', -4.4, 1.4, 20], ['warm', -2.9, 5.6, 150]],
 };
 export const posts = b => POSTS[b.k] || [];
+// what each of them does at which hour, where it is not the place above: [from, to, the place]. Whoever sleeps has [bed, u, v, lying, how high, and from where he gets in]
+const bed = (u, v, a, h, x, y) => ['bed', u, v, a, h, x, y];
+const DAY = {
+  base: { 0: [[23, 6, bed(-5.5, -18.1, 0, .2, -6.9, -16)]], 1: [[23, 3, bed(-21.2, 9, 90, .12, -19, 9)]], 2: [[3, 7, bed(-21.2, 9, 90, .12, -19, 9)]], 5: [[12, 16, bed(-21.6, 4, 90, .12, -19.4, 4)]],
+    6: [[22.5, 6, bed(-12.5, -17.7, 0, .2, -13.9, -15.7)], [6, 9, ['cook', -11.2, 5.1, 0]], [11.5, 13.5, ['cook', -11.2, 5.1, 0]], [17, 19.5, ['cook', -11.2, 5.1, 0]]], 7: [[22.5, 6.5, bed(5.5, -18.1, 0, .2, 4.1, -16.1)], [8, 12, ['mend', 9.7, -7, 0]], [13.5, 18, ['mend', 9.7, -7, 0]]],
+    8: [[22, 6, bed(-21.2, -1.2, 90, .12, -19, -1.2)], [8, 11.5, ['work', 2.4, -6.3, 0]], [15, 18, ['work', 2.4, -6.3, 180]]], 9: [[7, 12, bed(-21.6, 4, 90, .12, -19.4, 4)], [21, 6, ['guard', 0, 21, 0]]], 10: [[22, 6, bed(21.4, 4.5, -90, .12, 19.2, 4.5)], [9, 12, ['work', -4.7, 7.9, 20]], [14, 17, ['mend', 14.4, -13, 180]]],
+    11: [[23, 7, bed(21.2, -4, -90, .12, 19, -4)], [19, 23, ['warm', 5.4, 17.5, 0]]], 12: [[22.5, 7.5, bed(21.6, 10, -90, .12, 19.4, 10)], [10, 12, ['guard', 17.4, 13.6, 80]], [15, 17, ['guard', 17.4, 13.6, 80]]] },
+  camp: { 0: [[2, 6.5, bed(3.4, 1.6, 100, .12, 3.2, 2.8), 4]], 1: [[22, 6, bed(-5.2, -3.4, 40, .12, -3.9, -1.9)], [9, 11, ['work', -2.6, 4.6, 200]]], 2: [[22, 6, bed(4.6, -4.4, -30, .12, 3.6, -2.7)]], 3: [[22, 2, bed(3.4, 1.6, 100, .12, 3.2, 2.8), 4]] },
+};
+// n: how many live there. Where they are few, those who would watch in turn stay up all night
+export function duty(b, i, h, n) { for (const [p, q, P, few] of DAY[b.k]?.[i] || []) if ((p < q ? h >= p && h < q : h >= p || h < q) && !(few && n < few)) return P; return POSTS[b.k]?.[i] || ROUND; }
+const ROUND = ['round', 0, 0, 0];
 // the beat they walk round: inside the fence of a base, a wider ring elsewhere
 export const beat = b => b.k === 'base' ? [[-18, 14], [-18, -10], [-2, -12], [18, -7.5], [18, 14.5], [0, 14]] : b.k === 'camp' ? [[0, 12], [11, 5], [10, -9], [-3, -12], [-12, -3], [-9, 9]] : [[6, 3], [9, 9], [-1, 11], [-9, 8], [-6, 3]];
 // how far their ground reaches

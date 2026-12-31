@@ -80,6 +80,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
 | `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
 | `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
+| `src/wheel.js` | The wheel of things to throw: G held down, the nearest to the cursor is taken |
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
@@ -123,7 +124,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload. 5: the quick heal, whatever he needs most out of what he has | 5 works in the seat of a car too | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
-| G with free hands: something to throw; with the spear in hand, the spear. Point and click, R for the next thing, right click or X to put it away | | |
+| G with free hands: something to throw; with the spear in hand, the spear. Hold G for a wheel of everything he can throw: the thing nearest the cursor is taken when the key comes up. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
@@ -179,9 +180,13 @@ All but the slingshot hang at his shoulders, and every one of them takes two han
 
 Other survivors live here too, in five gangs: the Dune Dogs near Kilyos, the Quarry Crew near Demirciköy, the Pine Street Lot near Uskumruköy, the Silver Stream Band near Gümüşdere and the Bare Rock Gang near Kısırkaya. The further from the garage, the better armed.
 
-- **Where.** Each gang has one stronghold in the open country away from the houses, with a palisade, watchtowers, huts and stores. A few more of them camp in the woods or have taken over a house, and bands of two to five walk the village streets by day and sit round a fire at night. A place goes on the map once he has seen it, or once somebody has told him about it.
-- **People.** Every one of them has a name, a face, a temper (nervous, hot-headed, careful, steady or greedy) and skills of their own. They stand guard, walk their beat and sit by the fire, and a noise brings one or two of them to look.
+- **Where.** Each gang has one stronghold in the open country away from the houses, with a palisade, watchtowers, huts, tents, a kitchen, vegetable beds, stores and sandbags that look at the gate. A few more of them camp in the woods or have taken over a house, and bands of two to five walk the village streets by day and sit round a fire at night. A place goes on the map once he has seen it, or once somebody has told him about it.
+- **People.** Every one of them has a name, a face, a temper (nervous, hot-headed, careful, steady or greedy) and skills of their own. They keep hours: somebody cooks, mends the car, works in the beds or stacks wood by day, all of them sit by the fire in the evening, and at night most sleep in the tents and huts while the towers and the gate are watched in turn. A noise brings one or two of them to look, and somebody asleep notices very little.
 - **Meeting them.** Whoever comes close is warned, and then warned once more. Walking away is enough. Weapons in the hand make them short of patience. Talking, giving food and sparing somebody who gave up are remembered by the whole gang; so are theft, blows and shots. Friends are let in, and told where the others live.
+- **What they see.** Walls, palisades, floors, closed curtains and hills hide him from them, and a bullet needs a clear line, past their own people too. Whoever loses sight of him goes to where he was last seen, looks round the corners near there, and gives up after a while. From a tower they look over the fence.
+- **Keeping quiet.** Inside their stronghold they fire as they like. Anywhere else a shot fetches the dead, so they come with blades first. How far things must have gone before the guns come out is a matter of temper: the hot-headed hardly wait, the careful ones wait longest. Shots from others, wounds, a gun pointed at them and being few all count; the dead close by count against it. A bow is quiet, so it is used at once.
+- **The dead come first.** When enough of the dead are upon them they leave him alone and deal with those, and some run. Whoever puts down two of the dead that are after them is let go, unless he turns on them.
+- **An alarm.** In a stronghold somebody beats on a pan, everybody gets up, and they fight from behind the sandbags. Only the hot-headed run out of the gate.
 - **Fighting.** They take cover, move, reload, and help each other. Hurt or outnumbered they run, or put their hands up: then their pockets can be searched, they can be asked where the others are, and they can be let go. Gangs fight each other, and the dead, whether he is there or not.
 - **Empty places.** What was theirs stays there. After about a week somebody else moves in, unless he puts up his own colours at the flag (one rag).
 - **Raids.** A gang with a real grudge may send two to four people to the garage. That happens rarely, at most once in five days, and only while the one they are after is at home and awake. They go for the shelves, beat down a closed shutter, and leave with what they could carry. What they took is in their pockets. Bases with people in them can be raided too, see below.
@@ -315,7 +320,7 @@ All of it is the same for everyone in the world and is kept with it. `src/renew.
 
 ## Throwing
 
-G takes something in hand: cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
+G takes something in hand, and holding G opens a wheel to choose from (a right click or Escape closes it without taking anything): cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
 
 The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time, or until rain puts it out, sets the dead alight and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
 
