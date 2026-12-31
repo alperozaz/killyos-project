@@ -80,6 +80,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
 | `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
 | `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
+| `src/wheel.js` | The wheel of things to throw: G held down, the nearest to the cursor is taken |
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
@@ -123,7 +124,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload. 5: the quick heal, whatever he needs most out of what he has | 5 works in the seat of a car too | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
-| G with free hands: something to throw; with the spear in hand, the spear. Point and click, R for the next thing, right click or X to put it away | | |
+| G with free hands: something to throw; with the spear in hand, the spear. Hold G for a wheel of everything he can throw: the thing nearest the cursor is taken when the key comes up. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
@@ -319,7 +320,7 @@ All of it is the same for everyone in the world and is kept with it. `src/renew.
 
 ## Throwing
 
-G takes something in hand: cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
+G takes something in hand, and holding G opens a wheel to choose from (a right click or Escape closes it without taking anything): cans, bottles, jars, stones, a petrol bomb. Outdoors with nothing on him he picks up a stone. A dotted arc shows the way it will fly and a ring where it comes down: white for the ground, gold for a window or a car, red for one of the dead. The line below says how far off it is heard from there, or whether it breaks the glass. Being tired, hurt, on edge or on the move makes the ring wider.
 
 The noise is made where the thing lands, so the dead go there, and those who have lost sight of him turn round too. Glass breaks, cans and stones lie where they stop and can be picked up again. A petrol bomb burns for a quarter of an hour of game time, or until rain puts it out, sets the dead alight and hurts whoever stands in it, him included. A stone through a car window may set off the alarm.
 
