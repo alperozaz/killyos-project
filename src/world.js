@@ -141,7 +141,7 @@ export class World {
   collide(p, r, extra, wheels, deep) {
     for (const list of [this.boxes, this.dyn]) for (const [a, b, c, d] of list) { const x = Math.min(Math.max(p.x, a), c), z = Math.min(Math.max(p.z, b), d), dx = p.x - x, dz = p.z - z, q = dx * dx + dz * dz; if (q > r * r) continue; if (q > 1e-9) { const l = Math.sqrt(q); p.x = x + dx / l * r; p.z = z + dz / l * r; } else { const e = [p.x - a, c - p.x, p.z - b, d - p.z], m = Math.min(...e), i = e.indexOf(m); if (i === 0) p.x = a - r; else if (i === 1) p.x = c + r; else if (i === 2) p.z = b - r; else p.z = d + r; } }
     // whatever has been built out there
-    this.city.built?.collide(p, r);
+    this.city.built?.collide(p, r); if (this.city.ramps?.near.length) this.city.ramps.collide(p, r);
     // the garage of somebody who has not let him in
     const B = this.barred; if (B && (wheels || p === B)) { const { x0, x1, z0, z1 } = G, x = Math.min(Math.max(p.x, x0), x1), z = Math.min(Math.max(p.z, z0), z1), dx = p.x - x, dz = p.z - z, q = Math.hypot(dx, dz), R = r + .1; if (q < R) { if (q > 1e-5) { p.x = x + dx / q * R; p.z = z + dz / q * R; } else p.z = z1 + R; } }
     let hit = 0; for (const [x, z, R] of extra ? [...this.circles, ...extra] : this.circles) { const dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz), m = R + r; if (l < m && l > 1e-5) { p.x = x + dx / l * m; p.z = z + dz / l * m; hit = 1; } } return this.city.collide(p, r, p.y || 0, wheels, deep) || hit;

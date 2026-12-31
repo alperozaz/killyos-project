@@ -59,7 +59,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
 | `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
 | `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
-| `src/chassis.js` | What carries a vehicle: a spring at every wheel, the grip of every kind of ground dry and wet, what it is loaded with, sliding, and the dust, mud and smoke off the tyres |
+| `src/chassis.js` | What carries a vehicle: a spring at every wheel, the grip of every kind of ground dry and wet, what it is loaded with, sliding, hard landings, and the dust, mud and smoke off the tyres |
+| `src/stuck.js`, `src/ramps.js` | Wheels that dig in, pushing and the tow rope; the heaps, broken roads and tipped trailers that vehicles jump off |
 | `src/cycles.js` | Bicycles and skateboards: their shapes, colours and figures, and where hands, feet and seat go |
 | `src/roll.js` | Riding them: pedalling, pushing, jumping, tricks, falling, where they are found |
 | `src/wild.js` | The motorcycles and jerrycans left about the map, and the landing places on the beach |
@@ -358,6 +359,9 @@ The noise is made where the thing lands, so the dead go there, and those who hav
 - **Handbrake.** Space while it rolls locks the back wheels and it slides round. Space standing still starts and stops the engine.
 - **Springs.** Every wheel has its own. The nose dips under braking, the back squats when it pulls away, it leans in bends, and the wheels follow the ground. A car, a van, an SUV and a truck each have their own softness; the lowering springs and the lift kit change it.
 - **Grip.** Asphalt, dirt, grass, sand and rock hold differently, and rain or snow changes all of them. More power than the ground can take and the wheels spin. Mud and sand tyres, a lift kit and a vehicle made for it keep much more of the grip.
+- **Getting stuck.** Dry grass and dirt roads are fine for everything. Wet mud and deep sand are not: an ordinary car's wheels spin, dig in and it stands there. A pickup or a truck gets further, a 4×4 with mud tyres and a lift kit nearly everywhere. Soft on the throttle digs slower than Shift.
+- **Getting out.** *Push*: at the back or at the nose, from the bonnet or boot menu. Alone it takes about half a minute and all his breath; friends make it much faster, best with one at the wheel, and whoever stands behind the spinning wheels gets the mud. *Winch*: to a tree, a post or another vehicle. *Tow rope*: found with car parts, at petrol stations, fire stations and the harbour; one end on each vehicle, then drive off gently. It also brings a dead car home, with or without somebody at its wheel.
+- **Jumps.** Heaps of earth and sand, broken road edges and tipped trailers stand about the map with room to run up and come down, and a wooden ramp is in the build menu. Any crest or bank will do as well. Small jumps are free. Hard landings bend the springs, hole tyres and the radiator and hurt everybody in it; a lift kit and a skid plate take more. Bent springs are straightened from the vehicle's menu with scrap and a tool roll. `tp ramp` in the console goes to the nearest one.
 - **Loads.** Goods in the boot or on the bed, a motorcycle up there and everybody on board weigh something: it sits lower at the back, pulls slower and brakes longer.
 
 `src/drive.js` decides what the driver does, `src/chassis.js` what comes of it. A friend's screen works out wheels, marks, smoke and dust by itself from where the vehicle is and four small flags.
@@ -400,7 +404,7 @@ The parts have to be found. They lie in car and motorcycle workshops, scrapyards
 
 There the workshop screen (right click on the car, *Work on the car*, or the Motorcycle button beside it) shows the car with anything tried on, free of charge, and says what is missing. *Fit it* takes the parts out of his arms, off the ground, or out of a boot or bed within 14 metres, and he walks round the car and bolts them on one by one. Old parts are laid beside it.
 
-A winch pulls the car six metres ahead, to a tree if there is one, to a stake in the ground if not: out of a ford, or off the sand.
+A winch pulls the car six metres ahead, to a tree, a post or another vehicle if there is one, to a stake in the ground if not: out of a ford, out of the mud, or off the sand.
 
 ## Bicycles and skateboards
 

@@ -26,7 +26,7 @@ export class Field {
   // out of whatever he is in. y undefined: a vehicle, which bumps into everything that stands on its ground
   collide(p, r) {
     const C = this.cell(p.x, p.z); if (!C) return 0; let hit = 0; const y = p.y ?? 0; for (const o of C.solid) {
-      if (y > o.y1 - .3 || y + HEAD < o.y0) continue; const dx = p.x - o.x, dz = p.z - o.z, u = dx * o.c - dz * o.n, v = dx * o.n + dz * o.c, a = min(max(u, o.u0), o.u1), b = min(max(v, o.v0), o.v1), e = u - a, f = v - b, q = e * e + f * f; if (q > r * r) continue; let U, V;
+      if (y > o.y1 - .3 || y + HEAD < o.y0) continue; const dx = p.x - o.x, dz = p.z - o.z, u = dx * o.c - dz * o.n, v = dx * o.n + dz * o.c, a = min(max(u, o.u0), o.u1), b = min(max(v, o.v0), o.v1), e = u - a, f = v - b, q = e * e + f * f; if (q > r * r || o.s.t === 'ramp' && (o.u1 - o.u0 < 1 ? abs(u) < 1.25 : v < o.v0)) continue; let U, V;
       if (q > 1e-9) { const l = sqrt(q); U = a + e / l * r; V = b + f / l * r; } else { const d = [u - o.u0, o.u1 - u, v - o.v0, o.v1 - v], i = d.indexOf(min(...d)); U = i === 0 ? o.u0 - r : i === 1 ? o.u1 + r : u; V = i === 2 ? o.v0 - r : i === 3 ? o.v1 + r : v; }
       p.x = o.x + U * o.c + V * o.n; p.z = o.z - U * o.n + V * o.c; hit = 1;
     } return hit;

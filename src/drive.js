@@ -20,6 +20,7 @@ export const FIX = {
   engine: { n: 'Engine', bad: 'Will not catch', job: 'Fit new plugs and oil', bar: 'New plugs, fresh oil', use: { plug: 4, oil: 1 }, tool: 1, t: 12 },
   tyres: { n: 'Tyres', bad: 'One is flat', job: 'Patch the flat tyre', bar: 'Patching the tyre and pumping it up', use: { patch: 1 }, tool: 1, t: 11, low: 1 },
   radiator: { n: 'Radiator', bad: 'Leaking', job: 'Tape the hose and fill it up', bar: 'Taping the hose, topping up the water', use: { tape: 1, wbot: 1 }, t: 8 },
+  springs: { n: 'Springs', bad: 'Bent', job: 'Straighten the springs', bar: 'Under her with a bar, bending the leaves back', use: { scrap: 2 }, tool: 1, t: 14, low: 1 },
 };
 const GEAR = [0, 7, 14, 23, 33, 60];
 // as fast as it goes without Shift, in the low gears: about 40 km/h. LOCK: how long the brake is held before the wheels stop turning
@@ -34,7 +35,7 @@ export class Drive {
   car(id, r) { return { id, k: r.k, x: r.x, z: r.z, y: r.y, yaw: r.yaw, len: r.len, col: r.col, auto: r, v: 0, steer: 0, tip: 0, bank: 0, on: 0, rpm: 0, thr: 0, lights: 0, dist: 0, lean: 0, dug: r.dug || 0 }; }
   keep() { for (const c of this.list) if (!c.by) Object.assign(c.auto, { x: +c.x.toFixed(2), z: +c.z.toFixed(2), y: +c.y.toFixed(2), yaw: +c.yaw.toFixed(3) }); }
   // how a car was left, by the place it was left in
-  cond(c) { if (c.auto) return c.auto.c; const h = n => H(c.x * .37, c.z * .91, n), p = (n, bad) => +(h(n) < bad ? .06 + .2 * h(n + 1) : .45 + .5 * h(n + 1)).toFixed(2); return { battery: p(1, .30), engine: p(3, .16), tyres: p(5, .16), radiator: p(7, .12) }; }
+  cond(c) { if (c.auto) { c.auto.c.springs ??= 1; return c.auto.c; } const h = n => H(c.x * .37, c.z * .91, n), p = (n, bad) => +(h(n) < bad ? .06 + .2 * h(n + 1) : .45 + .5 * h(n + 1)).toFixed(2); return { battery: p(1, .30), engine: p(3, .16), tyres: p(5, .16), radiator: p(7, .12), springs: 1 }; }
   keyed(c) { return c.auto ? c.auto.key : H(c.x * .37, c.z * .91, 9) < .45 ? 1 : 0; }
   bad(c) { const k = this.cond(c); return Object.keys(FIX).filter(i => k[i] < .3); }
   // out of the street and into his hands
@@ -111,7 +112,7 @@ export class Drive {
     a.mire.follow(c, dt, 1); this.hitDead(c, K, S, sp, dt); a.runDown(c, K.w + .2, K.S[0][0] + .15, (K.bed ? K.bed[1] : K.S.at(-1)[0]) - .15, S.kg);
     // what it burns, how loud it is, and how hot it gets
     if (c.on) { const u = a.cars.rec(c); u[2] = max(0, (u[2] || 0) - dt * (.0016 + c.thr * (.009 + .006 * (c.hi || 0))) * (1 + ld.m * .3) * S.eat * G.eat * (1 - .18 * L)); if (u[2] <= 0) { c.on = 0; toast('Out of fuel.', 1); } if (k.radiator < .3) { c.hot = (c.hot || 0) + dt * (.3 + c.thr); if (c.hot > 25 && random() < dt * 5) { const [x, z] = a.cars.world(c, 0, K.S[1][0] - .3); a.smoke.puff(x, c.y + K.belt, z, 0, 0, 2.2); } if (c.hot > 55) { c.on = 0; c.hot = 30; k.engine = max(.12, k.engine - .16); snd.play('cough'); toast(k.radiator < 0 ? 'Boiled over. There is no radiator in her.' : 'Boiled over. The radiator has to be fixed before she goes any further.', 1); } } else c.hot = 0; k.engine = max(.1, k.engine - dt * (r.dry ? .02 : 1e-5)); if (r.dry && !(c.dryT > a.clock())) { c.dryT = a.clock() + 9; snd.play('cough', .6); toast('No oil in her. The engine is grinding itself to pieces.', 1); } if (r.dry && k.engine < .3) c.on = 0; }
-    c.ax = damp(c.ax || 0, clamp((c.v - v0) / max(dt, .004), -13, 9), 14, dt); chassis.spring(c, dt, c.ax, clamp(c.v * yr, -9, 9)); chassis.spray(c, dt, max(c.lk ? .8 : 0, hand ? .7 : 0, c.spin || 0, clamp((abs(c.w || 0) - .8) / 4)), c.lk ? [0, 1, 2, 3] : [1, 3]);
+    c.ax = damp(c.ax || 0, clamp((c.v - v0) / max(dt, .004), -13, 9), 14, dt); chassis.spring(c, dt, c.ax, clamp(c.v * yr, -9, 9)); if (c.landed) chassis.land(c, c.landed.t, c.landed.d); chassis.spray(c, dt, max(c.lk ? .8 : 0, hand ? .7 : 0, c.spin || 0, clamp((abs(c.w || 0) - .8) / 4)), c.lk ? [0, 1, 2, 3] : [1, 3]);
     me.p.set(c.x, c.y, c.z); me.yaw = c.yaw; me.v = 0; this.hum(dt);
   }
   // an engine left on goes on burning, making noise and smoke, whoever is or is not in it

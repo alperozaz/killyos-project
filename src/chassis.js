@@ -26,7 +26,7 @@ export class Chassis {
   constructor(a) { this.a = a; this.hiss = 0; }
   // the ground at a place: { mu, rough, roll, bog, kind }. own: how much soft ground bothers what stands on it, 1 for a plain car, 0 for one made for it
   ground(x, z, y, own = 1) {
-    const { city } = this.a, lot = city.inLot(x, z), up = !lot && abs(y - city.land(x, z)) > .9, L = lot || up ? HARD : LAND[city.kind(x, z)] || HARD, w = WET.value, sn = up ? 0 : LOOKS.snow.value, soft = L[4] || L[5]; let mu = lerp(L[0], L[1], w); if (sn > .1) mu *= lerp(1, soft ? .62 : .48, min(1, sn * 1.4)); const good = 1 - clamp(own); if (soft || sn > .1) mu += (.86 - mu) * .5 * good;
+    const { city } = this.a, lot = city.inLot(x, z), up = !lot && abs(y - city.land(x, z)) > .9, L = lot || up || y !== undefined && city.ramps?.hard(x, z, y) ? HARD : LAND[city.kind(x, z)] || HARD, w = WET.value, sn = up ? 0 : LOOKS.snow.value, soft = L[4] || L[5]; let mu = lerp(L[0], L[1], w); if (sn > .1) mu *= lerp(1, soft ? .62 : .48, min(1, sn * 1.4)); const good = 1 - clamp(own); if (soft || sn > .1) mu += (.86 - mu) * .5 * good;
     return { mu, rough: L[2], roll: (L[3] + sn * .5) * (.35 + .65 * clamp(own)), bog: max(0, lerp(L[4], L[5], w)), kind: L[6], soft: soft ? 1 : 0, wet: w };
   }
   own(c) { return clamp(SPEC[c.k].soft - this.a.drive.gear(c).soft, 0, 1.2); }
@@ -38,10 +38,18 @@ export class Chassis {
       for (const i of a.haul?.on?.(c) || []) add(s.bikes[i].model === 'alpx' ? 150 : 270, a.haul.spot(c, s.bikes[i].nth || 0)[2]); for (const n of a.seats.taken(c)) add(80, n > 100 ? back : 0); if (a.me.bed && a.bed.car === c) add(80, a.me.bed.z); for (const g in c.auto.kit || {}) { const P = KIT[c.auto.kit[g]]; if (P) add(P.kg * .7, P.at === 'hood' ? K.axle[0] : P.at === 'boot' ? K.axle[1] : 0); } }
     const rope = a.mire.link(c), M = 1150 * S.kg, kg = F + R, w = 2 * PI * this.hang(c)[0], s0 = G / (w * w); return c.ld = { t, kg, m: kg / M + (rope && !rope.c.by ? SPEC[rope.c.k].kg / S.kg * .8 : 0), f: clamp(2 * F / M * s0, -.02, .10), r: clamp(2 * R / M * s0, -.02, .13) };
   }
-  hang(c) { const H = HANG[c.k], q = c.auto?.kit?.susp; return q === 'low' ? [H[0] * 1.35, .42, .06, .07, H[4] - .05] : q === 'lift' ? [H[0] * .92, H[1], H[2] + .07, H[3] + .09, H[4] + .10] : H; }
+  hang(c) { const H = HANG[c.k], q = c.auto?.kit?.susp; const O = q === 'low' ? [H[0] * 1.35, .42, .06, .07, H[4] - .05] : q === 'lift' ? [H[0] * .92, H[1], H[2] + .07, H[3] + .09, H[4] + .10] : H, w = 1 - min(1, (c.auto?.c.springs ?? 1) / .6); return w > 0 ? [O[0] * (1 - .12 * w), O[1] * (1 - .6 * w), O[2] * (1 - .55 * w), O[3], O[4]] : O; }
   // ---------- the springs ----------
   // where each wheel is in the car's own space: left front, left back, right front, right back, as they were hung (cars.js)
   spots(c) { const K = body(c.k); return c.sp4 ??= [[.7, K.axle[0]], [.7, K.axle[1]], [-.7, K.axle[0]], [-.7, K.axle[1]]]; }
+  // down again after a jump, or hard into a hole. d: m/s downwards. A small one costs nothing, a big one bends springs, holes a tyre or the radiator and hurts who sits in her
+  land(c, t, d) {
+    const { a } = this, { sim, snd, view } = a, k = c.auto.c, G = a.drive.gear(c), S = SPEC[c.k], kit = c.auto.kit || {}, tough = (kit.susp === 'lift' ? 1.45 : kit.susp === 'low' ? .8 : 1) * (S.soft < .5 ? 1.2 : 1), e = max(0, d / tough - 5.4), L = sim.skill('drive'); if (d > 1.1) { snd.play('thud', clamp(d / 6, .25, 1)); if (!a.calm) view.sh = max(view.sh || 0, min(.3, d * .032)); } if (d > 3) a.horde.noise(c.x, c.z, 12 + d * 1.6, .1, 'a car coming down');
+    if (!e) { if (t > .5) { sim.add('boredom', -.05); sim.add('sad', -.02); } if (t > .75) a.toast(`${t.toFixed(1)} seconds in the air.`); return; }
+    snd.play('clank'); k.springs = max(.08, (k.springs ?? 1) - e * .06); if (k.tyres > 0) k.tyres = max(.12, k.tyres - e * .035 * (.5 + Math.random())); if (k.radiator > 0) k.radiator = max(.08, k.radiator - max(0, e - .8) * .06 * G.rad); c.auto.hp = max(0, c.auto.hp - e * .012 * G.guard); c.v *= 1 - min(.5, e * .06); const pain = max(0, e - .6) * .05 * (1 - .3 * L); this.jolt(pain); if (pain > .02) for (const p of a.net.mates || []) { const s = p.card.seat; if (s?.k === 'pass' && s.of.i === c.id) a.net.to(p.id, { t: 'jolt', p: +(pain * (s.n > 100 ? 1.6 : 1)).toFixed(3) }); }
+    a.toast(k.springs < .3 ? 'The springs are bent. She sits on her wheels now.' : k.tyres < .3 ? 'A tyre burst when she came down.' : k.radiator < .3 && k.radiator > 0 ? 'Something under the nose is leaking.' : e > 2.5 ? 'That landing hurt.' : 'She came down hard.', 1); a.save();
+  }
+  jolt(p) { const { a } = this; if (!(p > 0)) return; a.sim.add('pain', min(.5, p)); a.sim.add('stress', min(.1, p)); if (p > .28) a.sim.hurt(min(.3, (p - .28) * .8)); if (!a.calm) a.view.sh = max(a.view.sh || 0, min(.3, p * 1.5)); if (p > .05) a.snd.play('oof', .7); }
   flat(c, i) { return !i && c.auto?.c.tyres < .3 ? .05 : 0; }
   // set down where it stands, with nothing moving
   settle(c) { c.vy = c.vt = c.vb = 0; c.air = 0; c.up4 = null; c.g4 = null; }
