@@ -24,8 +24,9 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/paint.js`, `src/street.js` | Ground, asphalt, kerbs and sea; trees, lamps, parked cars, roadblocks, grass |
 | `src/coachwork.js` | The cars themselves: bodies, glass, seats, and every door, lid and tailgate as a part that swings |
 | `src/things.js` | Everything that furnishes a named place: grandstands, start gate, parasols, jumps, cannons, tents, kiosks |
-| `src/ahead.js` | Finds the road in front of the bike; whatever hides it from the camera opens up |
-| `src/veil.js` | Works out who stands behind a building, seen from the camera, so that it turns see-through round him |
+| `src/ahead.js` | Finds the road in front of the bike; whatever hides it from the camera fades |
+| `src/veil.js` | Works out which building hides him from the camera, or the road ahead of him, so that the whole of it fades to clear glass; the shapes of people hidden behind anything else |
+| `src/hail.js` | Y: horns, the bicycle bell and shouting, how far they carry and what they bring |
 | `src/blocks.js`, `src/facade.js` | Building outlines to walls, roofs and shopfronts; the wall and shelf textures |
 | `src/shops.js`, `src/goods.js` | Shop interiors, windows and shutters; which aisle belongs to which trade, and the shape of every product. What stands on a shelf is what a search finds |
 | `src/home.js` | Dwellings: which house has a front door that opens, its rooms and furniture, where the door stands |
@@ -114,11 +115,12 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | --- | --- | --- |
 | WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
+| Y: shout "Hey!" | Y: the horn, for as long as it is held; the bell on a bicycle. The battery has to have something in it | |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
 | Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off. On a bicycle or board Space jumps, and E, Q and C do tricks | M map, I bag, H health, B build |
 | Bow and slingshot: hold the button to draw, let go to shoot. R lets the string down, or changes the arrow | | |
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
-| 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload | | |
+| 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload. 5: the quick heal, whatever he needs most out of what he has | 5 works in the seat of a car too | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
 | G with free hands: something to throw; with the spear in hand, the spear. Point and click, R for the next thing, right click or X to put it away | | |
 
@@ -127,7 +129,7 @@ A strike from the ready stance lands harder, and a gun held up for a moment shoo
 ## Console
 For trying things out. The key left of 1 opens it, and so does Options. Playing alone you always have it; on a server only its owner does.
 
-It has a page each for items, vehicles, the dead, places, time and weather, and him. Everything on them can be clicked: search every item and take 1, 5, 20 or 100 of it, put a sound vehicle with a key and a full tank in front of him, bring any motorcycle, put the dead round him or make them all go, click on the map to be there at once (whatever he rides or drives comes along), set the hour, the season and the weather, heal him, or make sure nothing hurts him. The same can be typed in the line at the bottom: `give beans 5`, `car van red`, `zombie 5`, `tp garage`, `time 21:30`, `weather storm`, `god`. `help` lists them all. With friends the clock and the weather change for everybody, and a friend can be fetched or visited.
+It has a page each for items, vehicles, the dead, places, time and weather, and him. Everything on them can be clicked: search every item, wheels and radiators for every vehicle among them, and take 1, 5, 20 or 100 of it, put a sound vehicle with a key and a full tank in front of him, bring any motorcycle, put the dead round him or make them all go, click on the map to be there at once (whatever he rides or drives comes along), set the hour, the season and the weather, heal him, or make sure nothing hurts him. The same can be typed in the line at the bottom: `give beans 5`, `car van red`, `zombie 5`, `tp garage`, `time 21:30`, `weather storm`, `god`. `help` lists them all. With friends the clock and the weather change for everybody, and a friend can be fetched or visited.
 
 ## Starting
 
@@ -276,7 +278,8 @@ From outside a window is smashed (heard 20 m off, and it cuts a bare hand), leve
 A right click on anything in the bag, on a shelf or in a box lists what it is good for. The lines are in `Uses.uses()`.
 
 - **Cloth.** A curtain, a bed sheet or old clothes tear into rags, more of them with scissors or a knife. One cloth knots into a makeshift bag; two, with needle and thread, make a better one. Two clean rags roll into a bandage.
-- **Wounds.** A rag stops the blood but festers sooner than a bandage. A bandage has to be changed after about 18 hours, and comes off as a dirty rag that washes clean. Rakı cleans a wound, painfully. A stitched wound heals half as fast again.
+- **Wounds.** A rag stops the blood but festers sooner than a bandage. A bandage has to be changed after about 18 hours, and comes off as a dirty rag that washes clean. Rakı cleans a wound, painfully. A stitched wound heals half as fast again. Once the bleeding has stopped, a man who has eaten and drunk is back to full strength in about three hours of the game, or two if he sleeps; hunger, thirst, dirt and cold slow that down, and the health page says which. The 5 key, or the box with the bandage in it, does the most urgent thing first: it stops blood, cleans a wound, then sees to fever and pain.
+- **Sitting down.** On a chair, a couch or a bench he eats, drinks, reads, dresses wounds, takes pills, tears cloth, sews and looks after his weapons without getting up. What needs both feet gets him up first.
 - **Empties.** Bottles, jars and cans stay in the bag when he has finished. They fill at a tap, a barrel, a fountain or a water can. A glass bottle holds petrol, and a rag in its neck makes a petrol bomb.
 - **Cans.** They need a tin opener, a knife or the garage. Bashed open, they are heard 9 m off and half is lost.
 - **Weapons.** Sandpaper or a stone puts an edge back, tape mends a handle, a rag and oil clean a gun, and a cleaning kit makes it as good as new.
@@ -414,11 +417,11 @@ All of it is decoration. Every player's game makes its own, nothing is sent, and
 
 ## Hands, shoulders and sides
 
-He wears what he owns: two long weapons slung at the shoulders, two one-handed ones at the sides, on keys 1 to 4 and in the boxes bottom right. Spares hang on the garage wall; anywhere else a weapon with no free place ends up on the ground. Fuel lives in jerrycans. A can goes in the left hand, which leaves the right one free for a pistol or a wrench, and it can be poured into a motorcycle or the generator, or tied behind a saddle. Long guns and the bat hang barrel down. Siphoning needs a can within reach. Crates and tyres take both arms.
+He wears what he owns: two long weapons slung at the shoulders, two one-handed ones at the sides, on keys 1 to 4 and in the boxes bottom right. Spares hang on the garage wall; anywhere else a long weapon with no free place ends up on the ground. A small one goes in the bag, where it weighs something and has no key of its own: drag it from a side into the bag and back, or use the buttons. A knife, a wrench or a crowbar in the bag still counts as a tool he has with him. Fuel lives in jerrycans. A can goes in the left hand, which leaves the right one free for a pistol or a wrench, and it can be poured into a motorcycle or the generator, or tied behind a saddle. Long guns and the bat hang barrel down. Siphoning needs a can within reach. Crates and tyres take both arms.
 
 ## Inside and out of sight
 
-A building between the camera and somebody turns see-through round him: him, his friends, and the people and the dead he can see. It does so only while they really are behind it, and it never shows its rooms that way. Those are seen by going in, or through a window or a door.
+A building that hides him from the camera fades as a whole, evenly, to clear glass, and comes back once he is out from behind it. While he rides or drives, so does one that hides the road just ahead. It never shows its rooms that way: those are seen by going in, or through a window or a door. Trees and the things he has built fade as whole objects too. Vehicles always stay solid. Whoever stands behind one, or behind anything else that does not fade, shows as a flat shape: him in amber, friends and his own people in blue, other living people in grey, the dead in red. Only those he could see anyway.
 
 Inside the garage or any shop, the walls on the camera's side drop to a stub, along with the building above and anything standing in front; turning the view swaps which walls are down. What the hero has no line of sight to goes dark, and the living dead there are not drawn until a window or doorway shows them. It works both ways: the dead see in through glass and bare windows. Three boards on a window or a closed shutter block the view. The dark is lifted while riding, in build mode and in the motorcycle screen; first person needs none.
 

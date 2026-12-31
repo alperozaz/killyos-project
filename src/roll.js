@@ -31,7 +31,7 @@ export class Roll {
   get board() { return this.it?.k === 'skate'; }
   // what the camera and his eyes go by
   get seat() { const { q } = this, o = this.S ??= {}; return Object.assign(o, { x: q.x, y: q.y, z: q.z, v: q.v, yr: q.air ? 0 : q.yr, lean: this.board ? q.lean * .4 : q.lean, tip: q.tip - q.man * .5, yaw: q.yaw + q.spin, lights: 0 }); }
-  help(fp) { const b = this.board; return [['W', b ? 'Push' : 'Pedal'], ['S', 'Brake'], ['Shift', 'Harder'], ['A D', 'Steer, spin in the air'], ['Space', 'Jump, hold for more'], ['E Q', b ? 'In the air: flip it' : 'In the air: whip, barspin'], ['S E', b ? 'In the air: shove-it' : 'In the air: whip the other way'], ['C', b ? 'Manual, grab in the air' : 'Wheelie, no hands in the air'], ...(this.it?.c === 'city' ? [['V', 'Bell']] : []), ['T', fp ? 'View from above' : 'First person'], ['F', 'Get off']]; }
+  help(fp) { const b = this.board; return [['W', b ? 'Push' : 'Pedal'], ['S', 'Brake'], ['Shift', 'Harder'], ['A D', 'Steer, spin in the air'], ['Space', 'Jump, hold for more'], ['E Q', b ? 'In the air: flip it' : 'In the air: whip, barspin'], ['S E', b ? 'In the air: shove-it' : 'In the air: whip the other way'], ['C', b ? 'Manual, grab in the air' : 'Wheelie, no hands in the air'], ['Y', b ? 'Shout' : 'Bell'], ['T', fp ? 'View from above' : 'First person'], ['F', 'Get off']]; }
   reset() { if (this.on) this.a.me.mode = 'free'; this.tr = this.fl = this.co = null; this.fly.clear(); this.seen = new Set(); }
   name(t) { return specOf(t).n; }
   // what to say of its colour in the list
@@ -113,7 +113,7 @@ export class Roll {
     for (const z of horde.foes) { if (z.st === 'dead') continue; const dx = z.x - q.x, dz = z.z - q.z, f = dx * sin(q.yaw) + dz * cos(q.yaw), l = dx * cos(q.yaw) - dz * sin(q.yaw); if (abs(l) > .46 || abs(f) > hb + .35 || q.y > (z.g || 0) + 1.2) continue; const s = sign(l || 1), px = cos(q.yaw) * s, pz = -sin(q.yaw) * s; if (sp > 3 && f * q.v > 0) { if (z.run > this.t) continue; z.run = this.t + .7; horde.strike(z, sp * 5, sin(q.yaw) * .8 + px * .6, cos(q.yaw) * .8 + pz * .6, { knock: min(1, sp / 6), push: sp * .25, leg: .3 }); snd.play('hit'); snd.play('splat', .6); q.v *= .55; if (random() < (bd ? .75 : .42) * (1 - .5 * L)) return this.bail('Hit one, and went over it.', .8); } else { z.x += px * (.48 - abs(l)); z.z += pz * (.48 - abs(l)); q.v *= 1 - min(1, dt * 3); } }
     if (sp > 1) sim.did(sk, dt * min(1.4, .4 + sp / 7)); if (sp > 2.5) { sim.add('boredom', -dt * .0009); sim.add('stress', -dt * .0004); }
     if ((this.noiseT -= dt) < 0 && sp > .8) { this.noiseT = .8; horde.noise(q.x, q.z, bd ? 7 + sp * 1.1 : 2.6 + sp * .42, 0, bd ? 'wheels on the road' : 'a bicycle'); }
-    this.sounds(dt, sp, bd, hard, pedal, soft); me.p.set(q.x, q.y, q.z); me.yaw = q.yaw; me.v = 0; if (hit.has('KeyV') && t.c === 'city') { snd.bell?.(); horde.noise(q.x, q.z, 17, .02, 'bell'); }
+    this.sounds(dt, sp, bd, hard, pedal, soft); me.p.set(q.x, q.y, q.z); me.yaw = q.yaw; me.v = 0;
   }
   // one foot on the board, the other on the road
   push(dt, iy, run, S, soft, L, tired) {

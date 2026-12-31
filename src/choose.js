@@ -35,7 +35,7 @@ export class Choose {
     else if (id === 'lift') {
       const { t } = o, W = WEAPONS[t.k], first = lug ? `Put the ${carry.name(lug)} down and ` : '', up = (then, slot) => () => { if (s.lug) carry.drop(); carry.lift(t, then, slot); }, say = n => first ? first + n.replace(/\bit\b/, 'this') : cap(n); title = cap(carry.name(t));
       if (W) {
-        info = W.gun && !W.left ? `${t.m} of ${W.mag} loaded, ${sound(t.e)}` : `Hits for ${W.dmg}, ${sound(t.e)}`; const S = W.long ? [0, 1] : [2, 3]; if (S.some(i => !s.slots[i])) { add(say('take it'), up()); add(say('take it in hand'), up(() => arms.draw(carry.slot))); } else for (const i of S) add(say(`swap the ${low(s.slots[i].k)} for it`), up(null, i), { sub: SLOTS[i][0] });
+        info = W.gun && !W.left ? `${t.m} of ${W.mag} loaded, ${sound(t.e)}` : `Hits for ${W.dmg}, ${sound(t.e)}`; const S = W.long ? [0, 1] : [2, 3]; if (S.some(i => !s.slots[i])) { add(say('take it'), up()); add(say('take it in hand'), up(() => arms.draw(carry.slot))); } else { if (sim.fits(t.k)) add(say('put it in the bag'), up(null, -2)); for (const i of S) add(say(`swap the ${low(s.slots[i].k)} for it`), up(null, i), { sub: SLOTS[i][0] }); }
         if (t.m > 0) add('Unload it', () => work('search', 1.2, 'Unloading', () => { sim.give({ [t.amm || W.ammo]: t.m }); toast(`${cap(listed({ [t.amm || W.ammo]: t.m }))} out of the ${low(t.k)}.${arms.left()}`); t.m = 0; snd.play('rack'); }), { sub: `Leaves the ${low(t.k)} here, takes ${listed({ [t.amm || W.ammo]: t.m })}` });
       } else if (LUGS[t.k].w) info = a.joiner.menu(t, add, up, say);
       else {

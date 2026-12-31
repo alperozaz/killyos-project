@@ -59,6 +59,8 @@ const JOBS_ALP = {
 };
 export const NAMES = { alpx: 'Alp X', vtwin: 'V-twin' };
 // damage, reach in metres, chance to put one down, how fast it wears, how tiring it is. long: slung at a shoulder and used with both hands; the rest hang at his side
+// what a small weapon weighs in the bag, in kg
+export const heft = k => { const W = WEAPONS[k]; return W.both ? 1.8 : W.gun ? 1 : W.cut ? .35 : 1.1; };
 export const WEAPONS = { fists: { name: 'Bare hands', bare: 1, dmg: 13, reach: 1.05, knock: .22, wear: 0, heavy: .75 }, wrench: { name: 'Wrench', dmg: 31, reach: 1.35, knock: .16, wear: 0, heavy: 1 }, bat: { name: 'Nail bat', long: 1, dmg: 48, reach: 1.62, knock: .26, wear: .012, heavy: 1.1 }, crowbar: { name: 'Crowbar', dmg: 42, reach: 1.45, knock: .36, wear: .002, heavy: 1 }, axe: { name: 'Axe', long: 1, dmg: 68, reach: 1.55, knock: .34, wear: .007, heavy: 1.45 }, baton: { name: 'Police baton', dmg: 37, reach: 1.4, knock: .42, wear: .003, heavy: .8 }, knife: { name: 'Kitchen knife', dmg: 34, reach: 1.15, knock: .08, wear: .010, heavy: .62 }, faxe: { name: 'Fire axe', long: 1, dmg: 80, reach: 1.62, knock: .42, wear: .0035, heavy: 1.55 }, pistol: { name: '9 mm pistol', gun: 1, ammo: 'rounds', mag: 15, dmg: 62, reach: 22, snd: 'shot', jolt: .035, knock: .30, wear: .0016, heavy: 1, gap: .24, load: 1.5, loud: 52, spread: .035, pellets: 1 }, shotgun: { name: 'Shotgun', long: 1, gun: 1, snd: 'boom', jolt: .10, ammo: 'shells', mag: 2, dmg: 34, reach: 13, knock: .75, wear: .0025, heavy: 1.2, gap: .42, load: 2.1, loud: 78, spread: .075, pellets: 7 }, rifle: { name: 'Hunting rifle', long: 1, gun: 1, snd: 'crack', jolt: .11, bolt: 1, ammo: 'cart', mag: 5, dmg: 165, reach: 46, knock: .85, wear: .0014, heavy: 1.2, gap: 1.15, load: 2.6, loud: 86, spread: .011, pellets: 1 }, g3: { name: 'G3 rifle', long: 1, gun: 1, snd: 'crack', jolt: .06, ammo: 'cart', mag: 20, dmg: 116, reach: 40, knock: .6, wear: .0010, heavy: 1.2, gap: .20, load: 1.9, loud: 92, spread: .026, pellets: 1 } };
 for (const k in ALSO) Object.assign(WEAPONS[k], ALSO[k]); for (const k in MORE) { WEAPONS[k] = MORE[k]; ITEMS[k] = [MORE[k].name, 'weapon']; }
 // the places a weapon hangs on him, in the order of the keys 1 to 4: [name, long weapons only]
@@ -137,7 +139,9 @@ export class Sim {
   get stock() { const o = {}; for (const k of [...Object.keys(this.s.bag), ...(this.home ? Object.keys(this.s.inv) : []), ...(this.shelves || []).flatMap(Object.keys)]) o[k] = this.n(k); return o; }
   // spanners, sockets, levers: they hang in the garage, and anywhere else he needs a roll of them with him
   get tooled() { return !!this.home || !!this.yard || this.n('roll') > 0; }
-  get load() { let w = 0; for (const k in this.s.bag) w += this.s.bag[k] * (KG[k] || .3); return w; }
+  // small weapons in the bag. They have no key of their own there, and they weigh
+  get stash() { return this.s.stash ??= []; }
+  get load() { let w = this.stash.reduce((n, i) => n + heft(i.k), 0); for (const k in this.s.bag) w += this.s.bag[k] * (KG[k] || .3); return w; }
   get cap() { return CAP + (this.holds || 0) + this.skill('strong') * 7; }
   get easy() { return EASY + (this.holds || 0) * .7 + this.skill('strong') * 7; }
   room(k) { return Math.max(0, Math.floor((this.cap - this.load) / (KG[k] || .3) + 1e-6)); }
@@ -147,7 +151,7 @@ export class Sim {
   // hours of game time pass; act describes what he is doing
   tick(h, act) {
     const a = (n, r) => this.add(n, r * h), N = this.s.needs, sl = act === 'sleep'; a('hunger', sl ? .015 : .027); a('thirst', (sl ? .018 : .036) * (1 + N.exertion * .6)); a('tired', sl ? -.125 * (1 + .1 * (N.pain < .3)) : .036);
-    a('boredom', { sit: -.25, guitar: -1.5, ride: -1.8, row: -1.6, work: -.35, sleep: -.02, radio: -.6 }[act] ?? .07); a('sad', (N.boredom > .5 ? .06 : -.03) + ({ guitar: -.55, ride: -.6, row: -.5, radio: -.12 }[act] ?? 0) + (N.hunger > .7 ? .05 : 0)); a('stress', ({ guitar: -.7, sit: -.35, ride: -.4, row: -.5, sleep: -.12, work: -.05, radio: -.3 }[act] ?? -.03) + (N.thirst > .7 ? .1 : 0)); a('pain', -.08); this.heal(h, sl);
+    a('boredom', { sit: -.25, guitar: -1.5, ride: -1.8, row: -1.6, work: -.35, sleep: -.02, radio: -.6 }[act] ?? .07); a('sad', (N.boredom > .5 ? .06 : -.03) + ({ guitar: -.55, ride: -.6, row: -.5, radio: -.12 }[act] ?? 0) + (N.hunger > .7 ? .05 : 0)); a('stress', ({ guitar: -.7, sit: -.35, ride: -.4, row: -.5, sleep: -.12, work: -.05, radio: -.3 }[act] ?? -.03) + (N.thirst > .7 ? .1 : 0)); a('pain', -.08); this.heal(h, act);
     // wet clothes chill him until they dry, in about two hours
     if (this.s.wet > 0) { const w = this.s.wet; a('tired', .03 * w); a('stress', .05 * w); a('sad', .05 * w); if (!this.air) this.s.wet = Math.max(0, w - h * .5); }
     if (this.air) this.body(h, act);
@@ -163,10 +167,16 @@ export class Sim {
   }
   // ---------- health ----------
   wound(k, at) { if (this.god) return; const w = WOUNDS[k]; this.s.wounds.push({ k, at, bleed: 1, on: 0, clean: 0, germs: k === 'bite' ? .1 : 0, h: 0 }); this.hurt(w.hp); this.add('pain', w.pain); this.add('stress', .08); }
+  // how fast his body puts itself right, a share of his health an hour, and what holds it back, the worst first.
+  // Fed, watered, rested and warm he is back from death's door in about four hours. The hungrier, thirstier or more tired, the slower. Losing blood, in a fever or starving, not at all
+  mending(act) {
+    const s = this.s, N = s.needs, well = (v, a, b) => 1 - clamp((v - a) / (b - a)), P = [['losing blood', this.bleeding > .004 ? 0 : 1], ['running a fever', this.sick > .35 ? 0 : 1], ['hungry', well(N.hunger, .3, .7)], ['thirsty', well(N.thirst, .3, .7)], ['tired', act === 'sleep' ? 1 : .3 + .7 * well(N.tired, .45, .9)], ['cold', well(s.chill || 0, .2, .7)], ['overheated', well(s.heat || 0, .3, .9)], ['carrying an open or dirty wound', s.wounds.some(w => !w.on && !w.bleed && w.k !== 'scratch' && w.h < 4 || this.foul(w)) ? .6 : 1], ['low in spirits', .7 + .3 * well(Math.max(N.stress, N.sad), .5, 1)], ['out of breath', 1 - .6 * clamp(N.exertion)]];
+    const k = P.reduce((a, p) => a * p[1], 1); return { rate: k * .27 * (act === 'sleep' ? 1.6 : act === 'sit' ? 1.4 : 1), k, why: P.filter(p => p[1] < .85).sort((a, b) => a[1] - b[1]).map(p => p[0]) };
+  }
   hurt(d) { if (this.god) return; this.s.hp = clamp(this.s.hp - d); }
-  heal(h, sl) {
-    const s = this.s, N = s.needs; if (s.hp <= 0) return; s.meds = Math.max(0, s.meds - h); for (const w of s.wounds) { const W = WOUNDS[w.k]; if (!w.on) { s.hp -= W.bleed * w.bleed * h; w.bleed = Math.max(0, w.bleed - h * (w.k === 'scratch' ? 1 : .05)); } if (w.on || !w.bleed) w.h += h * (sl ? 1.6 : 1) * (w.st ? 1.5 : 1) * (1 + .4 * (w.q || 0)); if (w.on) w.old = (w.old || 0) + h; const foul = this.foul(w); w.germs = clamp(w.germs + h * (s.meds || w.clean && !foul ? -.05 : W.germs * (foul ? .9 : w.on ? .45 : 1))); } s.wounds = s.wounds.filter(w => w.h < WOUNDS[w.k].heal || w.germs > .1);
-    const sick = this.sick; if (sick > .35) { s.hp -= h * .05 * sick; this.add('tired', h * .03); } if (N.hunger > .97) s.hp -= h * .03; if (N.thirst > .97) s.hp -= h * .06; if (!this.bleeding && sick < .35 && N.hunger < .7 && N.thirst < .7) s.hp += h * .035 * (sl ? 1.7 : 1); s.hp = clamp(s.hp);
+  heal(h, act) {
+    const s = this.s, N = s.needs, sl = act === 'sleep'; if (s.hp <= 0) return; const M = this.mending(act), fit = .5 + .7 * M.k; s.meds = Math.max(0, s.meds - h); for (const w of s.wounds) { const W = WOUNDS[w.k]; if (!w.on) { s.hp -= W.bleed * w.bleed * h; w.bleed = Math.max(0, w.bleed - h * (w.k === 'scratch' ? 1 : .05)); } if (w.on || !w.bleed) w.h += h * fit * (sl ? 1.6 : 1) * (w.st ? 1.5 : 1) * (1 + .4 * (w.q || 0)); if (w.on) w.old = (w.old || 0) + h; const foul = this.foul(w); w.germs = clamp(w.germs + h * (s.meds || w.clean && !foul ? -.05 : W.germs * (foul ? .9 : w.on ? .45 : 1))); } s.wounds = s.wounds.filter(w => w.h < WOUNDS[w.k].heal || w.germs > .1);
+    const sick = this.sick; if (sick > .35) { s.hp -= h * .05 * sick; this.add('tired', h * .03); } if (N.hunger > .97) s.hp -= h * .03; if (N.thirst > .97) s.hp -= h * .06; if (s.hp < 1 && M.rate) { s.hp += h * M.rate; this.add('hunger', h * M.rate * .15); this.add('thirst', h * M.rate * .1); } s.hp = clamp(s.hp);
   }
   // a dressing that does more harm than good by now: a rag, or a bandage from yesterday
   foul(w) { return !!w.on && (!!w.poor || w.old > 18); }
@@ -182,14 +192,19 @@ export class Sim {
   get item() { return this.s.slots[this.s.at] || null; }
   get weapon() { return this.item?.k || 'fists'; }
   // on him: at a shoulder or at his side
-  worn(k) { return this.s.slots.find(i => i?.k === k); }
+  worn(k) { return this.s.slots.find(i => i?.k === k) || this.stash.find(i => i.k === k); }
   // whatever he has on him that can do that: cut or chop (armoury.js). The one in his hand first
-  can(q) { const h = this.item; return h && WEAPONS[h.k][q] ? h : this.s.slots.find(i => i && WEAPONS[i.k]?.[q]) || null; }
+  can(q) { const h = this.item; return h && WEAPONS[h.k][q] ? h : this.s.slots.find(i => i && WEAPONS[i.k]?.[q]) || this.stash.find(i => WEAPONS[i.k][q]) || null; }
   owns(k) { return !!(this.worn(k) || this.s.rack.some(i => i.k === k)); }
   // hang a weapon in the first place that fits it; -1 when both are taken
   hang(i) { const S = this.s.slots, n = (WEAPONS[i.k].long ? [0, 1] : [2, 3]).find(n => !S[n]) ?? -1; if (n >= 0) { S[n] = i; if (!S[this.s.at]) this.s.at = n; } return n; }
+  // into the bag, if it is small enough and he can still carry it
+  fits(k) { return !WEAPONS[k].long && this.load + heft(k) <= this.cap + 1e-6; }
+  pack(i) { if (!this.fits(i.k)) return 0; this.stash.push(i); return 1; }
+  // gone for good, wherever it was
+  lose(i) { const n = this.s.slots.indexOf(i), m = this.stash.indexOf(i); if (n >= 0) this.s.slots[n] = null; else if (m >= 0) this.stash.splice(m, 1); return n; }
   // weapons he has no place for go to spill()
-  give(o, e = 1) { for (const k in o) if (WEAPONS[k]) for (let n = o[k]; n > 0; n--) { const i = weapon(k, e < 1 ? e + (1 - e) * Math.random() : 1); if (this.hang(i) < 0) this.spill(i); } else this.put(k, o[k]); }
+  give(o, e = 1) { for (const k in o) if (WEAPONS[k]) for (let n = o[k]; n > 0; n--) { const i = weapon(k, e < 1 ? e + (1 - e) * Math.random() : 1); if (this.hang(i) < 0) if (this.pack(i)) this.packed?.(i); else this.spill(i); } else this.put(k, o[k]); }
   // into his pockets as far as they go; the rest onto the shelves at home, or to the ground
   put(k, n) { const s = this.s, m = this.home && /raw|part/.test(ITEMS[k][1]) ? 0 : Math.min(n, this.room(k)); if (m) s.bag[k] = (s.bag[k] || 0) + m; if (n > m) if (this.home) s.inv[k] = (s.inv[k] || 0) + n - m; else this.over(k, n - m); }
   // into the bag as far as it goes, whatever it is, and only what is too much for him elsewhere
