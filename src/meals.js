@@ -27,10 +27,10 @@ export const LARDER = {
 };
 // where they are to be found, on top of what was there before: [what, how likely, up to how many]
 export const LARDERS = {
-  h_kit: [['pot', .55], ['lighter', .34], ['rice', .30], ['lentil', .24], ['onion', .28, 3], ['frying', .30], ['tea', .42, 2], ['soap', .18], ['funnel', .10]], h_ktable: [['tea', .10], ['lighter', .12], ['onion', .10, 2]], h_low: [['lighter', .22]], h_night: [['lighter', .10]], h_bath: [['soap', .50]], h_basin: [['soap', .40]],
+  h_kit: [['pot', .55], ['lighter', .34], ['rice', .30], ['lentil', .24], ['onion', .28, 3], ['frying', .30], ['tea', .42, 2], ['soap', .18], ['sponge', .20], ['funnel', .10]], h_ktable: [['tea', .10], ['lighter', .12], ['onion', .10, 2]], h_low: [['lighter', .22]], h_night: [['lighter', .10]], h_bath: [['soap', .50]], h_basin: [['soap', .40]],
   h_shelf: [['funnel', .14], ['hose', .16], ['pail', .16]], h_bench: [['funnel', .22], ['hose', .20], ['lighter', .14]],
   kitchen: [['pot', .50], ['lighter', .28], ['frying', .34], ['onion', .28, 3], ['tea', .28, 2]], pantry: [['rice', .34, 2], ['lentil', .30, 2], ['onion', .34, 4], ['frying', .34, 2], ['tea', .28, 2], ['pot', .22]], plates: [['pot', .34], ['tea', .16]], steel: [['pot', .30], ['onion', .18, 3], ['frying', .20]], cups: [['tea', .55, 3], ['pot', .14]],
-  grain: [['rice', .50, 3], ['lentil', .46, 3], ['tea', .40, 3]], tins: [['frying', .34, 2]], fruit: [['onion', .50, 5]], clean: [['soap', .60, 4], ['pail', .24]], beauty: [['soap', .60, 4]], sinks: [['soap', .30], ['pail', .14]], snack: [['lighter', .22, 2]],
+  grain: [['rice', .50, 3], ['lentil', .46, 3], ['tea', .40, 3]], tins: [['frying', .34, 2]], fruit: [['onion', .50, 5]], clean: [['soap', .60, 4], ['sponge', .50, 2], ['pail', .24]], beauty: [['soap', .60, 4]], sinks: [['soap', .30], ['pail', .14]], snack: [['lighter', .22, 2]],
   bar: [['lighter', .20]], liquor: [['lighter', .40, 3]], booth: [['lighter', .20]], tools: [['funnel', .24], ['hose', .28]], fluids: [['funnel', .46], ['hose', .30]], drumside: [['hose', .45], ['funnel', .40], ['pail', .26]], nails: [['pail', .14]], hoses: [['hose', .55], ['pail', .30]], camp: [['pot', .30], ['lighter', .34]], bric: [['pot', .16], ['lighter', .12]], lockers: [['soap', .14], ['lighter', .10]], b_food: [['pot', .5], ['lighter', .4], ['tea', .5, 3], ['rice', .4, 2]], b_stuff: [['hose', .3], ['pail', .3]],
 };
 const HALF = t => floor(t * 2);

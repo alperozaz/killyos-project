@@ -24,7 +24,7 @@ const LAMP = new THREE.SpotLight(0xffe2b0, 0, 14, .5, .6, 1.2);
 const HIDE = new Set(['plugs', 'battery', 'chain', 'carb', 'frontWheel', 'rearWheel']);
 export class Bike {
   constructor(cfg) {
-    this.group = new THREE.Group(); this.lean = new THREE.Group(); this.group.add(this.lean); this.cfg = tidyCfg(cfg); this.explode = 0; this.parts = {}; this.fx = {};
+    this.soil = { value: new THREE.Vector4() }; this.group = new THREE.Group(); this.lean = new THREE.Group(); this.group.add(this.lean); this.cfg = tidyCfg(cfg); this.explode = 0; this.parts = {}; this.fx = {};
     // steering pivots around the raked head tube
     this.steerA = new THREE.Group(); this.steerB = new THREE.Group(); this.steerC = new THREE.Group(); this.steerA.add(this.steerB); this.steerB.add(this.steerC); this.lean.add(this.steerA); this.front = new THREE.Group(); this.steerC.add(this.front); this.kick = new THREE.Group(); this.stand = new THREE.Group(); this.lean.add(this.kick, this.stand);
     for (const id in PARTS) { const g = new THREE.Group(); g.name = id; (STEER.includes(id) ? this.front : this.lean).add(g); this.parts[id] = { g, cond: 1, mats: {}, missing: false }; } for (const id in FRONT) this.front.add(this.fx[id] = new THREE.Group());
@@ -32,7 +32,7 @@ export class Bike {
     this.lamp = LAMP; if (!LAMP.parent) this.light(); this.fit();
   }
   sm(m) { this.shared ??= {}; return this.shared[m] ??= MATS[m](); }
-  mat(id, m) { const p = this.parts[id].mats; return p[m] ??= MATS[m](); }
+  mat(id, m) { const p = this.parts[id].mats; if (!p[m]) { p[m] = MATS[m](); if (p[m].userData.u) p[m].userData.u.soil = this.soil; } return p[m]; }
   clear(o) { for (const c of [...o.children]) if (c.isMesh) { c.geometry.dispose(); o.remove(c); } }
   // set up the chassis geometry, then every part on it
   fit() {
