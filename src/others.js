@@ -20,8 +20,8 @@ export class Others {
 
   // ---------- my own movements, as the others get them ----------
   pack() {
-    const { a, dv: v } = this, { me, hero, drive, boat, carry } = a, P = hero.pose, H = hero.group; if (!P) return null; const k = KIND[me.mode] || 0, lug = carry.lug && carry.mesh.get(carry.lug), i16 = (o, x) => v.setInt16(o, clamp(round(x), -32767, 32767), true), f32 = (o, x) => v.setFloat32(o, x, true), at = (o, p) => { f32(o, p.x); f32(o + 4, p.y); f32(o + 8, p.z); }, quat = (o, q) => { i16(o, q.x * 32767); i16(o + 2, q.y * 32767); i16(o + 4, q.z * 32767); i16(o + 6, q.w * 32767); };
-    v.setUint8(0, 1); v.setUint8(1, (hero.riding ? 1 : 0) | (hero.asleep ? 2 : 0) | (lug ? 4 : 0) | (!k || me.rb >= 1 ? 8 : 0)); v.setUint16(2, performance.now() & 65535, true); at(4, H.position); quat(16, H.quaternion); i16(24, me.v * 256); v.setUint8(26, k); v.setUint8(27, k === 1 ? a.bs.indexOf(a.bike()) : 0); let o = 28;
+    const { a, dv: v } = this, { me, hero, drive, boat, carry } = a, P = hero.pose, H = hero.group; if (!P) return null; const k = me.bed ? 4 : KIND[me.mode] || 0, up = me.bed && a.bed.car ? a.cars.make(a.bed.car) : null, lug = carry.lug && carry.mesh.get(carry.lug), i16 = (o, x) => v.setInt16(o, clamp(round(x), -32767, 32767), true), f32 = (o, x) => v.setFloat32(o, x, true), at = (o, p) => { f32(o, p.x); f32(o + 4, p.y); f32(o + 8, p.z); }, quat = (o, q) => { i16(o, q.x * 32767); i16(o + 2, q.y * 32767); i16(o + 4, q.z * 32767); i16(o + 6, q.w * 32767); };
+    v.setUint8(0, 1); v.setUint8(1, (hero.riding ? 1 : 0) | (hero.asleep ? 2 : 0) | (lug ? 4 : 0) | (!k || me.bed || me.rb >= 1 ? 8 : 0) | (up ? 16 : 0)); v.setUint16(2, performance.now() & 65535, true); at(4, H.position); quat(16, up ? Qb.copy(up.g.quaternion).invert().multiply(H.quaternion) : H.quaternion); i16(24, me.v * 256); v.setUint8(26, k); v.setUint8(27, k === 1 ? a.bs.indexOf(a.bike()) : 0); let o = 28;
     if (k && k !== 4) {
       const q = k === 1 ? a.bike() : k === 2 ? drive.at : null, b = boat.s, [x, y, z, yaw, tip, lean, steer, vel, more, thr, bits] = q ? [q.x, q.y, q.z, q.yaw, q.tip, k === 1 ? q.lean : q.bank, q.steer, q.v, max(0, q.kickT || 0), q.thr, (q.on ? 1 : 0) | (q.lights ? 2 : 0) | (q.brake ? 4 : 0) | (q.up ? 8 : 0)] : k === 5 ? a.roll.wire() : [b[0], boat.g.position.y, b[1], b[2], boat.u, boat.turn, boat.st || 0, boat.v, boat.go || 0, boat.amt, (me.rb > .5 ? 1 : 0) | (boat.face > 0 ? 2 : 0)];
       f32(o, x); f32(o + 4, y || 0); f32(o + 8, z); i16(o + 12, wrap(yaw) * ANG); i16(o + 14, tip * FINE); i16(o + 16, lean * FINE); i16(o + 18, steer * FINE); i16(o + 20, vel * 256); i16(o + 22, more * FINE); v.setUint8(o + 24, clamp(thr || 0) * 255); v.setUint8(o + 25, bits); o += 26;
@@ -68,13 +68,13 @@ export class Others {
   }
   // sat on the machine itself, so that nobody slides about on it
   seat(p, G, s) {
-    const { a, net } = this, c = p.card.seat; if (!c || !s.k || !(s.f & 8) || SEAT[c.k] !== s.k) return 0; if (c.k === 'pass') return this.ride(G, c); const q = p.veh; if (!q || q.onroll) return 0;
+    const { a, net } = this, c = p.card.seat; if (!c || !s.k || !(s.f & 8) || SEAT[c.k] !== s.k) return 0; if (c.k === 'pass') return this.ride(G, c, 0, 0, s.f & 16 ? s.q : null); const q = p.veh; if (!q || q.onroll) return 0;
     if (c.k === 'bike') { const B = a.rig(c.i); B.lean.updateWorldMatrix(true, false); B.lean.matrixWorld.decompose(G.position, G.quaternion, ONE); return 1; } if (c.k === 'auto') { const L = a.cars.make(q), [x, , z] = a.drive.seat(q); L.g.updateMatrixWorld(true); G.position.set(x, 0, z).applyMatrix4(L.g.matrixWorld); G.quaternion.copy(L.g.quaternion); return 1; }
     a.boat.g.updateWorldMatrix(true, false); a.boat.g.matrixWorld.decompose(G.position, G.quaternion, ONE); if ((a.boat.guest?.face ?? -1) < 0) G.quaternion.multiply(BACK); return 1;
   }
   // taken along by somebody else. mine: I am the one, and climb on over half a second
-  ride(G, h, dt = 0, mine) {
-    const { a, net } = this, { me } = a, q = net.vehicle(h.of); if (!q) return 0; if (h.of.k === 'bike') { const B = a.rig(h.of.i); B.lean.updateWorldMatrix(true, false); B.lean.matrixWorld.decompose(V, Qa, ONE); } else { const L = a.cars.make(q), [x, z] = seatsOf(q.k)[h.n - 1] || [0, 0]; L.g.updateMatrixWorld(true); if (h.n > 100 && a.seats.has(q)) { const [X, Y, Z, A] = a.seats.at(G, h, q.k, dt || a.dt || .016, mine); V.set(X, Y, Z).applyMatrix4(L.g.matrixWorld); Qa.copy(L.g.quaternion).multiply(Qb.setFromAxisAngle(ONE.set(0, 1, 0), A)); } else { V.set(x, 0, z).applyMatrix4(L.g.matrixWorld); Qa.copy(L.g.quaternion); } }
+  ride(G, h, dt = 0, mine, turn) {
+    const { a, net } = this, { me } = a, q = net.vehicle(h.of); if (!q) return 0; if (h.of.k === 'bike') { const B = a.rig(h.of.i); B.lean.updateWorldMatrix(true, false); B.lean.matrixWorld.decompose(V, Qa, ONE); } else { const L = a.cars.make(q), [x, z] = seatsOf(q.k)[h.n - 1] || [0, 0]; L.g.updateMatrixWorld(true); if (h.n > 100 && a.seats.has(q)) { const [X, Y, Z, A] = a.seats.at(G, h, q.k, dt || a.dt || .016, mine); V.set(X, Y, Z).applyMatrix4(L.g.matrixWorld); Qa.copy(L.g.quaternion).multiply(turn || Qb.setFromAxisAngle(ONE.set(0, 1, 0), A)); ONE.set(1, 1, 1); } else { V.set(x, 0, z).applyMatrix4(L.g.matrixWorld); Qa.copy(L.g.quaternion); } }
     const w = mine ? ss(0, 1, me.rb) : 1; if (w >= 1) { G.position.copy(V); G.quaternion.copy(Qa); return 1; } const y = lerp(me.from[0].y, V.y, w) + sin(w * PI) * .16; G.position.lerpVectors(me.from[0], V, w); G.position.y = y; G.quaternion.copy(Qb.setFromAxisAngle(ONE.set(0, 1, 0), me.from[1])).slerp(Qa, w); return 1;
   }
   // what he holds. Every one of them needs his own copy of it
@@ -85,7 +85,7 @@ export class Others {
   }
   // his weapons hang on him the way mine do on me
   arms(p, bare) {
-    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat; if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const [k, c] = String(!bare && card.sl?.[n] || '').split(':'); return k && Object.hasOwn(a.props, k) ? { k, p: +c || 0 } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed, card.seat?.k === 'auto' || card.seat?.of?.k === 'auto');
+    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat && !a.bed.has(a.net.vehicle(card.seat.of)); if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const [k, c] = String(!bare && card.sl?.[n] || '').split(':'); return k && Object.hasOwn(a.props, k) ? { k, p: +c || 0 } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed, card.seat?.k === 'auto' || sat && card.seat?.of?.k === 'auto');
   }
 
   // ---------- names over their heads ----------

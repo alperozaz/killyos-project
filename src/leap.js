@@ -30,7 +30,7 @@ export class Leap {
   }
   // Space. dx, dz: where he is going, or where he looks when he stands still
   go(dx, dz, moving, run) {
-    const { a } = this, { me, sim, toast, carry } = a; if (me.air || me.hop || me.swim) return; if (me.swing > .25) return; const tired = sim.s.needs.exertion, o = this.look(dx, dz, moving ? me.v : 0);
+    const { a } = this, { me, sim, toast, carry } = a; if (me.air || me.hop || me.swim || me.bed) return; if (me.swing > .25) return; const tired = sim.s.needs.exertion, o = this.look(dx, dz, moving ? me.v : 0);
     if (o && o.up > .3) { const name = o.n; if (o.up > TOP) return toast(`${cap(name)} is too high.`, 1); if (carry.lug) return toast('Not with his hands full. G puts it down.', 1); if (tired > .92) return toast('Too worn out to get over that.', 1); if (this.over(o, moving && run && me.v > 2.4, moving)) return; if (!moving) return toast('There is no room to come down on the other side.', 1); }
     if (carry.two) return toast('Not with that in his arms.', 1); if (tired > .92) return toast('Too worn out to jump.', 1); if (me.wet > .55) return toast('The water is too deep to jump in.', 1);
     const v = moving ? max(me.v, .9) : 0, s = sim.skill('climb'); me.sneak = 0; me.hop = { x: dx, z: dz, v }; a.swim.fall = -(2.75 + .55 * s) * (carry.lug ? .75 : 1) * (1 - .15 * tired); me.air = 1; me.fk = null; a.arms.dur = 0; sim.exert(.045 * (1 - .4 * s)); a.snd.play('rustle', .5); sim.did('climb', .25);
@@ -44,7 +44,7 @@ export class Leap {
   }
   update(dt) {
     const { me, snd, horde, sim } = this.a; this.land = max(0, this.land - dt); if (me.hop && (!me.air || me.swim || me.mode !== 'free')) { const v = me.hop.v; me.hop = null; if (!me.swim && me.mode === 'free') { this.land = .26; snd.play('step', 1); snd.play('thud', .22); horde.noise(me.p.x, me.p.z, v > 3 ? 8.5 : 5, 0, 'running'); } }
-    if ((this.t -= dt) > 0) return; this.t = .14; this.near = null; if (me.mode !== 'free' || me.air || me.lie > .3 || this.a.busy()) return; const y = this.a.eyes.on ? me.face : me.yaw, o = this.look(sin(y), cos(y), me.v); if (o && o.up > .3 && o.up < TOP) this.near = o;
+    if ((this.t -= dt) > 0) return; this.t = .14; this.near = null; if (me.mode !== 'free' || me.bed || me.air || me.lie > .3 || this.a.busy()) return; const y = this.a.eyes.on ? me.face : me.yaw, o = this.look(sin(y), cos(y), me.v); if (o && o.up > .3 && o.up < TOP) this.near = o;
   }
   // over it. run: without breaking his stride, on: he means to go on the other side
   over(o, run, on) {

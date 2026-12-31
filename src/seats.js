@@ -9,8 +9,10 @@ import { ANIMS, locomotion, cycleTime } from './anims.js';
 import { wornIn } from './garb.js';
 const { sin, cos, min, max, abs, atan2, hypot, PI, round } = Math, wrap = a => atan2(sin(a), cos(a)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), clamp = (x, a, b) => x < a ? a : x > b ? b : x, body = k => BODY[k === 'taxi' ? 'sedan' : k], r2 = v => round(v * 100) / 100;
 // where there is room to stand: front, back, half width, floor, how far he has to stoop, which doors, how many fit in
-export const HOLD = { van: { f: .44, b: -2.44, w: .72, y: .615, low: .62, door: { id: 'boot' }, n: 4, blind: 1, name: 'back of the van', shut: 'the back doors' }, bus: { f: 3.6, b: -4.9, w: .27, y: .47, low: 0, door: { id: 'door', s: -1, i: 0 }, n: 6, name: 'aisle of the bus', shut: 'the door' } };
-const LIE = [.31, .96], STAND = .19, BACKN = 100, isRoll = k => k.startsWith('pack.roll');
+export const HOLD = { van: { f: .44, b: -2.44, w: .72, y: .615, low: .62, door: { id: 'boot' }, n: 4, blind: 1, name: 'back of the van', shut: 'the back doors' }, bus: { f: 3.6, b: -4.9, w: .27, y: .47, low: 0, door: { id: 'door', s: -1, i: 0 }, n: 6, name: 'aisle of the bus', shut: 'the door' },
+  // open to the sky: bed.js
+  pickup: { f: -.64, b: -2.42, w: .76, y: .795, low: 0, door: { id: 'boot' }, n: 4, open: 1, name: 'bed of the pickup' }, truck: { f: .98, b: -2.96, w: .93, y: .955, low: 0, door: { id: 'boot' }, n: 6, open: 1, name: 'bed of the truck' } };
+export const LIE = [.31, .96], STAND = .19, BACKN = 100; const isRoll = k => k.startsWith('pack.roll');
 export class Seats {
   constructor(a) { Object.assign(this, { a, v: 0, phase: 0, push: 0, mats: new Map(), told: 0 }); }
   key(h) { return `v|${h.of.k}|${h.of.i}|${h.n}`; }
@@ -61,7 +63,7 @@ export class Seats {
   // ---------- into the back ----------
   // what stands in there, as rectangles on the floor: [x, z, half across, half along]
   blocks(c) {
-    const { a } = this, T = body(c.k).tub, h = this.in, L = []; if (c.k === 'van' && T) { for (const o of a.cars.bay(c, a.cars.big(a.sim.s.box[a.cars.key(c, { id: 'boot' })])).list) if (o.y < 1.5) L.push([o.x, o.z, o.a / 2, o.b / 2]); const w = a.haul.taken(c); if (w) L.push([-T[2] * .9 + w / 2, -.9, w / 2, 1.35]); }
+    const { a } = this, T = body(c.k).tub, L = []; if (HOLD[c.k].open) { for (const o of a.cars.bay(c, a.cars.big(a.sim.s.box[a.cars.key(c, { id: 'boot' })])).list) if (o.h > .26) L.push([o.x, o.z, o.a / 2, o.b / 2]); for (const i of a.haul.on(c)) { const [x, , z] = a.haul.spot(c, a.sim.s.bikes[i].nth || 0); L.push([x, z, .34, 1.02]); } } if (c.k === 'van' && T) { for (const o of a.cars.bay(c, a.cars.big(a.sim.s.box[a.cars.key(c, { id: 'boot' })])).list) if (o.y < 1.5) L.push([o.x, o.z, o.a / 2, o.b / 2]); const w = a.haul.taken(c); if (w) L.push([-T[2] * .9 + w / 2, -.9, w / 2, 1.35]); }
     for (const p of a.net.mates || []) { const s = p.card.seat; if (s?.k === 'pass' && s.of.i === c.id && s.n > BACKN) L.push(s.l ? [s.x, s.z, ...LIE] : [s.x, s.z, .16, .16]); } return L;
   }
   fits(c, x, z, w, d, B) { const Q = HOLD[c.k]; return abs(x) + w <= Q.w + .001 && z + d <= Q.f + .001 && z - d >= Q.b - .001 && !B.some(b => abs(b[0] - x) < b[2] + w - .01 && abs(b[1] - z) < b[3] + d - .01); }
@@ -70,7 +72,7 @@ export class Seats {
   // why not, if he cannot
   bar(c) { const { a } = this, full = this.taken(c), Q = HOLD[c.k]; return a.carry.lug ? 'His hands are full' : abs(c.v || 0) > .6 ? 'It is moving' : ![...Array(Q.n)].some((_, i) => !full.has(BACKN + 1 + i)) ? 'Full of people already' : !this.room(c, STAND, STAND) ? 'No room left to stand in there' : ''; }
   enter(c) {
-    const { a } = this, { me, toast, net, drive } = a; if (a.keys_.deny(c)) return; const no = this.bar(c); if (no) return toast(`${no}.`, 1); const full = this.taken(c), n = [1, 2, 3, 4, 5, 6].map(i => BACKN + i).find(i => !full.has(i)), Q = HOLD[c.k], h = { of: { k: 'auto', i: c.id }, n, x: 0, z: 0, a: 0, c: 0 }, from = a.cabin.car === c, old = from && me.mode === 'pass' ? this.key(me.host) : '';
+    const { a } = this, { me, toast, net, drive } = a; if (HOLD[c.k].open) return a.bed.enter(c); if (a.keys_.deny(c)) return; const no = this.bar(c); if (no) return toast(`${no}.`, 1); const full = this.taken(c), n = [1, 2, 3, 4, 5, 6].map(i => BACKN + i).find(i => !full.has(i)), Q = HOLD[c.k], h = { of: { k: 'auto', i: c.id }, n, x: 0, z: 0, a: 0, c: 0 }, from = a.cabin.car === c, old = from && me.mode === 'pass' ? this.key(me.host) : '';
     const go = () => a.claim(this.key(h), () => { const s = from ? this.room(c, STAND, STAND, me.host?.x || 0, 3.4) : this.room(c, STAND, STAND); if (!s) return net.drop(this.key(h)); drive.take(c); const at = a.hero.group.position.clone(); if (from) old ? net.drop(old) : drive.leave(1); else { a.closePanel(); this.swing(c, 1); } [h.x, h.z] = s; h.c = this.open(c) ? 0 : 1; this.settle(h); if (from) me.from[0].copy(at); this.qy = c.yaw; this.push = 0; a.snd.play('land', .5);
       toast(Q.blind ? a.coarse ? 'Hold Use to shut the doors, or to lie down. Tap it to get out.' : `${this.open(c) ? 'Space shuts the doors behind him.' : ''} Hold F for more, F to get out.` : `${a.coarse ? 'Hold Use' : 'Hold F'} for more.`); a.save(); }, 'Somebody was quicker.');
     from ? go() : a.go(a.cars.places(c).find(p => p.id === 'boot').stand, go, { ghost: 1 });
@@ -78,7 +80,7 @@ export class Seats {
   // where he comes down again. The doors have to open for that
   exit(c) { const { a } = this, { city, cars } = a, K = body(c.k); if (c.k !== 'van') return a.drive.exits(c); const z = K.S.at(-2)[0] - .5; for (const x of [0, .45, -.45]) { const q = cars.world(c, x, z), C = a.drive.circles(c); if (city.free(q[0], q[1], .26, 1) && !C.some(o => hypot(o[0] - q[0], o[1] - q[1]) < o[2] + .27) && abs(city.floor(q[0], q[1], c.y + .3) - c.y) < 1) return [...q, 0]; } return null; }
   // where he would stand if he got out now, for what is saved
-  spot() { const { a } = this, c = a.host; return c && a.me.cab ? (this.in ? this.exit(c) : a.drive.exits(c)) || null : null; }
+  spot() { const { a } = this, c = a.host; if (a.me.bed) return a.bed.spot(); return c && a.me.cab ? (this.in ? this.exit(c) : a.drive.exits(c)) || null : null; }
   // ---------- once a frame ----------
   step(dt, ix, iy) {
     const { a } = this, { me, view, eyes } = a, h = this.in, c = this.car, Q = HOLD[c.k]; me.rb = min(1, me.rb + dt / .6); if (me.act?.kind !== 'sleep' && h.l) { h.l = 0; const s = this.room(c, STAND, STAND, h.x, h.z); if (s) [h.x, h.z] = s; }
@@ -92,7 +94,7 @@ export class Seats {
   }
   // the doors as friends in there have left them, and the bedrolls they lie on
   update() {
-    const { a } = this, me_ = this.in, L = []; if (me_) L.push(['me', me_]); for (const p of a.net.mates || []) { const s = p.card.seat; if (p.on !== 0 && s?.k === 'pass' && s.n > BACKN) { L.push([p.id, s]); if (p.hc !== s.c) { p.hc = s.c; const c = a.net.vehicle(s.of); if (c) this.swing(c, !s.c, 1); } } else p.hc = undefined; }
+    const { a } = this, me_ = this.in || a.me.bed, L = []; if (me_) L.push(['me', me_]); for (const p of a.net.mates || []) { const s = p.card.seat; if (p.on !== 0 && s?.k === 'pass' && s.n > BACKN) { L.push([p.id, s]); if (p.hc !== s.c) { p.hc = s.c; const c = a.net.vehicle(s.of); if (c && !HOLD[c.k]?.open) this.swing(c, !s.c, 1); } } else p.hc = undefined; }
     for (const [id, m] of this.mats) if (!L.some(q => q[0] === id && q[1].l === m.l && q[1].of.i === m.i)) { m.g.removeFromParent(); m.g.traverse(o => o.geometry?.dispose()); this.mats.delete(id); }
     for (const [id, h] of L) { if (!h.l) continue; const c = a.net.vehicle(h.of); if (!c) continue; let m = this.mats.get(id); if (!m) this.mats.set(id, m = { l: h.l, i: h.of.i, g: roll({ g: h.l }) }); const G = a.cars.make(c).g; if (m.g.parent !== G) G.add(m.g); m.g.position.set(h.x, HOLD[c.k].y, h.z); m.g.rotation.y = h.a; }
   }
