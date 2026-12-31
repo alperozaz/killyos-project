@@ -59,7 +59,7 @@ export class Drive {
   seat(c) { const K = body(c.k); return [K.w * .44, K.belt - .375, K.seats[0][0]]; }
   enter(c, p = this.door(c)) {
     const { a } = this, { me, carry, cars, toast } = a; if (cars.shutTight(c)) return cars.use({ c, p }); if (carry.lug) return toast('His hands are full. Put it down, or in the boot.', 1);
-    if (c.by) return a.hop({ k: 'auto', i: c.id }, c);
+    if (c.by) return a.hop({ k: 'auto', i: c.id }, c); if (a.keys_.deny(c)) return;
     a.closePanel(); a.go(p.stand, () => a.claim('v|auto|' + c.id, () => { this.take(c); const L = cars.make(c); for (const d of cars.parts(L, p)) d.to = 1; a.snd.play('door'); cars.rec(c)[0] |= 1; this.fuel(c); this.board(c); this.via = p; me.rb = 0; this.shutT = .75;
       const b = this.bad(c); if (!a.coarse) toast(c.on ? 'W to drive, S to brake and back up, F to get out.' : a.keys_.fits(c) ? `${a.keys_.hint(c)} Space starts her.${b.length ? '' : ' F to get out.'}` : 'No key. Hold Space to hot-wire her, F to get out.'); else toast(a.keys_.fits(c) ? 'Tap Swing to start her, Use to get out.' : 'No key. Tap Swing to hot-wire her.'); a.save(); }, 'Somebody is at the wheel.'), { ghost: 1 });
   }

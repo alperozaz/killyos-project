@@ -69,7 +69,7 @@ export class Workshop {
   // ---------- parts lying where people left them ----------
   scatter() { const { a } = this, { x, z } = a.me.p, s = this.s; LEFT.forEach((v, i) => { const [id, X, Y, Z, yaw, q, cl] = v, key = 'xp' + i; if (abs(X - x) > 58 || abs(Z - z) > 58 || s.loot[key] || !a.city.square(X, Z)?.plan) return; s.loot[key] = [1, 1]; if (s.things.some(t => t.id === key)) return; s.things.push({ ...(id === 'wheel' ? { k: 'wheel', e: .85, c: cl || 'big', ...(q ? { q } : 0) } : { k: 'x_' + id }), id: key, x: X, y: +(a.city.floor(X, Z) + Y).toFixed(3), z: Z, a: yaw || 0 }); }); }
   // ---------- the screen ----------
-  open(c) { const { a } = this; if (!c || c.by) return; if (!this.here()) return a.toast('Only at a garage: his own, or a car workshop.', 1); this.c = c; a.cars.make(c); this.q = null; this.want = null; a.open('auto', this.tab); a.view.hg = this.span(c); }
+  open(c) { const { a } = this; if (!c || c.by || a.keys_.deny(c)) return; if (!this.here()) return a.toast('Only at a garage: his own, or a car workshop.', 1); this.c = c; a.cars.make(c); this.q = null; this.want = null; a.open('auto', this.tab); a.view.hg = this.span(c); }
   span(c) { return { bus: 11.5, truck: 8.4, van: 6.6 }[c.k] || 5.8; }
   shut() { const { c } = this; if (!c) return; this.c = null; this.q = null; this.want = null; if (c.try) { c.try = null; this.settle(c); } }
   // as it really is, everything put in

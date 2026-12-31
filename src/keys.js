@@ -22,7 +22,19 @@ export class Keys {
   // hers to show on the map: one whose key he has, on him or on the shelf at home, or the one he is in
   own(v) { const { a } = this, k = 'key.' + this.id(v), i = a.sim.s.inv[k] && !(a.net.on && !a.net.owner) ? 1 : 0; return !!(this.pocket(v) || i || a.seat() === v && this.state(v) === 1); }
   // getting out of her with the engine off he takes it along
-  out(v) { const r = this.rec(v), { a } = this; if (!r || v.on || this.state(v) !== 1) return ''; r.key = 0; if (this.pocket(v)) return ''; a.sim.keep('key.' + this.id(v), 1); return 'The key is in his pocket.'; }
+  out(v) { const r = this.rec(v), { a } = this; if (!r || v.on || this.state(v) !== 1) return ''; r.key = 0; if (this.pocket(v)) return ''; a.sim.keep('key.' + this.id(v), 1); return `The key is in his pocket.${r.lk ? '' : a.coarse ? '' : ' U locks her.'}`; }
+  // the one he is in or on
+  get at() { const { a } = this; return a.me.wheels ? a.seat() : null; }
+  // locked: only somebody with the key gets anything out of her. With the key left in and nobody at the wheel a lock is no use
+  locked(v) { const r = this.rec(v); return !!r?.lk && !(r.key === 1 && !v.by && this.at !== v); }
+  shut(v) { return this.locked(v) && !this.pocket(v) && this.at !== v; }
+  // says so, and returns 1, when she is not for him
+  deny(v) { if (!v || !this.shut(v)) return 0; this.a.snd.play('ui'); this.a.toast(`Locked. ${this.mine(v) ? 'He has lost the key.' : 'Somebody else has the key.'}`, 1); return 1; }
+  mine(v) { const { a } = this, r = this.rec(v); return !a.net.on || r?.lk === a.net.name; }
+  // the vehicle he can lock from where he stands: the one he is in, or the closest whose key is in his pocket
+  mineNear(r = 14) { const { a } = this, { at } = this, { x, z } = a.me.p; if (at) return !/^(drive|ride)$/.test(a.me.mode) || !this.pocket(at) && this.state(at) !== 1 ? null : at; let o = null, bd = r; const see = v => { const d = Math.hypot(v.x - x, v.z - z); if (d < bd && !v.by && this.pocket(v)) { bd = d; o = v; } }; a.bs.forEach(see); a.cars.near(r, c => { if (c.wreck === undefined) see(c); }); return o; }
+  turn(v, on) { const { a } = this; if (!a.bs.includes(v)) a.drive.take(v); const r = this.rec(v); on ??= !r.lk; if (on) r.lk = a.net.on && a.net.name || 1; else delete r.lk; a.snd.play('ui'); a.snd.play('door', .35); a.toast(`${cap(this.called(this.id(v)))}: ${on ? 'locked. Nobody without the key can use her.' : 'unlocked.'}`); a.save(); }
+  toggle() { const v = this.mineNear(); if (v) this.turn(v); else this.a.toast('No vehicle close by that he has the key to.', 1); }
   // somebody who played before there were keys keeps what was his
   first() {
     const { a } = this, s = a.sim.s; if (s.keyed) return; s.keyed = 1; const give = v => { if (!this.pocket(v)) s.bag['key.' + this.id(v)] = 1; };
@@ -47,7 +59,7 @@ export class Keys {
   }
   // the rows for her in a list of what he can do
   choices(v, p, add) {
-    const { a } = this, { sim } = a, k = this.id(v), on = v.on ? 'The engine is running' : ''; if (v.by) return; const st = this.state(v); if (st === 1) add('Take the key out', () => a.go(this.spot(v, p), () => { a.free(); if (v.on || this.state(v) !== 1) return; if (!a.bs.includes(v)) a.drive.take(v); const r = this.rec(v); r.key = 0; sim.keep('key.' + k, 1); a.snd.play('ui'); a.toast(`${ITEMS['key.' + k][0]}: in his pocket.`); a.save(); }), { no: on, sub: 'Nobody drives off with her then' });
+    const { a } = this, { sim } = a, k = this.id(v), on = v.on ? 'The engine is running' : ''; if (v.by) return; const st = this.state(v), lk = this.locked(v); if (this.pocket(v)) add(lk ? 'Unlock it' : 'Lock it', () => this.turn(v, !lk), { sub: lk ? 'Everybody can use it then' : 'Only somebody with the key can use it then', far: 1 }); if (st === 1) add('Take the key out', () => a.go(this.spot(v, p), () => { a.free(); if (v.on || this.state(v) !== 1) return; if (!a.bs.includes(v)) a.drive.take(v); const r = this.rec(v); r.key = 0; sim.keep('key.' + k, 1); a.snd.play('ui'); a.toast(`${ITEMS['key.' + k][0]}: in his pocket.`); a.save(); }), { no: on, sub: 'Nobody drives off with her then' });
     if (!this.pocket(v) && st !== 1 && !sim.s.bag['cast.' + k]) add('Take a pattern of the lock', () => this.trace(v, p), { no: sim.tooled ? '' : 'Needs a tool roll', sub: 'To file a key for it' });
   }
 }

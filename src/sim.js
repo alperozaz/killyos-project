@@ -192,9 +192,11 @@ export class Sim {
   get item() { return this.s.slots[this.s.at] || null; }
   get weapon() { return this.item?.k || 'fists'; }
   // on him: at a shoulder or at his side
-  worn(k) { return this.s.slots.find(i => i?.k === k) || this.stash.find(i => i.k === k); }
+  worn(k) { return this.s.slots.find(i => i?.k === k) || this.stash.find(i => i.k === k) || this.beside(i => i.k === k); }
+  // a tool or a weapon in the vehicle he stands next to
+  beside(f) { for (const w of this.racks || []) { const i = w.find(i => WEAPONS[i.k] && f(i)); if (i) return i; } }
   // whatever he has on him that can do that: cut or chop (armoury.js). The one in his hand first
-  can(q) { const h = this.item; return h && WEAPONS[h.k][q] ? h : this.s.slots.find(i => i && WEAPONS[i.k]?.[q]) || this.stash.find(i => WEAPONS[i.k][q]) || null; }
+  can(q) { const h = this.item; return h && WEAPONS[h.k][q] ? h : this.s.slots.find(i => i && WEAPONS[i.k]?.[q]) || this.stash.find(i => WEAPONS[i.k][q]) || this.beside(i => WEAPONS[i.k][q]) || null; }
   owns(k) { return !!(this.worn(k) || this.s.rack.some(i => i.k === k)); }
   // hang a weapon in the first place that fits it; -1 when both are taken
   hang(i) { const S = this.s.slots, n = (WEAPONS[i.k].long ? [0, 1] : [2, 3]).find(n => !S[n]) ?? -1; if (n >= 0) { S[n] = i; if (!S[this.s.at]) this.s.at = n; } return n; }
@@ -202,7 +204,7 @@ export class Sim {
   fits(k) { return !WEAPONS[k].long && this.load + heft(k) <= this.cap + 1e-6; }
   pack(i) { if (!this.fits(i.k)) return 0; this.stash.push(i); return 1; }
   // gone for good, wherever it was
-  lose(i) { const n = this.s.slots.indexOf(i), m = this.stash.indexOf(i); if (n >= 0) this.s.slots[n] = null; else if (m >= 0) this.stash.splice(m, 1); return n; }
+  lose(i) { const n = this.s.slots.indexOf(i), m = this.stash.indexOf(i); if (n >= 0) this.s.slots[n] = null; else if (m >= 0) this.stash.splice(m, 1); else for (const w of this.racks || []) if (w.includes(i)) w.splice(w.indexOf(i), 1); return n; }
   // weapons he has no place for go to spill()
   give(o, e = 1) { for (const k in o) if (WEAPONS[k]) for (let n = o[k]; n > 0; n--) { const i = weapon(k, e < 1 ? e + (1 - e) * Math.random() : 1); if (this.hang(i) < 0) if (this.pack(i)) this.packed?.(i); else this.spill(i); } else this.put(k, o[k]); }
   // into his pockets as far as they go; the rest onto the shelves at home, or to the ground

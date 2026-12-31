@@ -62,7 +62,7 @@ export class Carry {
   // everything of one kind, wherever it is: [thing, where, x, z]
   all(k) { const { s } = this, o = []; if (s.lug && (!k || s.lug.k === k)) o.push([s.lug, 'hand', this.a.me.p.x, this.a.me.p.z]); for (const t of s.things) if (!k || t.k === k) o.push([t, 'ground', t.x, t.z]); this.a.bs.forEach((q, i) => { const l = s.bikes[i].load; if (l && (!k || l.k === k)) o.push([l, called(s.bikes[i]), q.x, q.z]); }); return o; }
   // a jerrycan to siphon into: with him, at his feet or on a bike close by. The one with the most room
-  can(x, z, r = 4) { return this.all('jerry').filter(([, , X, Z]) => hypot(X - x, Z - z) < r).map(q => q[0]).sort((a, b) => a.l - b.l)[0] || null; }
+  can(x, z, r = 4) { return [...this.all('jerry'), ...this.a.cars.boxes().flatMap(q => q.b.w.filter(t => t.k === 'jerry').map(t => [t, 'boot', x, z]))].filter(([, , X, Z]) => hypot(X - x, Z - z) < r).map(q => q[0]).sort((a, b) => a.l - b.l)[0] || null; }
   // how far the arm he carries with slows him
   get drag() { return this.lug ? 1 - (min(.30, this.kg * .011) + (this.two ? .06 : 0)) * (1 - .5 * this.a.sim.skill('strong')) : 1; }
 

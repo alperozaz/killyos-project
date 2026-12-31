@@ -116,6 +116,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, S brake (and reverse in a car), A and D steer | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | Y: shout "Hey!" | Y: the horn, for as long as it is held; the bell on a bicycle. The battery has to have something in it | |
+| U: lock or unlock the closest vehicle he has the key to | U: the same from the seat | |
 | Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
 | Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off. On a bicycle or board Space jumps, and E, Q and C do tricks | M map, I bag, H health, B build |
 | Bow and slingshot: hold the button to draw, let go to shoot. R lets the string down, or changes the arrow | | |
@@ -280,6 +281,7 @@ A right click on anything in the bag, on a shelf or in a box lists what it is go
 - **Cloth.** A curtain, a bed sheet or old clothes tear into rags, more of them with scissors or a knife. One cloth knots into a makeshift bag; two, with needle and thread, make a better one. Two clean rags roll into a bandage.
 - **Wounds.** A rag stops the blood but festers sooner than a bandage. A bandage has to be changed after about 18 hours, and comes off as a dirty rag that washes clean. Rakı cleans a wound, painfully. A stitched wound heals half as fast again. Once the bleeding has stopped, a man who has eaten and drunk is back to full strength in about three hours of the game, or two if he sleeps; hunger, thirst, dirt and cold slow that down, and the health page says which. The 5 key, or the box with the bandage in it, does the most urgent thing first: it stops blood, cleans a wound, then sees to fever and pain.
 - **Sitting down.** On a chair, a couch or a bench he eats, drinks, reads, dresses wounds, takes pills, tears cloth, sews and looks after his weapons without getting up. What needs both feet gets him up first.
+- **Out of the boot.** What lies in the front, the boot, the bed or the roof box of a vehicle counts as his while he stands beside it: materials, tools, bandages, food, and a jerrycan for pouring or siphoning. Not when she is locked and he has no key.
 - **Empties.** Bottles, jars and cans stay in the bag when he has finished. They fill at a tap, a barrel, a fountain or a water can. A glass bottle holds petrol, and a rag in its neck makes a petrol bomb.
 - **Cans.** They need a tin opener, a knife or the garage. Bashed open, they are heard 9 m off and half is lost.
 - **Weapons.** Sandpaper or a stone puts an edge back, tape mends a handle, a rag and oil clean a gun, and a cleaning kit makes it as good as new.
@@ -331,7 +333,7 @@ With a gun drawn Q leans out to the left and E to the right, winding the window 
 
 ### Keys
 
-Every car and motorcycle has its own key. He takes it along when he gets out, and it can be lost, dropped, put away or handed to a friend. With a tool kit he takes the pattern of a lock, and at a workbench cuts a key to it from scrap. Hot-wiring takes about six seconds with Space held down and works for one trip, but a vehicle is his, and on his map, only while he has a key to it. A vehicle he has used is never cleared away, with a key or without.
+Every car and motorcycle has its own key. He takes it along when he gets out, and it can be lost, dropped, put away or handed to a friend. With a tool kit he takes the pattern of a lock, and at a workbench cuts a key to it from scrap. Hot-wiring takes about six seconds with Space held down and works for one trip, but a vehicle is his, and on his map, only while he has a key to it. With the key on him he can lock her: nobody without one gets in, rides along, opens or takes anything, works on her or breaks in, until he unlocks her. Should he lose the key himself, he can still have a new one cut to the lock. A vehicle he has used is never cleared away, with a key or without.
 
 ### Motorcycles taken along
 
