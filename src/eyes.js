@@ -61,11 +61,11 @@ export class Eyes {
   // after he has been posed: put the camera behind his eyes
   place(dt, { aspect, aim = 0, hour, dir, haze, clouds, grey = 0 }) {
     if (sat(this.a.me)) { this.a.view.yaw = this.a.view.goal = this.a.seat().yaw + this.off + PI; }
-    const { a, cam, v } = this, { me, hero, view } = a, B = a.seat(), ride = sat(me), fx = sin(this.yaw), fz = cos(this.yaw); hero.rig.bones[IDX.head].getWorldPosition(v); v.y += .085; const c0 = cos(me.yaw), s0 = sin(me.yaw);
+    const { a, cam, v } = this, { me, hero, view } = a, B = me.bed ? a.bed.car : a.seat(), ride = sat(me), fx = sin(this.yaw), fz = cos(this.yaw); hero.rig.bones[IDX.head].getWorldPosition(v); v.y += .085; const c0 = cos(me.yaw), s0 = sin(me.yaw);
     // walking sways the head less than the body really does, so it stays easy to look at
     const calm = a.calm ? .12 : .5; if (!ride && me.mode === 'free') { const lx = v.x - me.p.x, lz = v.z - me.p.z, f = lx * s0 + lz * c0, l = lx * c0 - lz * s0, F = lerp(.02 + me.crouch * .16, f, lerp(calm, 1, me.lie)), S = l * calm * (1 - abs(a.gaze.lean)); v.x = me.p.x + s0 * F + c0 * S; v.z = me.p.z + c0 * F - s0 * S; }
     // what carries him takes his eyes along at once, over every bump; only his own movement is softened
-    if (ride && this.on_ === B && this.y !== null) this.y += (B.y || 0) - this.by; this.on_ = ride ? B : null; this.by = B?.y || 0;
+    if (ride && this.on_ === B && this.y !== null) this.y += (B.y || 0) - this.by; this.on_ = ride || me.bed ? B : null; this.by = B?.y || 0;
     this.y = this.y === null || abs(this.y - v.y) > 1.6 ? v.y : damp(this.y, v.y, 15, dt); const reach = ride ? -.02 : .115, lean = a.gaze.lean, out = lean * (ride ? .24 : REACH); this.at.set(v.x + fx * reach - fz * out, this.y - abs(lean) * .05, v.z + fz * reach + fx * out); { const x = this.at.x - me.p.x, z = this.at.z - me.p.z; this.local = me.lie > .01 || ride ? hero.group.worldToLocal(v.copy(this.at)).toArray() : [x * c0 - z * s0, this.at.y - me.p.y, x * s0 + z * c0]; }
     // the hands stay where they were, and so do the sights
     { const [, , , , B, U] = this.down(dt, aim); this.at.x -= fx * B; this.at.z -= fz * B; this.at.y += U; if (me.mode === 'roll' && a.roll.board) { const h = clamp((-this.pitch - .12) / .8, 0, 1), y = a.roll.q.yaw + a.roll.q.spin + a.roll.q.st; this.at.x += (sin(y) * .28 + fx * .10) * h; this.at.z += (cos(y) * .28 + fz * .10) * h; } }
