@@ -1,6 +1,10 @@
 {
- "built": 1798676120,
+ "built": 1798676612,
  "news": [
+  [
+   1798676612,
+   "People come to live in a base with beds, food and safety, and take on jobs; bandits may raid any base"
+  ],
   [
    1798676120,
    "Buildings turn see-through round whoever stands behind them, without showing their rooms"
@@ -44,16 +48,12 @@
   [
    1798638604,
    "Bicycles and skateboards to find, ride, jump and do tricks on"
-  ],
-  [
-   1798262473,
-   "Custom car parts with a workshop: bumpers, light bars, lift kits, mud tyres, roof racks, winches and more, found around the map, carried or loaded, and fitted at a garage; better-looking cars"
   ]
  ],
  "files": {
   "MULTIPLAYER.md": "3e59677d84cb409d73b3446e17c5604ab32bb3ab962f5df0a2be8aca2e610d41",
   "READ ME FIRST.txt": "0a4d1059fc756523b5cb42bd5ada811307c079c5a78bb46d8cc0d4baef7627f7",
-  "README.md": "dbc6360956e7d449a2498936b044707075dc3965123d2db045568c5d00eb4895",
+  "README.md": "aadadd2a22faf9769d85e72cc10667ef172ec5e9276895d6a0877e458d5ceadd",
   "Start Game.bat": "eca3fa8d4de1fc78b06fa4479d36070044028d9bfafeaa524bd3ca5603a0a4e0",
   "Start Game.command": "82c19490c532eb80c19023dfcc1e6e2f90444a49b3ade73486e32cac1ec5ee56",
   "icon/icon.icns": "c8d0073d25789cdad25ba1d05ae378d4d3ff8c2aa13709a8a119e272e40c124e",
@@ -303,10 +303,10 @@
   "src/ahead.js": "af202ddd26d170ca370706a5fa771f232b886ebc3620fab4713cd03c4701b4f8",
   "src/air.js": "d07a7d6bba9d90110eb136648f3156b67663ce690ee8bb943fa0aabc5e96e973",
   "src/anims.js": "98c3794f65447d19f3968c7daf7f083dc2ad217e4df291c2184f834af9262649",
-  "src/armoury.js": "cc9a6a2da3efa5aeaf222cd2ac969312bb9b6ccd85e7ee9b5ae3b86bf204d0e9",
+  "src/armoury.js": "882bbb8b08748bca3c0e6470d201bffa7e52d2c9ef46707be7f4afc4e3c46512",
   "src/arms.js": "39daa4bd151d032085d3649e9914fee0c1c19488ed5692c35d714793372a6300",
   "src/audio.js": "eba554df97baa9a0b2575be8c2b2312e3d6b58d025635d2cbec4c4cc3be50454",
-  "src/bandits.js": "902897ea58e424fa12e942846194d5fb33e3c826223ccfb1400ebdaf14793ae8",
+  "src/bandits.js": "82644092ceb39809760a8c1cd3aee981ab1c165cb6648bd03c14e6b81cad1296",
   "src/base.js": "cdebe10adadd4fde3d598914ab1ed2243f74fd686b8eccf15d3cc69a5425c54a",
   "src/bench.js": "4826b2df66d21b3b7b5e91514dcd1f0794c34f495d8e1797146cd32f783f3208",
   "src/bike.js": "1c513225d4d1e07a961a04dbc4caa408669fd8fe8c5f197d8c74ddfef563ee6b",
@@ -326,7 +326,7 @@
   "src/choose.js": "135a363a7eabd0a0df2e1f90049799b02de2cd009efcf30073423e8494f8e183",
   "src/city.js": "06c7166b6e6d5f562392c153c33bf9a0a6567c32e8f44a4798644051887a3d20",
   "src/coachwork.js": "402c83924386ce1df7950523c507ba4f7dedc79662afb522312f534ff6c8bd58",
-  "src/console.js": "0fe6602a031f227c759f93e966976463c76c603ec0ae263a3a97b64651a6c210",
+  "src/console.js": "4834272d3c76a684d6d004112883417b77f96d6c641278fb03ea43e4494876a6",
   "src/corpse.js": "1c112df0cde627d1916b81f53b27284a0177fbe6cc021ddef066d99b06d0063e",
   "src/critters.js": "40ba35fb7bbcfd27d37383922a30c2889912038a75537373bc5d86dfa37685fd",
   "src/crude.js": "4b705d4835a6c3919bb5685f386f73b84249b37a1a66958bb12e0e1f1cf600f0",
@@ -341,7 +341,7 @@
   "src/drips.js": "779e258bbb534bfa4497f9559eebe8585f52a1d5c366b85c174b7fb37eac6897",
   "src/drive.js": "f3b43259e0d586aa47579441e056783696afc8e7cada909f797a2e9a96aa0a99",
   "src/ears.js": "eb0372f700245ac58efc63285536e645fc29687bc275134d15fd244fd5a7c628",
-  "src/estate.js": "a88e431dceb4c1491619edc1ff215362d93cf6b2880aa5b6bf6fa931e97d90ac",
+  "src/estate.js": "760c952e13343ddd0072b2704fc80141314215c6dbbf455d8650cdfd63b7e2f0",
   "src/eyes.js": "4db30a997fc447adf88d16753619dcaf8727d3b2e945e8881e23cbf2eed87bcc",
   "src/facade.js": "978ff56355246568ddb8f9a5f372fc2f3ac8c1dd3100d105884f1e75bd35e9d0",
   "src/fallen.js": "6998b87abe21e13bb3bfa64ca13e7c754d4ed53de685a4c0f757cd198d6629e9",
@@ -366,19 +366,19 @@
   "src/horde.js": "6301097120c5acde4a9b94fb6b5ab95722a01ae3f03bdba44e6f82affb3c849a",
   "src/icons.js": "014097f0aa2be0c450ee96b9f9ca16eb85e50a1af6f909bc3dd7b482597713f3",
   "src/inside.js": "3c2b0dffd764b20eef0b6ca16318c41dfae523772fdc44e5b1e504e22d1402ad",
-  "src/joinery.js": "fd35941086f2a99b11894a26f34e29b5e3c52d342d725cb22276f3aba2218461",
+  "src/joinery.js": "b2773b6f65aedab558c207408f2d2f4863c9fd9c6dd62de5915b1105d4333f1f",
   "src/keys.js": "3369a66bd388bed2546f03ea4a9dfb0551d3ecd3cc6e3f17cacf01f9fd40f2fe",
   "src/kitchen.js": "7489017645101818d06f01f4d378f2bc333e762993ad37b23ef19b2889a69a55",
   "src/leap.js": "e71938b8e621cb793b9c5ebe7b18a0dbea06b1a5e51bb4d4be633549b057e8a0",
   "src/life.js": "647917b99ce5dbb6ee5a1fbc3173b5b18739acb8de134ef161edb98bbfb79e42",
   "src/look.js": "4886c40d97b5c7106bc1905197f52400d1ce772f2530bc973c35b30674f47dfa",
   "src/loot.js": "9eb037f8eca294fbf42e5467bcbe55f4773b55cfef3494d17a19ba5430d3db58",
-  "src/main.js": "64959a46db023a3aaa816816ddbbdae914e3b5ef919fce76c3e67f3dc6cc816d",
-  "src/map.js": "6f07e3c2a55ce4a1108fcdc8c7413c21a8e51be4fe313585fe96b868e968bb9c",
+  "src/main.js": "4be64fe2a77dc544a5ba0bd2aa3819fcc24d372ae9e803ab34cc2f1392a61e1f",
+  "src/map.js": "082e26ff206dfb818e6caed8f84859c4f3e6c2fb10573eeb18f81ccf53deb435",
   "src/meals.js": "4ead4de577cae7458b2103e30042f308c8e2900abd261a8ea9f3ee2d5b47b598",
   "src/mites.js": "e099f86fb56d091c84cfda233c08b22ce3bd7d979954ac39ed8f8c6ee7fa0c2d",
   "src/nav.js": "79aaa23f05b65a3c69349fc25639e3a51521755a650198dddeaeafac326d1a4c",
-  "src/net.js": "600660f9fa9825fec29bbdb548c7728d3400ce45934ed6252326d09508e9df08",
+  "src/net.js": "c43c7a13adbcbdc36ffcebbaf564efd9f17817b45ea0edf4611b1388a76ca3fc",
   "src/notes.js": "9b0224ad9e7ec49d178fc9a6a0d4254b15b61567a56a9d8981e9ac2b9415b935",
   "src/others.js": "ef54d401e1036cf4476be23dc4015b17dcc4528f9cdf822600097e8cb64cd4a5",
   "src/paint.js": "a297b0b5ca256d3f314bdad4724be02d6e8cc9ff2166e41eb30b6e373a51b40c",
@@ -399,7 +399,8 @@
   "src/rooms.js": "39ec283eab9e8a11a3bb4c8f2a3934409167c5ecfb0eecc03daf9965484cb3a5",
   "src/samples.js": "87c1de1ac8b1301ac21de8a3de219c1832a5d09254903c9f4b6e9b142262080f",
   "src/season.js": "e72ca5ecc1cfe47874c75841ed5b0d8cc3439f12c33b8ba6e07ca8ef31a540f3",
-  "src/share.js": "3672fdd2553b604cfe916feb1bf5b8dd7f1e90dd648dd48244cf49ec426dde84",
+  "src/settlers.js": "220f9c3072c23dbd28d11db0645f076486ccf9f3f4a85edd61074cdcc683fb6e",
+  "src/share.js": "6256796f25c0f42924992a9ed9247b681405e3c8970313fddd58bc85d5bb0645",
   "src/shops.js": "b1670e006e57fc3c9f715d21ec78f2d9771be58fb88ff885ed279fcae5e686b9",
   "src/sight.js": "408b783cefe8c92497bf3cbda948df9290522bbe34b8631d433f2de1c1afee9d",
   "src/sim.js": "145017cff7d71a20a4a0504e53cf11b2bffd4fb11b4855e17c4f350cf330c152",
@@ -430,7 +431,7 @@
   "src/workshop.js": "a73a2639a06c70236fc6819dd5b6adc1eb794ee26091e820aec893e4aaa0155f",
   "src/world.js": "9d5658fbd6364bf321bdeb3d486534c5f24917722e3a39656101edeb52429cfe",
   "src/yard.js": "8a794a11b9a7cd305ffebfe972b8a9181a50b1b5d06d110bb3ca70cd86c207ad",
-  "style.css": "8a6378e7e3769e28581653a629f7676bffbc860183e9f498c4563262bc97634a",
+  "style.css": "18494d0850873aa2c6aa2a8062000d730d3e86e404f9565711fc54a6f04a230d",
   "vendor/three-LICENSE": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
   "vendor/three.core.min.js": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de",
   "vendor/three.module.min.js": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6"
