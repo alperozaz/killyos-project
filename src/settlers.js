@@ -160,7 +160,7 @@ export class Settlers {
     const { city, me } = this.a, k = m.id, p = this.all[k], w = this.at[k]; if (b.k === 'walk') { const f = b; if (w && hypot(w[0] - f.x, w[1] - f.z) < 40) return [w[0], w[1], 0, w[2]]; return [...this.spot(f.x, f.z, 1.6, 4, me.p.y) || [f.x, f.z], 0]; }
     const t = b.t; if (w && hypot(w[0] - t.x, w[1] - t.z) < 60) return [w[0], w[1], 0, w[2]]; if (p?.new && this.now - p.new < 25 || p?.back) for (let i = 0; i < 24; i++) { const a = random() * 6.3, x = t.x + sin(a) * 34, z = t.z + cos(a) * 34; if (city.free(x, z, .4) && !(city.depth(x, z) > .2) && !this.a.nav.sees(me.p.x, me.p.z, x, z)) return [x, z, a + PI]; } return [...this.spot(t.x, t.z, 1.2, 6, t.y) || [t.x, t.z], random() * 6.3, t.y];
   }
-  spot(x, z, r0, r1, y) { for (let i = 0; i < 30; i++) { const a = random() * 6.3, r = r0 + (r1 - r0) * i / 30, X = x + sin(a) * r, Z = z + cos(a) * r; if (this.free(X, Z, y)) return [X, Z]; } return null; }
+  spot(x, z, r0, r1, y) { const C = this.a.bikeCircles(); for (let i = 0; i < 30; i++) { const a = random() * 6.3, r = r0 + (r1 - r0) * i / 30, X = x + sin(a) * r, Z = z + cos(a) * r; if (this.free(X, Z, y) && !C.some(c => hypot(c[0] - X, c[1] - Z) < c[2] + .3)) return [X, Z]; } return null; }
 
   // ---------- each frame ----------
   update(dt) {
@@ -238,7 +238,7 @@ export class Settlers {
   }
   behind(f) { const { a } = this; for (let i = 0; i < 16; i++) { const w = (f.yaw || 0) + PI + (random() - .5) * 2.6, r = 9 + random() * 8, x = f.x + sin(w) * r, z = f.z + cos(w) * r; if (a.city.free(x, z, .35) && !(a.city.depth(x, z) > .3) && (i > 9 || !a.nav.sees(f.x, f.z, x, z))) return [x, z]; } return null; }
   // those in the car get out again when he does. Called for the ones who ride
-  alight(B) { const T = this.a.bandits, f = T.folk().find(f => f.name === B.b.f); for (const q of B.q) { if (!q.ride) continue; if (!f) { if (this.a.me.dead) { q.ride = 0; this.goHome('p' + q.i); } continue; } q.x = f.x; q.z = f.z; q.g = f.y; q.d = 1; if (f.wheels) continue; const s = this.spot(f.x, f.z, 1.1, 3.4, f.y) || [f.x, f.z]; q.ride = 0; q.x = s[0]; q.z = s[1]; q.g = this.a.city.floor(s[0], s[1], 1e9); q.yaw = f.yaw; q.st = 'post'; q.t = 0; } }
+  alight(B) { const T = this.a.bandits, f = T.folk().find(f => f.name === B.b.f); for (const q of B.q) { if (!q.ride) continue; if (!f) { if (this.a.me.dead) { q.ride = 0; this.goHome('p' + q.i); } continue; } q.x = f.x; q.z = f.z; q.g = f.y; q.d = 1; if (f.wheels) continue; const s = this.spot(f.x, f.z, .9, 4.6, f.y) || [f.x, f.z]; q.ride = 0; q.x = s[0]; q.z = s[1]; q.g = this.a.city.floor(s[0], s[1], 1e9); q.yaw = f.yaw; q.st = 'post'; q.t = 0; } }
   goHome(k) { const p = this.all[k]; if (!p) return; const t = this.board(p.b), { me } = this.a; p.j = p.j0 || 'rest'; delete p.j0; delete p.f; if (t && hypot(t.x - me.p.x, t.z - me.p.z) > 60) delete this.at[k]; this.a.save(); }
 
   // ---------- what he can do with them ----------
