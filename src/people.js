@@ -10,13 +10,14 @@ const SHE = 'Sevda Nalan Aylin Derya Filiz Gonca Yeliz Pınar Sibel Tülay Hande
 const NICK = 'Crow Rust Bones Diesel Limp Flint Moth Brick Whistle Tar Needle Smoke Badger Nails Bishop Sparrow Gravel Hook'.split(' ');
 
 // nerve: how much they can take before they think of themselves. mood: how they look at a stranger to begin with. near: how close they like to fight.
+// hush: how far things must have gone before they fire a gun away from home, where every shot fetches the dead. many: how many of the dead it takes before those matter more than anybody else
 // yield: how likely they are to put their hands up when there is no way out. hold: seconds they give somebody to back off
 export const TRAITS = {
-  coward: { n: 'Nervous', nerve: .34, mood: .02, near: 1.25, yield: .9, hold: 9, says: ['He keeps looking for the way out.', 'She keeps looking for the way out.'] },
-  hothead: { n: 'Hot-headed', nerve: 1.15, mood: -.34, near: .45, yield: .04, hold: 3.5, says: ['He is spoiling for a fight.', 'She is spoiling for a fight.'] },
-  cautious: { n: 'Careful', nerve: .58, mood: -.12, near: 1.15, yield: .45, hold: 7, says: ['He watches your hands.', 'She watches your hands.'] },
-  loyal: { n: 'Steady', nerve: .88, mood: -.08, near: .85, yield: .15, hold: 6, says: ['He stands by the others.', 'She stands by the others.'] },
-  greedy: { n: 'Greedy', nerve: .52, mood: -.22, near: .8, yield: .6, hold: 5, says: ['He is looking at your bag.', 'She is looking at your bag.'] },
+  coward: { n: 'Nervous', nerve: .34, mood: .02, near: 1.25, yield: .9, hold: 9, hush: .34, many: 2, says: ['He keeps looking for the way out.', 'She keeps looking for the way out.'] },
+  hothead: { n: 'Hot-headed', nerve: 1.15, mood: -.34, near: .45, yield: .04, hold: 3.5, hush: .14, many: 6, says: ['He is spoiling for a fight.', 'She is spoiling for a fight.'] },
+  cautious: { n: 'Careful', nerve: .58, mood: -.12, near: 1.15, yield: .45, hold: 7, hush: .8, many: 3, says: ['He watches your hands.', 'She watches your hands.'] },
+  loyal: { n: 'Steady', nerve: .88, mood: -.08, near: .85, yield: .15, hold: 6, hush: .55, many: 4, says: ['He stands by the others.', 'She stands by the others.'] },
+  greedy: { n: 'Greedy', nerve: .52, mood: -.22, near: .8, yield: .6, hold: 5, hush: .5, many: 3, says: ['He is looking at your bag.', 'She is looking at your bag.'] },
 };
 const SORT = [['loyal', 3], ['cautious', 3], ['hothead', 2.4], ['greedy', 2.6], ['coward', 2]];
 
@@ -54,5 +55,8 @@ export const LINES = {
   fight: ['There! Get them!', 'Over here!', 'You asked for it!', 'Open fire!', 'Don\'t let them get away!'], rival: ['It\'s the others! Shoot!', 'They\'re on our street!'], dead: ['The dead! Keep it quiet!', 'One coming in!', 'Behind you!'],
   lost: ['Where did they go?', 'They were right here.', 'Look behind the cars.'], back: ['Gone. Back to it.', 'Nothing there.', 'Must have been the wind.'], heard: ['What was that?', 'Did you hear that?', 'Somebody is out there.'],
   run: ['I\'m not dying for this!', 'Fall back!', 'Run!', 'Leave it, go!'], yield: ['All right, all right! I\'m done!', 'Don\'t shoot! Here, look!', 'Please. I give up.'], down: ['They got one of us!', 'No!', 'You\'ll pay for that!'], thief: ['Hands off our things!', 'Thief!'], free: ['I won\'t forget it.', 'You won\'t see me again.'], food: ['That\'s... thank you.', 'Haven\'t eaten since yesterday. Thanks.'], load: ['Reloading!', 'Cover me!'], raid: ['Come out! You know what this is about.', 'We know you\'re in there!', 'This is for our people!'], take: ['Take what you can carry.', 'Look at all this.'], away: ['Got it. Let\'s go!', 'That\'s enough. Move!'], enough: ['Not worth it. We\'re leaving.', 'Another time. Go!'],
+  hush: ['No shooting! You want all of them here?', 'Blades. Keep it quiet.', 'Quiet! One shot and the whole street comes.'], loud: ['To hell with quiet. Shoot!', 'Enough! Guns!', 'They will hear it anyway. Fire!'], home: ['They\'re in the camp! Everybody up!', 'Alarm! To the gate!', 'Get up! Get up!'],
+  swarm: ['Forget that one! The dead first!', 'Too many of them! Backs together!', 'The dead! Leave the other one!'], flood: ['There\'s no end to them! Run!', 'Too many! Out of here!'], thanks: ['You didn\'t have to do that. Go on, get out of here.', 'All right. We\'re even.', 'Good arm. Walk away and so will we.'],
+  move: ['Half the coast heard that. Move!', 'Pack up, they\'ll be here soon.', 'Too loud. Let\'s go.'], ahead: ['Dead ahead. Quiet now.', 'Slowly. They haven\'t seen us.'], seek: ['Check the corners.', 'Spread out. Can\'t be far.', 'Come out, we know you\'re here.'],
   chat: ['Nights are getting colder.', 'We had a boat. Somebody took it.', 'Heard engines on the ridge last night.', 'My brother is in the city. Was.', 'Beans again.', 'The clinic still had bandages last week.', 'Don\'t go near the barracks alone.', 'They hear glass from two streets away.', 'I used to drive the 151 bus.', 'If it rains, they don\'t hear as well.'],
 };
