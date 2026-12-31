@@ -13,12 +13,14 @@ export class Veil {
     }
   }
   hidden(x, y, z, ux, uz, up) { let n = 0; for (const h of [.45, 1.05, 1.65]) this.cross(x, z, y + h, ux, uz, up, 1, () => { n++; return 1; }); return n > 1; }
+  // whoever is in a building is not behind it: a wall never gives away who is inside
+  indoors(q) { return this.near.some(b => { const p = b.p, n = p.length, x = q.x - b.X, z = q.z - b.Z; let o = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) o = !o; return o; }); }
   // he, and up to four others he can see
   update(dt, f, on) {
     const { a } = this, { view, me, net, horde, bandits } = a, k = 1 - exp(-dt * 9); if ((this.wait -= dt) <= 0) {
       this.wait = .1; this.list = []; const ux = sin(view.yaw), uz = cos(view.yaw), up = tan(view.pitch); if (on) {
         this.gather(f.x, f.z); const L = []; for (const p of net.mates) if (p.on !== 0 && p.on !== false) L.push(p); for (const q of bandits.list) if (q.shown && q.st !== 'dead') L.push(q); for (const q of horde.list) if (q.b?.g.visible && q.st !== 'dead') L.push(q);
-        const O = L.map(q => [hypot(q.x - f.x, q.z - f.z), q]).filter(q => q[0] < 40).sort((p, q) => p[0] - q[0]).map(q => q[1]); if (this.hidden(f.x, f.y, f.z, ux, uz, up)) this.list.push(f); let n = 0; for (const q of O) { if (n > 3) break; if (this.hidden(q.x, q.g ?? q.y, q.z, ux, uz, up)) { this.list.push(q); n++; } }
+        const O = L.map(q => [hypot(q.x - f.x, q.z - f.z), q]).filter(q => q[0] < 40).sort((p, q) => p[0] - q[0]).map(q => q[1]); if (this.hidden(f.x, f.y, f.z, ux, uz, up)) this.list.push(f); let n = 0; for (const q of O) { if (n > 3) break; if (!this.indoors(q) && this.hidden(q.x, q.g ?? q.y, q.z, ux, uz, up)) { this.list.push(q); n++; } }
       }
       // which buildings must not show their rooms there: all that reach into the way, high or low
       this.hid.clear(); this.tall.clear(); for (const [q] of this.open) this.behind(q, q === f ? CUT.cut.value.x : 1.9, ux, uz, up); for (const q of this.list) if (!this.open.has(q)) { this.open.set(q, 0); this.behind(q, q === f ? CUT.cut.value.x : 1.9, ux, uz, up); }

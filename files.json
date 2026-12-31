@@ -1,6 +1,10 @@
 {
- "built": 1798675746,
+ "built": 1798676120,
  "news": [
+  [
+   1798676120,
+   "Buildings turn see-through round whoever stands behind them, without showing their rooms"
+  ],
   [
    1798675746,
    "Buildings turn see-through round whoever stands behind them, without showing their rooms"
@@ -44,10 +48,6 @@
   [
    1798262473,
    "Custom car parts with a workshop: bumpers, light bars, lift kits, mud tyres, roof racks, winches and more, found around the map, carried or loaded, and fitted at a garage; better-looking cars"
-  ],
-  [
-   1798256836,
-   "Seasons with snow, footprints and tyre tracks, thinner rain that never rises, longer days, slower hunger, thirst and tiredness, hold F for choices, 35 new sounds"
   ]
  ],
  "files": {
@@ -418,7 +418,7 @@
   "src/tuning.js": "15d2eef497646223d22c49838d3b4f4b468cd42b7a835ed971dc2e978ab33394",
   "src/twin.js": "c053878c7e062e1567ca2ae4959fda7d0d0cd8ea9ced9b5b727fa6665e2787ce",
   "src/uses.js": "807f910571bfa9379f8d653a2aa06634ea656dd51c31a9f227863046db008731",
-  "src/veil.js": "4912ee7f6169422a22e1f63fa5689667e911a329960fd84188681cc307a4c389",
+  "src/veil.js": "edce97a2fd05df937fda4e3273914860f4b9820416b73af711798568fac7e106",
   "src/ward.js": "dc7c6767c932998cf4bfd3ec2b5d058c12a49bf1b28feaf118ff03fe21b69436",
   "src/wardrobe.js": "e3e2d2b651d09c5257e7eb54091ae55b48b95e5949086746d45e5a59a1b78ac0",
   "src/wares.js": "520e61f26fd37ee330326e6a89a903a91d48fdbefc52f7728e7ec07f236f228d",
