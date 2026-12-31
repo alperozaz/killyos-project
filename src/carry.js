@@ -62,7 +62,7 @@ export class Carry {
   // everything of one kind, wherever it is: [thing, where, x, z]
   all(k) { const { s } = this, o = []; if (s.lug && (!k || s.lug.k === k)) o.push([s.lug, 'hand', this.a.me.p.x, this.a.me.p.z]); for (const t of s.things) if (!k || t.k === k) o.push([t, 'ground', t.x, t.z]); this.a.bs.forEach((q, i) => { const l = s.bikes[i].load; if (l && (!k || l.k === k)) o.push([l, called(s.bikes[i]), q.x, q.z]); }); return o; }
   // a jerrycan to siphon into: with him, at his feet or on a bike close by. The one with the most room
-  can(x, z, r = 4) { return this.all('jerry').filter(([, , X, Z]) => hypot(X - x, Z - z) < r).map(q => q[0]).sort((a, b) => a.l - b.l)[0] || null; }
+  can(x, z, r = 4) { return [...this.all('jerry'), ...this.a.cars.boxes().flatMap(q => q.b.w.filter(t => t.k === 'jerry').map(t => [t, 'boot', x, z]))].filter(([, , X, Z]) => hypot(X - x, Z - z) < r).map(q => q[0]).sort((a, b) => a.l - b.l)[0] || null; }
   // how far the arm he carries with slows him
   get drag() { return this.lug ? 1 - (min(.30, this.kg * .011) + (this.two ? .06 : 0)) * (1 - .5 * this.a.sim.skill('strong')) : 1; }
 
@@ -95,7 +95,8 @@ export class Carry {
   // out of a boot and into his arms, from the place P where it stood
   from_(t, P, yaw) { const { mesh } = this; let g = mesh.get(t); if (!g) { mesh.set(t, g = this.model(t.k, t)); this.a.scene.add(g); } g.position.set(...P); g.rotation.set(0, yaw, 0); this.s.lug = t; this.last = t; this.now = 'boot'; this.took(); }
   // a weapon needs a free place; without one it changes places with what hangs there
-  swapFor(k) { const S = this.s.slots, set = WEAPONS[k].long ? [0, 1] : [2, 3]; return set.some(n => !S[n]) ? -1 : set.includes(this.s.at) ? this.s.at : set[0]; }
+  // -1: there is a free place for it. -2: there is not, but it goes into the bag
+  swapFor(k) { const S = this.s.slots, set = WEAPONS[k].long ? [0, 1] : [2, 3]; return set.some(n => !S[n]) ? -1 : this.a.sim.fits(k) ? -2 : set.includes(this.s.at) ? this.s.at : set[0]; }
   pickText(t) { if (!WEAPONS[t.k]) return `Pick up the ${this.text(t)}`; const n = this.swapFor(t.k); return n < 0 ? `Take the ${this.name(t)}` : `Swap the ${WEAPONS[this.s.slots[n].k].name.toLowerCase()} for the ${this.name(t)}`; }
 
   // ---------- doing it ----------
@@ -117,7 +118,7 @@ export class Carry {
   toBike(o, lz, then) { const { a } = this, q = a.bs[o.i], side = o.lx < 0 ? -1 : 1, [x, z] = a.bikeLocal(side * .64, lz, q); a.go([x, z, q.yaw - side * PI / 2], then); }
   fillBike(o) { const { a, s } = this, q = a.bs[o.i], r = s.bikes[o.i], B = called(r); if (q.on) return a.toast('Kill the engine first.', 1); this.toBike(o, .12, () => { POUR.y = this.top(a.bikes3d[o.i], [.04, .12, .20]); POUR.z = .66; this.flow(TANK - r.fuel, n => { r.fuel += n; }, `Filling the ${B}`, () => { a.free(); a.toast(`${B}: ${r.fuel.toFixed(1)} of ${TANK} litres. ${s.lug?.l > .05 ? `${s.lug.l.toFixed(1)} left in the can.` : 'The can is empty.'}`); a.draw(); a.save(); }); }); }
   // it runs out as he pours, so stopping halfway leaves the rest in the can
-  flow(room, give, bar, end) { const { a } = this, t = this.lug, K = LUGS[t.k], fuel = t.k === 'jerry', neat = !fuel || a.sim.n('funnel') > 0, lost = neat ? 0 : .06, n = min(room / (1 - lost), t.l), rate = K.max / (fuel && neat ? 8 : 11), dur = .75 + n / rate; let was = 0; POUR.l = t.l / K.max; a.perform('pour', { dur, kind: 'work', bar, tick: u => { const k = clamp((u * dur - .55) / (dur - .75)), d = (k - was) * n; was = k; t.l = max(0, t.l - d); give(d * (1 - lost)); POUR.l = t.l / K.max; this.wet = k > 0 && k < 1; }, end: () => { this.wet = 0; if (t.l < .02) t.l = 0; end(); } }); }
+  flow(room, give, bar, end) { const { a } = this, t = this.lug; if (!t) return a.free(); const K = LUGS[t.k], fuel = t.k === 'jerry', neat = !fuel || a.sim.n('funnel') > 0, lost = neat ? 0 : .06, n = min(room / (1 - lost), t.l), rate = K.max / (fuel && neat ? 8 : 11), dur = .75 + n / rate; let was = 0; POUR.l = t.l / K.max; a.perform('pour', { dur, kind: 'work', bar, tick: u => { const k = clamp((u * dur - .55) / (dur - .75)), d = (k - was) * n; was = k; t.l = max(0, t.l - d); give(d * (1 - lost)); POUR.l = t.l / K.max; this.wet = k > 0 && k < 1; }, end: () => { this.wet = 0; if (t.l < .02) t.l = 0; end(); } }); }
   took() { const { snd } = this.a; this.a.me.weapon &&= this.two ? 0 : WEAPONS[this.a.sim.weapon].long || WEAPONS[this.a.sim.weapon].both ? 0 : 1; if (this.lug.l > 1) snd.play('slosh'); snd.play('set', .5); }
   // then: what he goes on to do with it. slot: whose place a weapon takes, when he has been told
   lift(t, then, slot) {
@@ -129,7 +130,7 @@ export class Carry {
     }, { near: near ? 0 : 1 });
   }
   reach(x, y, z, side, two = 0) { const { me } = this.a, c = cos(me.yaw), s = sin(me.yaw), dx = x - me.p.x, dz = z - me.p.z; Object.assign(REACH, { at: [dx * c - dz * s, y - me.p.y, dx * s + dz * c], side, two }); }
-  belt(t, slot) { const { a, s } = this, { sim, snd, toast } = a, i = { k: t.k, e: t.e }; if (t.m !== undefined) i.m = t.m; if (t.amm) i.amm = t.amm; const n = slot ?? this.swapFor(t.k); this.slot = n; if (n >= 0) { const old = s.slots[n]; if (s.at === n) a.me.weapon = 0; s.slots[n] = i; a.guns.drop(); this.add({ ...old, x: t.x, y: t.y, z: t.z, a: t.a }); toast(`${WEAPONS[t.k].name} on the ${SLOTS[n][0].toLowerCase()}. The ${WEAPONS[old.k].name.toLowerCase()} stays here.`); } else { const m = this.slot = sim.hang(i); toast(`${WEAPONS[t.k].name} on the ${SLOTS[m][0].toLowerCase()}.`); } snd.play('sling'); a.arms.stale = 1; }
+  belt(t, slot) { const { a, s } = this, { sim, snd, toast } = a, i = { k: t.k, e: t.e }; if (t.m !== undefined) i.m = t.m; if (t.amm) i.amm = t.amm; const n = slot ?? this.swapFor(t.k); this.slot = n; if (n >= 0) { const old = s.slots[n]; if (s.at === n) a.me.weapon = 0; s.slots[n] = i; a.guns.drop(); this.add({ ...old, x: t.x, y: t.y, z: t.z, a: t.a }); toast(`${WEAPONS[t.k].name} on the ${SLOTS[n][0].toLowerCase()}. The ${WEAPONS[old.k].name.toLowerCase()} stays here.`); } else if (n === -2) { sim.pack(i); toast(`The ${WEAPONS[t.k].name.toLowerCase()} goes in the bag.`); } else { const m = this.slot = sim.hang(i); toast(`${WEAPONS[t.k].name} on the ${SLOTS[m][0].toLowerCase()}.`); } snd.play('sling'); a.arms.stale = 1; }
   // put down where he stands: bend, or let go at once
   lay() { const { a, s } = this, { me } = a, t = this.lug; if (!t || me.mode !== 'free' || me.swing > 0) return; const p = this.place(t), K = LUGS[t.k]; let done = 0; if (p.near) me.yaw += 0; this.reach(p.x, p.y + (GRIP[t.k]?.[0] ?? K.h * .55), p.z, 'L', HUG[t.k]); this.aim = p; a.perform('lift', { laying: 1, tick: () => { if (!done && me.act.t >= LIFT) { done = 1; if (s.lug === t) this.drop(p); } }, end: () => { a.free(); a.save(); } }); }
   drop(p = this.lug && this.place(this.lug)) { const { a, s } = this, t = s.lug; if (!t) return; s.lug = null; Object.assign(t, { x: p.x, y: p.y, z: p.z, a: p.a }); s.things.push(t); a.snd.play('set'); if (t.l > 1) a.snd.play('slosh', .6); a.horde.noise(t.x, t.z, 4); }

@@ -39,16 +39,25 @@ export class Fight {
   }
   // k: the tool that did the work, when it is not the one he fights with
   wear(d, k) {
-    const { sim, toast, snd, me, arms } = this.a, S = sim.s.slots, i = k ? k.k ? k : sim.worn(k) : sim.item; if (!d || !i) return; i.e -= d; if (i.e > 0) return; const n = S.indexOf(i), out = n === sim.s.at; S[n] = null; snd.play('crash', .7); toast(`The ${WEAPONS[i.k].name.toLowerCase()} broke.`, 1);
+    const { sim, toast, snd, me, arms } = this.a, S = sim.s.slots, i = k ? k.k ? k : sim.worn(k) : sim.item; if (!d || !i) return; i.e -= d; if (i.e > 0) return; const n = sim.lose(i), out = n === sim.s.at; snd.play('crash', .7); toast(`The ${WEAPONS[i.k].name.toLowerCase()} broke.`, 1);
     // another one comes to hand by itself if there is one
     if (out) { const m = [n ^ 1, 0, 1, 2, 3].find(m => S[m]); if (m !== undefined) sim.s.at = m; else me.weapon = 0; this.a.guns.drop(); } arms.stale = 1; this.a.draw();
   }
   bite(q) {
     if (this.a.me.cab && this.a.drive.clawed(q)) return; const { a } = this, { me, sim, snd, toast, view, fx, look } = a; if (me.dead || me.safe > 0) return; me.safe = 1; const L = look(), set = q.crawl ? LEGS : PARTS; let r = random() * set.reduce((s, p) => s + p[2], 0), P = set[0]; for (const p of set) if ((r -= p[2]) <= 0) { P = p; break; } const slot = P[1], arm = this.guard(P[0]), skin = slot === 'mask' ? (L.mask !== 'none' ? .3 : 0) : SKINS[slot]?.[L[slot]] || 0, guard = 1 - (1 - arm) * (1 - skin); if (!a.calm) view.sh = .24; a.flash(1);
-    if (me.mode !== 'free' && (!me.wheels || a.cabin.on && me.act)) { a.halt(); a.free(); } if (me.mode === 'free' && me.swing <= .2) { me.swingK = 'hurt'; me.swing = ANIMS.hurt.dur; me.swingE = 0; me.rate = 1.1; me.aim = null; } if (me.mode === 'ride') { const b = a.bike(); b.v *= .5; } if (me.mode === 'roll') a.roll.grabbed();
+    if (me.mode !== 'free' && (!me.wheels || a.cabin.on && me.act)) { if (me.act) me.act.chair = null; a.halt(); a.free(); } if (me.mode === 'free' && me.swing <= .2) { me.swingK = 'hurt'; me.swing = ANIMS.hurt.dur; me.swingE = 0; me.rate = 1.1; me.aim = null; } if (me.mode === 'ride') { const b = a.bike(); b.v *= .5; } if (me.mode === 'roll') a.roll.grabbed();
     if (random() < guard) { snd.play('tear'); snd.play('thud', .5); sim.add('pain', .05); sim.add('stress', .07); sim.hurt(.012); return toast(`The ${arm > skin ? slot === 'hat' ? a.riding ? 'helmet' : L.hat === 'helm' || L.hat === 'riot' ? 'helmet' : 'hat' : 'vest' : WORN[slot]} took it.`); }
     const x = random(), k = x < .56 ? 'scratch' : x < .82 ? 'cut' : 'bite'; sim.wound(k, P[0]); snd.play('oof'); snd.play('splat', .8); fx.burst('blood', me.p.x, me.p.y + (q.crawl ? .3 : 1.25), me.p.z, sin(me.yaw), cos(me.yaw), 9, .7); fx.stain(me.p.x, me.p.z, .4, me.p.y); toast(k === 'bite' ? `Bitten on the ${P[0]}. Disinfect it, soon.` : `${WOUNDS[k].name} on the ${P[0]}.`, 1); if (sim.s.hp <= 0) a.die();
   }
+  // what would do him most good this moment, out of what he has: { id, act, why }. Blood first, then dirt, fever and pain
+  aid() {
+    const { a } = this, { sim } = a, s = sim.s, has = k => sim.n(k) > 0, open = s.wounds.filter(w => !w.clean).sort((p, q) => q.germs - p.germs)[0], w = sim.worst, by = (id, re) => { let act; a.uses.uses(id, (n, f, x) => { if (re.test(n) && !x?.no) act = f; }); return act && { id, act }; }, use = (id, w) => ({ id, act: () => this.treat(id, w) });
+    if (w) { const q = has('bandage') ? use('bandage', w) : !w.on && (has('rag') && by('rag', /^Tie it/) || has('drag') && by('drag', /^Tie it/)); if (q) return q; }
+    if (open) { const q = has('disinfect') ? use('disinfect', open) : has('raki') && by('raki', /^Clean/); if (q) return q; }
+    if (sim.sick > .2 && has('pills')) return use('pills'); if (s.needs.pain > .15 && has('asp')) return use('asp');
+    return { why: w ? 'Nothing to stop the blood with. A bandage or a rag would do.' : open ? 'No disinfectant for the wound.' : sim.sick > .2 ? 'He needs antibiotics.' : s.needs.pain > .15 ? 'No painkillers.' : 'Nothing to treat.', bad: !!(w || open || sim.sick > .2) };
+  }
+  quick() { const { a } = this, { me } = a; if (me.dead || a.panel && a.panel !== 'bag' && a.panel !== 'health') return; if (me.wheels && !a.cabin.on) return a.toast('Get off first.', 1); if (!me.idle) return; const q = this.aid(); if (q.act) q.act(); else a.toast(q.why, q.bad ? 1 : 0); }
   // use: 'bandage', 'disinfect' or 'pills'. Without a wound, sees to the worst one
   treat(use = 'bandage', w = null) {
     const { a } = this, { sim, me, toast } = a; if (a.cabin.on) { if (!a.cabin.ready) return toast(a.cabin.why(), 1); } else if (me.wheels) return toast('Get off first.', 1); if (!me.idle) return; w ??= sim.worst; if (use === 'bandage' && !w) return toast('Nothing is bleeding.'); if (!(sim.n(use) > 0)) return toast({ bandage: 'No bandages. Two rags make one at the workbench.', disinfect: 'No disinfectant.', pills: 'No antibiotics.', asp: 'No painkillers.' }[use], 1);

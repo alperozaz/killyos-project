@@ -18,5 +18,5 @@ export const kept = s => Object.fromEntries(KEPT.filter(k => s[k] !== undefined)
 // up again: nothing on him, weak and sore, but what he knew he still knows
 export function anew(s) {
   const p = shore(); for (const k in s) if (!OURS.includes(k) && !KEPT.includes(k)) delete s[k]; for (const k in p) if (!OURS.includes(k) && !KEPT.includes(k)) s[k] = p[k];
-  Object.assign(s, { bag: {}, slots: [null, null, null, null], lug: null, wounds: [], hp: .42, wet: 0, shore: 0, born: s.day }); s.cur ??= 0; Object.assign(s.needs, { pain: .28, tired: .25, hunger: .30, thirst: .34, exertion: .2, stress: .2 }); return s;
+  Object.assign(s, { bag: {}, slots: [null, null, null, null], stash: [], lug: null, wounds: [], hp: .42, wet: 0, shore: 0, born: s.day }); s.cur ??= 0; Object.assign(s.needs, { pain: .28, tired: .25, hunger: .30, thirst: .34, exertion: .2, stress: .2 }); return s;
 }

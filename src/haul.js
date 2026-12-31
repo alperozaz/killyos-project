@@ -22,7 +22,7 @@ export class Haul {
   planks(c) { const { sim, cars } = this.a, b = this.s.box[cars.key(c, { id: 'boot' })]; return sim.n('plank') + (b?.i.plank || 0) + this.s.piles.reduce((n, p) => n + (hypot(p.x - c.x, p.z - c.z) < 8 ? p.o.plank || 0 : 0), 0); }
   help(c) { const p = this.hand(); return this.planks(c) >= 2 ? 'Two planks for a ramp' : p ? `${p.name} takes the other end` : ''; }
   // why not, or nothing
-  no(c, i) {
+  no(c, i) { const { keys_: K, bs } = this.a; if (K.shut(c) || K.shut(bs[i])) return 'Locked';
     const { a } = this, q = a.bs[i], L = this.on(c); if (!this.help(c)) return 'Needs two planks for a ramp, or a friend beside him'; if (c.by || abs(c.v) > .1) return 'She is being driven'; if (q.by) return 'Somebody is on it'; if (q.on) return 'Kill the engine first'; if (this.s.lug) return 'His hands are full'; if (this.s.bikes[i].up) return 'She is up already'; if (L.length >= HOLDS[c.k]) return 'No room for another'; const [r, w] = ['frontWheel', 'rearWheel'].map(k => this.s.bikes[i].cond[k]); if (r < 0 || w < 0) return 'She does not roll without a wheel';
     const box = a.cars.big(this.s.box[a.cars.key(c, { id: 'boot' })]); return a.cars.bay(c, box, null, (L.length + 1) * WIDE).list.length < box.length ? 'Too much lying in there' : '';
   }

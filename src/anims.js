@@ -401,6 +401,9 @@ const book = (p, t, y) => { const f = t % 5, w = ss(3.9, 4.2, f) * (1 - ss(4.6, 
 Object.assign(ANIMS, {
   read: { name: 'Read', loop: 1, book: [0, .775, .335], f: (p, t) => { seat(p, t); p.hipRX = -.24; p.spRX = .24; book(p, t, .775); p.kL = .42; p.kR = .42; } },
   readup: { name: 'Read standing', loop: 1, book: [0, 1.19, .345], f: (p, t) => { stand(p, t); p.spRX = .05; book(p, t, 1.19); } },
+  // rummaging in his lap
+  searchsit: { name: 'Something in his lap', loop: 1, period: 1.4, f: (p, t) => { seat(p, t); const a = sin(t * 4.4), b = sin(t * 3.1 + 1); p.hipRX = -.12; p.spRX = .16; p.hdRX = .42; hold(p, 'R', 1, [-.09 + .03 * a, .74 + .02 * b, .31], [.6, .2, .75], [.3, .9, .1], .7); hold(p, 'L', 1, [.09 + .02 * b, .735 - .02 * a, .30], [-.6, .2, .75], [-.3, .9, .1], .7); } },
+  ...Object.fromEntries(['rip', 'sew', 'whet', 'bandage'].map(k => [k + 'sit', { ...ANIMS[k], f: sat(ANIMS[k].f) }])),
   eatsit: { ...ANIMS.eat, f: sat(ANIMS.eat.f) }, drinksit: { ...ANIMS.drink, f: sat(ANIMS.drink.f) },
   cook: { name: 'Cook', loop: 1, prop: 'spoon', pan: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.075, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },
   boil: { name: 'Stir a pot', loop: 1, prop: 'spoon', pot: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.115, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },

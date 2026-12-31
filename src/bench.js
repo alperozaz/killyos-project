@@ -17,11 +17,11 @@ export class Bench {
   // no more of it than his skill allows: a beginner's bow is not the best of bows
   make(r) {
     const { a } = this, { sim, toast } = a, no = this.no(r); if (no) return toast(`${no}.`, 1); const end = () => {
-      if (this.no(r)) { a.free(); return a.draw(); } sim.take(r.need); if (r.arm) { const S = sim.s.slots, n = S.findIndex(i => i?.k === r.arm); S[n] = null; if (n === sim.s.at) a.me.weapon = 0; a.arms.stale = 1; } if (WEAPONS[r.id] && r.fresh) { const i = weapon(r.id, Math.min(1, r.fresh + .30 * sim.skill('craft') + Math.random() * .06), 0); if (sim.hang(i) < 0) sim.spill(i); a.arms.stale = 1; } else sim.give({ [r.id]: r.n || 1 }); if (r.back) sim.keep(r.back, 1);
+      if (this.no(r)) { a.free(); return a.draw(); } sim.take(r.need); if (r.arm) { const n = sim.lose(sim.worn(r.arm)); if (n === sim.s.at) a.me.weapon = 0; a.arms.stale = 1; } if (WEAPONS[r.id] && r.fresh) { const i = weapon(r.id, Math.min(1, r.fresh + .30 * sim.skill('craft') + Math.random() * .06), 0); if (sim.hang(i) < 0) if (sim.pack(i)) sim.packed?.(i); else sim.spill(i); a.arms.stale = 1; } else sim.give({ [r.id]: r.n || 1 }); if (r.back) sim.keep(r.back, 1);
       sim.did('craft', 3); a.snd.play('done'); toast(`Made: ${name(r)}.${a.arms.left()}`); a.free(); a.draw(); a.save();
     }, o = { dur: r.t / sim.rate('craft'), skill: 'craft', kind: 'work', bar: `${r.tool}: ${r.name}`, end };
     if (this.here) { const place = a.rooms.place || (a.sim.home && a.world.spots.find(s => s.id === 'bench').stand); return a.go(place, () => a.perform('craft', o)); }
-    if (a.panel) a.closePanel(); if (a.me.mode === 'free' && !a.me.swim) a.perform(r.cut ? 'whet' : 'rip', o);
+    if (a.panel) a.closePanel(); if ((a.me.mode === 'free' || a.me.sat) && !a.me.swim) a.perform(r.cut ? 'whet' : 'rip', o);
   }
   page() {
     const { sim } = this.a, all = this.all, row = r => { const l = this.learn(r), no = this.no(r); return `<div class="row${l ? ' none' : ''}" style="border:1px solid var(--line)${l ? ';opacity:.62' : ''}"><b>${r.name}</b><button data-a="craft" data-v="${all.indexOf(r)}" ${no ? 'disabled' : ''}>Make</button><small>${r.note}. ${r.tool}. Needs ${[...(r.arm ? [`1 × ${WEAPONS[r.arm].name} (${sim.worn(r.arm) ? 'on him' : 'none on him'})`] : []), ...Object.entries(r.need).map(([k, n]) => `${n} × ${ITEMS[k][0]} (have ${sim.n(k)})`)].join(', ')}${r.any ? '. Can be made anywhere, from the bag' : ''}</small>${l ? `<small class="no">${l}</small>` : ''}</div>`; }, own = r => /^(string|stick|sling|spear|bow|arrow|xbow|bolt|pipegun|bomb|bat)/.test(r.id);

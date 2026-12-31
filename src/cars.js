@@ -48,9 +48,20 @@ export class Cars {
   // half its width, its front and its back, for whoever needs the room it takes
   half(c) { const K = BODY[c.k === 'taxi' ? 'sedan' : c.k]; return K ? [K.w + .12, K.S[0][0] + .12, K.S.at(-1)[0] - .12] : [1, 2.4, -2.4]; }
   near(r, f) { const { me, world, drive } = this.a, { x, z } = me.p; for (const c of drive.list) if (abs(c.x - x) < r + 6 && abs(c.z - z) < r + 6) f(c); for (const q of world.city.around(x, z, r + 3)) for (const c of q.cars || []) if (abs(c.x - x) < r + 6 && abs(c.z - z) < r + 6) f(c); for (const c of this.wrecks) if (abs(c.x - x) < r + 4 && abs(c.z - z) < r + 4) f(c); }
+  // ---------- what is stored in one he stands beside ----------
+  // it counts as his while he is there: the things in it, and with w the tools, weapons and big things
+  boxes(r = 3.2) {
+    const { a } = this, { me } = a, L = [], at = a.seat(); this.near(r, c => {
+      if (c.wreck !== undefined || !c.auto && !this.s.loot['c' + c.id] || a.keys_.shut(c)) return; const K = body(c.k), dx = me.p.x - c.x, dz = me.p.z - c.z, s = sin(c.yaw), o = cos(c.yaw), u = abs(dx * o - dz * s) - K.w, v = dx * s + dz * o, f = K.S[0][0], b = K.bed ? K.bed[1] : K.S.at(-1)[0]; if (c !== at && (hypot(max(0, u), max(0, v - f, b - v)) > r - 1 || abs(me.p.y - c.y) > 1.6)) return;
+      for (const id of ['door', 'boot', 'roof']) { const p = { id }, key = this.key(c, p), q = this.s.box[key]; if (q && !this.barred(c, p) && (id !== 'door' || !this.shutTight(c))) L.push({ c, p, key, b: q }); } }); return L;
+  }
+  // out of there and into his hand, for what is done with both feet beside it
+  lend(k) { for (const q of this.boxes()) { const t = q.b.w.find(t => t.k === k && (t.l === undefined || t.l > .05)); if (t) return { ...q, t }; } return null; }
+  borrow(k) { const { s } = this, q = !s.lug && this.lend(k); if (!q) return 0; q.b.w.splice(q.b.w.indexOf(q.t), 1); s.lug = q.t; this.a.carry.took(); this.fill(q.c); return 1; }
   shutTight(c) { return locked(c) && !(this.rec2(c) & 1); }
   rec2(c) { return this.s.loot['c' + c.id]?.[0] || 0; }
   label(c, p) {
+    if (c.wreck === undefined && this.a.keys_.shut(c)) return `The ${NAME[c.k]} is locked`;
     if (c.by) return `Get in beside ${this.a.net.called(c.by)}`;
     const n = NAME[c.k], r = this.s.loot['c' + c.id], done = r?.[1] || 0; if (p.id === 'roof') return this.on(c, 'roof') === 'rbox' ? `Open the roof box${this.known(c, p) === 0 ? ', empty' : ''}` : `Roof rack: ${told({}, this.s.box[this.key(c, p)]?.w || []) || 'nothing on it'}`; if (p.id === 'hood') return this.a.drive.seen(c) ? `Under the bonnet: ${this.a.drive.state(c)}` : `Look under the bonnet of the ${n}`; if (this.rideable(c, p)) return `Get in the ${n}`; if (p.id === 'flap') return `Siphon the ${c.wreck !== undefined ? 'wreck' : n} (about ${this.fuel(c).toFixed(1)} L)`; const kept = this.s.box['c' + c.id + (p.id === 'boot' ? 'b' : 'd')];
     if (c.wreck !== undefined) return this.s.box[c.id] || this.a.yard.left(c.wreck) ? 'Open the boot of the wreck' : 'The wreck is stripped bare'; const crow = this.a.sim.worn('crowbar'), e = kept ? '' : done & (p.id === 'boot' ? 2 : 1) ? ', empty' : '';
@@ -113,7 +124,7 @@ export class Cars {
   bay(c, l, p, bikes = p?.id === 'roof' ? 0 : this.a.haul.taken(c)) { if (p?.id === 'roof') { const T = topOf(c.k), w = T.w * 2 - .05, d = T.f - T.e + .22; return { d, open: 1, list: pack(l, w, d, .95, 1).map(o => ({ ...o, x: o.x - w / 2, y: T.y + .012 + o.y, z: T.e - .11 + o.z })) }; } const K = body(c.k), T = K.bed || K.tub, open = LONG[c.k], all = T[2] * 1.8, w = all - bikes, d = open || abs(T[0] - T[1]) - .08; const by = pack(l, w, d, HIGH[c.k] || .47), aft = bikes && open && d > 2.8 ? pack(l, all, d - 2.25, HIGH[c.k] || .47) : [], back = aft.length > by.length; return { d, open, list: (back ? aft : by).map(o => ({ ...o, x: o.x + (back ? -all / 2 : (bikes - w) / 2), y: T[3] + .012 + o.y, z: open ? T[1] + .06 + o.z : T[0] - .04 - o.z })) }; }
   big(b) { return b ? b.w.filter(t => LUGS[t.k]) : []; }
   // what keeps him from lifting the lid
-  barred(c, p) { return p.id !== 'roof' && c.wreck === undefined && !OPEN.has(c.k) && this.shutTight(c) && !(this.rec2(c) & 2); }
+  barred(c, p) { return c.wreck === undefined && this.a.keys_.shut(c) || p.id !== 'roof' && c.wreck === undefined && !OPEN.has(c.k) && this.shutTight(c) && !(this.rec2(c) & 2); }
   room(c, t, b, p) { if (p?.id === 'roof' && this.on(c, 'roof') !== 'rack') return false; b ??= this.s.box[this.key(c, p || { id: 'boot' })]; const l = [...this.big(b), t]; return this.bay(c, l, p).list.length === l.length; }
   into(c, p) { return p?.id === 'roof' ? this.on(c, 'roof') === 'rbox' ? 'in the roof box' : 'on the roof rack' : INTO[c.k] || 'in the boot'; }
   // his arms are full and he stands at the back of a car
