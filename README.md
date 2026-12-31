@@ -85,6 +85,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
 | `src/death.js` | The choice after dying, the wait in bed, the bed that is his own |
+| `src/restock.js` | Loot that comes back after a game week, and what stays |
 | `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
 | `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
 | `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
@@ -240,6 +241,12 @@ Jerrycans, water cans, crates, tyres and car parts go into a boot, a van, a pick
 Every container opens the same window: what is inside on the left, what he has on the right. Drag things across, double-click for the lot, right-click for a list of everything he can do with a thing. What he leaves behind stays there, and shows on the shelf or in the boot.
 
 He carries 26 kg at most and slows down above 14. A bag on his back adds to that: 5 kg for one knotted from a curtain or a bed sheet, 6 for a school bag, 7 for one he has sewn, 8 for a backpack, 11 for a duffel bag, 16 for a hiking pack. The garage shelves hold any amount; crafting, repairs and building use the shelves and the bag together while he is on his own ground, and only the bag elsewhere. Anything put down away from home lies there as a heap.
+
+### Loot comes back
+
+A game week after a place was first searched it fills again: houses, shops, market stalls, the cars in the street and the tanks of the petrol stations. It brings other things than the last time, about as many. It waits until nobody is within 45 metres, so shelves never fill before anyone's eyes.
+
+What somebody put away himself stays where it is, for as long as it lies there. The house he uses as his shelter, a building he has built on or furnished, and vehicles he has driven are left alone. Forced doors and broken windows stay as they are. In a shared world everyone finds the same things, and one game does the filling for all. In a world from before this version nobody can tell any more what in a half-full cupboard was put there by hand, so all of that stays; emptied ones fill. Wrecks and bandit bases have their own rhythm. `src/restock.js` does it.
 
 ## Houses
 

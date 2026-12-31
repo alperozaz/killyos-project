@@ -100,7 +100,7 @@ export class Net {
   pack(q, make) { return q.pack ??= this.on ? this.bod[q.id] ??= make() : make(); }
   // q in front: the rooms of a home. ^ and a number behind: a floor above, which is only of interest once it has been laid out
   tile(id) { const [k, lv] = String(id).replace(/^q/, '').split('^'); for (const c of this.a.city.ch.values()) for (const t of c.shops || []) if (String(t.id) === k) return lv ? t.P?.T?.[lv] || null : t; return null; }
-  at_loot(k, op, d, s, a) { if (!d) return; const l = s.loot[k] ??= [0, 0], was = l[0]; for (const f in d) l[f] = d[f] ?? undefined; const t = this.tile(k); if (!t) return; if ((was & 1) !== (l[0] & 1) && String(t.id) === k) a.city.redo(t); a.shops.redraw(t); }
+  at_loot(k, op, d, s, a) { if (!d) return; const l = s.loot[k] ??= [0, 0], was = l[0]; for (const f in d) l[f] = d[f] ?? undefined; if (k[0] === '@' && 1 in d) a.restock.fresh(k.slice(1)); const t = this.tile(k); if (!t) return; if ((was & 1) !== (l[0] & 1) && String(t.id) === k) a.city.redo(t); a.shops.redraw(t); }
   at_wrecks(k, op, d, s) { if (d) { const l = s.wrecks[k] ??= []; for (const f in d) l[f] = d[f] ?? undefined; } }
   at_bands(k, op, d, s) { const B = s.bands ??= {}; if (op === '-') delete B[k]; else if (d) Net.set(B[k] ??= {}, d); }
   at_folk(k, op, d, s, a) { const F = s.folk ??= {}; if (op === '-') delete F[k]; else if (d) Net.set(F[k] ??= {}, d); if (a.panel === 'folk') a.draw(); }
