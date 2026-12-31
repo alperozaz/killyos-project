@@ -23,8 +23,8 @@ export class Net {
     const { hi } = line; Object.assign(this, { line, id: hi.id, name: hi.name, server: hi.server, link: hi.link || '', owner: hi.owner, guest: hi.guest, most: hi.most, dead: hi.dead, bed: hi.bed || null, notes: hi.notes || 0, keeperId: hi.keeper, keeper: hi.keeper === hi.id, rate: hi.rate, t: hi.clock.day * DAY + hi.clock.min, srv: hi.clock.day * DAY + hi.clock.min, tag: hi.id.toString(36) + Math.random().toString(36).slice(2, 6), ids: 0, rounds: ROUNDS.map(([t, c]) => ({ e: t, t: Math.random() * t, c })), pub: {}, pubT: 0, saveT: 3, ui: 0, uiT: 0, moveT: 0, zT: 0, near: 0, gone: [], shotT: {} });
     this.sh = new Shadow(); this.sh.start(hi.world); for (const p of hi.players) this.meet(p); for (const k in hi.world.bod) this.bod[k] = { i: hi.world.bod[k].i || {}, w: listOf(hi.world.bod[k].w || []) };
   }
-  // once the game stands
-  start() { if (!this.on) return; this.others = new Others(this.a, this); this.windows(); for (const p of this.who.values()) { this.others.dress(p); this.seated(p); } const { line } = this; for (const m of line.kept.splice(0)) this.hear(m); line.on = m => this.hear(m); line.off = () => this.cut(); if (line.shut) this.cut(); this.idle(); }
+  // once the game stands. Whoever is here alone writes down at once how things are, or the next one's game would do it for him
+  start() { if (!this.on) return; this.others = new Others(this.a, this); this.windows(); for (const p of this.who.values()) { this.others.dress(p); this.seated(p); } const { line } = this; for (const m of line.kept.splice(0)) this.hear(m); line.on = m => this.hear(m); line.off = () => this.cut(); if (line.shut) this.cut(); this.idle(); if (!this.who.size) this.look(1); }
   id_() { return this.tag + (this.ids++).toString(36); }
   send(o) { const w = this.line.ws; if (w.readyState === 1) w.send(JSON.stringify(o)); }
   ask(o, cb) { const q = ++this.q; this.waits.set(q, cb); this.send({ ...o, q }); }
