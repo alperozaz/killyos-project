@@ -142,19 +142,20 @@ export class Bandits {
   // ---------- eyes and ears ----------
   // everybody worth noticing: { me | p | q, x, z, y, name }
   folk() {
-    if (this.folkT === this.t) return this.folk_; this.folkT = this.t; const { a } = this, { me, net } = a, L = []; if (!me.dead && a.playing && !a.seats.hid) L.push({ me: 1, name: this.me_, x: me.p.x, z: me.p.z, y: me.p.y, v: me.wheels ? 9 : me.v, low: me.lie > .4 ? .35 : me.sneak ? .55 : 1, armed: a.raised && a.arms.k !== 'fists', gun: a.raised && !!WEAPONS[a.arms.k]?.gun, yaw: me.yaw, cab: me.cab, wheels: me.wheels, say: 'you' });
-    for (const p of net.mates) if (p.on && !(p.card.seat?.n > 100 && p.card.seat.c)) L.push({ p, name: p.name, x: p.x, z: p.z, y: p.y, v: p.v || 0, low: p.pose && p.pose.hipY < -.25 ? .55 : 1, armed: 0, gun: !!WEAPONS[p.card.sl?.[p.card.at]]?.gun, yaw: p.yaw || 0, cab: 0, wheels: !!p.card.seat }); return this.folk_ = L;
+    if (this.folkT === this.t) return this.folk_; this.folkT = this.t; const { a } = this, { me, net } = a, L = []; if (!me.dead && a.playing) L.push({ me: 1, hid: a.seats.hid, name: this.me_, x: me.p.x, z: me.p.z, y: me.p.y, v: me.wheels ? 9 : me.v, low: me.lie > .4 ? .35 : me.sneak ? .55 : 1, armed: a.raised && a.arms.k !== 'fists', gun: a.raised && !!WEAPONS[a.arms.k]?.gun, yaw: me.yaw, cab: me.cab, wheels: me.wheels, say: 'you' });
+    for (const p of net.mates) if (p.on) L.push({ p, hid: p.card.seat?.n > 100 && !!p.card.seat.c && a.net.vehicle(p.card.seat.of)?.k === 'van', name: p.name, x: p.x, z: p.z, y: p.y, v: p.v || 0, low: p.pose && p.pose.hipY < -.25 ? .55 : 1, armed: 0, gun: !!WEAPONS[p.card.sl?.[p.card.at]]?.gun, yaw: p.yaw || 0, cab: 0, wheels: !!p.card.seat }); return this.folk_ = L;
   }
   alive(f) { if (!f) return false; if (f.q) return f.q.st !== 'dead' && f.q.st !== 'leave' && f.q.st !== 'yield' && this.has(f.q); if (f.me) return !this.a.me.dead; return f.p.on && !f.p.dead; }
   has(q) { return q.man ? this.ids.get(q.id) === q : this.a.horde.list.includes(q); }
   // where the one he is after is now
-  at(f) { if (f.q) { f.x = f.q.x; f.z = f.q.z; f.y = f.q.g; f.v = f.q.v || 0; f.low = f.q.crawl || LOW[f.q.st] ? .6 : 1; } else { const n = this.folk().find(o => f.me ? o.me : o.p === f.p); if (n) Object.assign(f, { x: n.x, z: n.z, y: n.y, v: n.v, low: n.low, cab: n.cab, wheels: n.wheels, gun: n.gun }); } return f; }
+  at(f) { if (f.q) { f.x = f.q.x; f.z = f.q.z; f.y = f.q.g; f.v = f.q.v || 0; f.low = f.q.crawl || LOW[f.q.st] ? .6 : 1; } else { const n = this.folk().find(o => f.me ? o.me : o.p === f.p); if (n) Object.assign(f, { x: n.x, z: n.z, y: n.y, v: n.v, low: n.low, cab: n.cab, wheels: n.wheels, gun: n.gun, hid: n.hid }); } return f; }
   // is there nothing between his eyes and that place: no wall of a building, room, garage or palisade, no floor and no hill. From a tower he looks over the fence
   sees(q, x, z, y = q.g) {
     const { a } = this, { city } = a, l = hypot(x - q.x, z - q.z); if (abs(y - q.g) > 5 || a.toss.hazy(q.x, q.z, x, z)) return false; if (!q.up) { const A = city.room(q.x, q.z, .05, q.g), C = city.room(x, z, .05, y); if (A !== C && (A?.base || C?.base || A && C && root(A) === root(C)) && (!A || !C || root(A) !== root(C) || abs(y - q.g) > 2)) return false; if (!a.nav.sees(q.x, q.z, x, z)) return false; }
     if (!city.clear(q.x, q.z, x, z, 0, 0, q.up ? city.land(q.x, q.z) : q.g)) return false; for (let i = 1, n = min(9, Math.ceil(l / 5)); i < n; i++) { const t = i / n; if (city.land(lerp(q.x, x, t), lerp(q.z, z, t)) > lerp(q.g + 1.5, y + 1.2, t) + .25) return false; } return true;
   }
-  range(q, f) { const { horde } = this.a, night = horde.dark > .5 ? .5 : 1; return min(68, (30 + 22 * q.m.skill.eye) * night * (f.low ?? 1) * (f.wheels ? 1.35 : 1) * (this.a.weather?.now?.fog ? 1 - .5 * this.a.weather.now.fog : 1) * (q.up ? 1.3 : 1) * (q.act === 4 ? .12 : 1)); }
+  // shut in the back of a van he is out of everybody's sight (seats.js)
+  range(q, f) { if (f.hid) return 0; const { horde } = this.a, night = horde.dark > .5 ? .5 : 1; return min(68, (30 + 22 * q.m.skill.eye) * night * (f.low ?? 1) * (f.wheels ? 1.35 : 1) * (this.a.weather?.now?.fog ? 1 - .5 * this.a.weather.now.fog : 1) * (q.up ? 1.3 : 1) * (q.act === 4 ? .12 : 1)); }
   // one of his own stands in the way of the bullet
   mate(q, f, d) { const s = (f.x - q.x) / d, c = (f.z - q.z) / d; return q.band.q.some(o => { if (o === q || o.st === 'dead' || o.st === 'leave' || o.up || LOW[o.st]) return false; const u = (o.x - q.x) * s + (o.z - q.z) * c; return u > .4 && u < d - .3 && abs((o.x - q.x) * c - (o.z - q.z) * s) < .38; }); }
 
