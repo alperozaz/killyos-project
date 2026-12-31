@@ -163,7 +163,7 @@ export class Net {
   // what the others have to know to draw him. Only what is new is sent
   card(dt) {
     if ((this.pubT -= dt) > 0) return; this.pubT = .12; const { a } = this, { me, sim, arms, carry, drive } = a, s = sim.s, A = me.act, chop = A?.key === 'chop' ? s.slots.indexOf(sim.can('chop')) : -1; const o = {
-      look: a.look(), sl: s.slots.map(i => i ? i.k : 0), at: chop >= 0 ? chop : arms.held, h: a.holds || [], lug: s.lug ? isRoll(s.lug) ? `${s.lug.k}:${s.lug.c || ''}:${s.lug.p || 0}` : s.lug.k : 0, hp: round(s.hp * 20) / 20, wn: s.wounds.filter(w => !w.on).length, dw: s.wounds.filter(w => !w.clean).length, zz: A?.kind === 'sleep' ? 1 : 0, bed: A?.bed || A?.seat ? 1 : 0, away: this.hid > 20 ? 1 : 0,
+      look: a.look(), sl: s.slots.map(i => i ? i.p ? `${i.k}:${i.p}` : i.k : 0), at: chop >= 0 ? chop : arms.held, h: a.holds || [], lug: s.lug ? isRoll(s.lug) ? `${s.lug.k}:${s.lug.c || ''}:${s.lug.p || 0}` : s.lug.k : 0, hp: round(s.hp * 20) / 20, wn: s.wounds.filter(w => !w.on).length, dw: s.wounds.filter(w => !w.clean).length, zz: A?.kind === 'sleep' ? 1 : 0, bed: A?.bed || A?.seat ? 1 : 0, away: this.hid > 20 ? 1 : 0,
       seat: me.mode === 'ride' ? { k: 'bike', i: a.bs.indexOf(a.bike()) } : me.mode === 'drive' && drive.at ? { k: 'auto', i: drive.at.id } : me.mode === 'row' ? { k: 'boat' } : me.mode === 'roll' && s.roll ? { k: 'roll', t: { k: s.roll.k, c: s.roll.c, p: s.roll.p } } : me.mode === 'pass' ? { k: 'pass', ...me.host } : 0,
     }; const d = {}; let n = 0; for (const k in o) { const t = JSON.stringify(o[k]); if (this.pub[k] !== t) { this.pub[k] = t; d[k] = o[k]; n = 1; } } if (n) this.send({ k: 'me', o: d });
   }

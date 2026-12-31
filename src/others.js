@@ -85,7 +85,7 @@ export class Others {
   }
   // his weapons hang on him the way mine do on me
   arms(p, bare) {
-    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat; if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const k = !bare && card.sl?.[n]; return k && Object.hasOwn(a.props, k) ? { k } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed, card.seat?.k === 'auto' || card.seat?.of?.k === 'auto');
+    const { a } = this, { H, card } = p, F = p.F ??= Object.assign(Object.create(Arms.prototype), { a: { hero: H, props: a.props, sim: { s: { slots: [] } } }, hung: [null, null, null, null], ext: a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }), sat = !!card.seat; if (p.rearm || F.lookKey !== H.look || F.sat !== sat || F.bare !== bare) { p.rearm = 0; F.sat = sat; F.bare = bare; F.a.sim.s.slots = [0, 1, 2, 3].map(n => { const [k, c] = String(!bare && card.sl?.[n] || '').split(':'); return k && Object.hasOwn(a.props, k) ? { k, p: +c || 0 } : null; }); F.dress(); } F.show(card.at ?? -1, -1, card.bed, card.seat?.k === 'auto' || card.seat?.of?.k === 'auto');
   }
 
   // ---------- names over their heads ----------

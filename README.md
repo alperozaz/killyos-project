@@ -383,7 +383,9 @@ They need no fuel and make next to no noise: a bicycle is heard a few metres off
 | S or W again, high in the air | | backflip, frontflip |
 | C | manual, a grab in the air | wheelie, no hands in the air |
 
-Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
+Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood.
+
+A skateboard can hang at his side, in place 3 or 4, in a loop on the belt. With the board in his hand, 3 or 4 hangs it in a free place; the same key takes it in hand again, ready to ride. It can also be dragged there from the ground, a car boot or his hand, and the right-click menu of a board on the ground has it too. Both hands stay free, others see the board on him, and it stays on his body when he dies. It does not fit the bag or a cupboard. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
 
 ## Petrol stations
 
