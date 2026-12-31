@@ -50,7 +50,7 @@ export const ALSO = { knife: { cut: 1, edge: 1, grip: 1 }, axe: { up: 1, two: 1,
 export const GOODS = {
   r765: ['7.65 mm rounds', 'ammo', .008], r38: ['.38 rounds', 'ammo', .015], r45: ['.45 rounds', 'ammo', .021], r22: ['.22 rounds', 'ammo', .004], r556: ['5.56 mm rounds', 'ammo', .012], r39: ['7.62 × 39 rounds', 'ammo', .017],
   gren: ['Hand grenade', 'ammo', .45], stun: ['Stun grenade', 'ammo', .30], smoke: ['Smoke grenade', 'ammo', .50], gunkit: ['Gun cleaning kit', 'tool', .35], driver: ['Screwdriver', 'tool', .12], screw: ['Screws', 'raw', .006],
-  foul: ['Fouled spark plug', 'part', .06], mbatt: ['Motorcycle battery', 'part', 2.6], mflat: ['Flat motorcycle battery', 'part', 2.6], mchain: ['Drive chain', 'part', 1.4], carbv: ['Carburettor', 'part', 1.3], carba: ['Throttle body', 'part', .9],
+  foul: ['Fouled spark plug', 'part', .06], mbatt: ['Motorcycle battery', 'part', 2.6], towrope: ['Tow rope', 'part', 2.2], mflat: ['Flat motorcycle battery', 'part', 2.6], mchain: ['Drive chain', 'part', 1.4], carbv: ['Carburettor', 'part', 1.3], carba: ['Throttle body', 'part', .9],
   corn: ['Canned sweetcorn', 'food', .35], chick: ['Canned chickpeas', 'food', .45], dolma: ['Tinned dolma', 'food', .40], jam: ['Jar of jam', 'food', .45], halva: ['Halva', 'food', .30], soup: ['Packet soup', 'food', .07],
 };
 Object.assign(GOODS, STUFF, WARES);

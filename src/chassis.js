@@ -36,7 +36,7 @@ export class Chassis {
     const t = this.a.clock(); if (c.ld && t - c.ld.t < .7) return c.ld; const { a } = this, s = a.sim.s, S = SPEC[c.k], K = body(c.k), wb = K.axle[0] - K.axle[1]; let F = 0, R = 0; const add = (kg, z) => { const u = clamp((z - K.axle[1]) / wb, -.35, 1.2); F += kg * u; R += kg * (1 - u); };
     if (c.auto && a.cars.key) { const back = K.bed ? (K.bed[0] + K.bed[1]) / 2 : K.axle[1] - .35, q = s.box[a.cars.key(c, { id: 'boot' })]; if (q) { for (const w of a.cars.big(q)) add(LUGS[w.k] ? partKg(w) || LUGS[w.k].kg[0] + LUGS[w.k].kg[1] * (w.l || 0) : 0, back); for (const i in q.i || {}) add((KG[i] || .3) * q.i[i], back); }
       for (const i of a.haul?.on?.(c) || []) add(s.bikes[i].model === 'alpx' ? 150 : 270, a.haul.spot(c, s.bikes[i].nth || 0)[2]); for (const n of a.seats.taken(c)) add(80, n > 100 ? back : 0); if (a.me.bed && a.bed.car === c) add(80, a.me.bed.z); for (const g in c.auto.kit || {}) { const P = KIT[c.auto.kit[g]]; if (P) add(P.kg * .7, P.at === 'hood' ? K.axle[0] : P.at === 'boot' ? K.axle[1] : 0); } }
-    const M = 1150 * S.kg, kg = F + R, w = 2 * PI * this.hang(c)[0], s0 = G / (w * w); return c.ld = { t, kg, m: kg / M, f: clamp(2 * F / M * s0, -.02, .10), r: clamp(2 * R / M * s0, -.02, .13) };
+    const rope = a.mire.link(c), M = 1150 * S.kg, kg = F + R, w = 2 * PI * this.hang(c)[0], s0 = G / (w * w); return c.ld = { t, kg, m: kg / M + (rope && !rope.c.by ? SPEC[rope.c.k].kg / S.kg * .8 : 0), f: clamp(2 * F / M * s0, -.02, .10), r: clamp(2 * R / M * s0, -.02, .13) };
   }
   hang(c) { const H = HANG[c.k], q = c.auto?.kit?.susp; return q === 'low' ? [H[0] * 1.35, .42, .06, .07, H[4] - .05] : q === 'lift' ? [H[0] * .92, H[1], H[2] + .07, H[3] + .09, H[4] + .10] : H; }
   // ---------- the springs ----------
@@ -49,7 +49,7 @@ export class Chassis {
   spring(c, dt, ax = 0, ay = 0) {
     const { city, cars } = this.a; if (!city.square(c.x, c.z)?.plan) return; const [hz, z0, up, down, h] = this.hang(c), P = this.spots(c), L = this.load(c), w = 2 * PI * hz, k = w * w, s0 = G / k, wb = P[0][1] - P[1][1], pf = -P[1][1] / wb / 2, pr = P[0][1] / wb / 2, kp = (wb / 2) ** 2 * .95, kr = .46, D = 2 * z0 * w, sp = abs(c.v || 0), own = this.own(c);
     const G4 = c.g4; if (!G4 || hypot(c.x - c.gx, c.z - c.gz) > 5) { this.settle(c); const m = P.map(([x, z]) => { const [X, Z] = cars.world(c, x, z); return city.floor(X, Z, c.y + .5); }); if (G4) c.y = (m[0] + m[1] + m[2] + m[3]) / 4; c.g4 = P.map(([x, z]) => { const [X, Z] = cars.world(c, x, z); return city.floor(X, Z, c.y + .5); }); }
-    P.forEach(([x, z], i) => { const [X, Z] = cars.world(c, x, z), r = sp > .05 ? this.ground(X, Z, c.y, own).rough : null; let g = city.floor(X, Z, c.y + .5); if (r !== null) c.b4 = Object.assign(c.b4 || [0, 0, 0, 0], { [i]: bumps(X, Z, r) }); g += c.b4?.[i] || 0; if (c.y - g > 6) g = c.y - 6; c.g4[i] = damp(c.g4[i], g, 12 + sp * 5, dt); });
+    P.forEach(([x, z], i) => { const [X, Z] = cars.world(c, x, z), r = sp > .05 ? this.ground(X, Z, c.y, own).rough : null; let g = city.floor(X, Z, c.y + .5); if (r !== null) c.b4 = Object.assign(c.b4 || [0, 0, 0, 0], { [i]: bumps(X, Z, r) }); g += (c.b4?.[i] || 0) - (c.dug || 0) * (i % 2 ? .19 : .16); if (c.y - g > 6) g = c.y - 6; c.g4[i] = damp(c.g4[i], g, 12 + sp * 5, dt); });
     c.gx = c.x; c.gz = c.z; const n = max(1, Math.ceil(dt / .008)), q = dt / n; let y = c.y + .01, tip = c.tip, bank = c.bank, vy = c.vy || 0, vt = c.vt || 0, vb = c.vb || 0, on = 0, hit = 0; const F = [0, 0, 0, 0];
     for (let s = 0; s < n; s++) {
       let fy = 0, ft = 0, fb = 0; on = 0; for (let i = 0; i < 4; i++) {
@@ -62,7 +62,7 @@ export class Chassis {
   }
   // how far each wheel hangs down or is pushed up now. Also for a car somebody else drives, from nothing but where it is
   wheels(c, look) {
-    const [, , up, down] = this.hang(c), P = this.spots(c), { city, cars } = this.a, o = c.up4 ??= [0, 0, 0, 0]; P.forEach(([x, z], i) => { let g = c.g4?.[i]; if (look || g === undefined) { const [X, Z] = cars.world(c, x, z); g = city.floor(X, Z, c.y + .5); } o[i] = clamp(g - (c.y + .01 - z * c.tip + x * c.bank), -down, up + .02); });
+    const [, , up, down] = this.hang(c), P = this.spots(c), { city, cars } = this.a, o = c.up4 ??= [0, 0, 0, 0]; P.forEach(([x, z], i) => { let g = c.g4?.[i]; if (look || g === undefined) { const [X, Z] = cars.world(c, x, z); g = city.floor(X, Z, c.y + .5) - (c.dug || 0) * (i % 2 ? .19 : .16); } o[i] = clamp(g - (c.y + .01 - z * c.tip + x * c.bank), -down, up + .02); });
   }
   // ---------- sliding ----------
   // the car has turned by a. What it had of speed goes on the way it went, and the tyres pull it round, as hard as they hold: hold in m/s2
