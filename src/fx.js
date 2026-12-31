@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvas, rng, toTex } from './tex.js';
 const { PI, sin, cos, min, max, random } = Math;
-const PAL = { blood: ['#4a0b09', '#6b110d', '#33100c'], wood: ['#8d6a42', '#6b4b2c', '#a98a5e'], metal: ['#8b8f93', '#5a5d60', '#c9a24a'], dust: ['#6b6152', '#544b3e', '#7b715f'], leaf: ['#3f5a2c', '#5a7238', '#6b4b2c'], brass: ['#c9a24a'], glass: ['#a9bcc0', '#d5e0e0', '#7f9296'], water: ['#aebfbf', '#8ea3a4', '#cfdada'] };
+const PAL = { blood: ['#4a0b09', '#6b110d', '#33100c'], wood: ['#8d6a42', '#6b4b2c', '#a98a5e'], metal: ['#8b8f93', '#5a5d60', '#c9a24a'], dust: ['#6b6152', '#544b3e', '#7b715f'], mud: ['#3b2d20', '#2c2118', '#4a3a29'], leaf: ['#3f5a2c', '#5a7238', '#6b4b2c'], brass: ['#c9a24a'], glass: ['#a9bcc0', '#d5e0e0', '#7f9296'], water: ['#aebfbf', '#8ea3a4', '#cfdada'] };
 export class Fx {
   // land: height of the ground at (x, z), near height y
   constructor(scene, land = () => 0) {
