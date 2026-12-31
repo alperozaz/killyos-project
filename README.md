@@ -25,6 +25,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/coachwork.js` | The cars themselves: bodies, glass, seats, and every door, lid and tailgate as a part that swings |
 | `src/things.js` | Everything that furnishes a named place: grandstands, start gate, parasols, jumps, cannons, tents, kiosks |
 | `src/ahead.js` | Finds the road in front of the bike; whatever hides it from the camera opens up |
+| `src/veil.js` | Works out who stands behind a building, seen from the camera, so that it turns see-through round him |
 | `src/blocks.js`, `src/facade.js` | Building outlines to walls, roofs and shopfronts; the wall and shelf textures |
 | `src/shops.js`, `src/goods.js` | Shop interiors, windows and shutters; which aisle belongs to which trade, and the shape of every product. What stands on a shelf is what a search finds |
 | `src/home.js` | Dwellings: which house has a front door that opens, its rooms and furniture, where the door stands |
@@ -402,6 +403,8 @@ All of it is decoration. Every player's game makes its own, nothing is sent, and
 He wears what he owns: two long weapons slung at the shoulders, two one-handed ones at the sides, on keys 1 to 4 and in the boxes bottom right. Spares hang on the garage wall; anywhere else a weapon with no free place ends up on the ground. Fuel lives in jerrycans. A can goes in the left hand, which leaves the right one free for a pistol or a wrench, and it can be poured into a motorcycle or the generator, or tied behind a saddle. Long guns and the bat hang barrel down. Siphoning needs a can within reach. Crates and tyres take both arms.
 
 ## Inside and out of sight
+
+A building between the camera and somebody turns see-through round him: him, his friends, and the people and the dead he can see. It does so only while they really are behind it, and it never shows its rooms that way. Those are seen by going in, or through a window or a door.
 
 Inside the garage or any shop, the walls on the camera's side drop to a stub, along with the building above and anything standing in front; turning the view swaps which walls are down. What the hero has no line of sight to goes dark, and the living dead there are not drawn until a window or doorway shows them. It works both ways: the dead see in through glass and bare windows. Three boards on a window or a closed shutter block the view. The dark is lifted while riding, in build mode and in the motorcycle screen; first person needs none.
 
