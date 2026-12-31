@@ -26,7 +26,7 @@ export class Fallen {
   shed(K) { K.geo.dispose(); K.mat.map?.dispose(); K.mat.dispose(); }
   // his weapons hang on it the way they did on him
   arm(q, p) {
-    const F = Object.assign(Object.create(Arms.prototype), { a: { hero: { rig: q.b.rig, body: q.b.m, look: q.K.look, group: q.b.g }, props: this.a.props, sim: { s: { slots: [0, 1, 2, 3].map(i => { const w = p.b.w?.[i]; return w && Object.hasOwn(this.a.props, w.k) ? { k: w.k } : null; }) } } }, hung: [null, null, null, null], ext: this.a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }); this.bare(q); if (!F.a.sim.s.slots.some(Boolean)) return; q.F = F; F.dress(); F.show(-1, -1, 0);
+    const F = Object.assign(Object.create(Arms.prototype), { a: { hero: { rig: q.b.rig, body: q.b.m, look: q.K.look, group: q.b.g }, props: this.a.props, sim: { s: { slots: [0, 1, 2, 3].map(i => { const w = p.b.w?.[i]; return w && Object.hasOwn(this.a.props, w.k) ? { k: w.k, p: +w.p || 0 } : null; }) } } }, hung: [null, null, null, null], ext: this.a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }); this.bare(q); if (!F.a.sim.s.slots.some(Boolean)) return; q.F = F; F.dress(); F.show(-1, -1, 0);
   }
   bare(q) { if (!q.F) return; for (const h of q.F.hung) if (h) { h.g.removeFromParent(); h.strap?.removeFromParent(); } q.F = null; }
   // he is still lying there himself: until he has a bed the body is his, unless it is time for it to get up

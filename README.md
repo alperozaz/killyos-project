@@ -85,6 +85,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
 | `src/death.js` | The choice after dying, the wait in bed, the bed that is his own |
+| `src/seats.js` | Which seat a door leads to, moving over, the back of a van and the aisle of a bus |
+| `src/restock.js` | Loot that comes back after a game week, and what stays |
 | `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
 | `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
 | `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
@@ -241,6 +243,12 @@ Every container opens the same window: what is inside on the left, what he has o
 
 He carries 26 kg at most and slows down above 14. A bag on his back adds to that: 5 kg for one knotted from a curtain or a bed sheet, 6 for a school bag, 7 for one he has sewn, 8 for a backpack, 11 for a duffel bag, 16 for a hiking pack. The garage shelves hold any amount; crafting, repairs and building use the shelves and the bag together while he is on his own ground, and only the bag elsewhere. Anything put down away from home lies there as a heap.
 
+### Loot comes back
+
+A game week after a place was first searched it fills again: houses, shops, market stalls, the cars in the street and the tanks of the petrol stations. It brings other things than the last time, about as many. It waits until nobody is within 45 metres, so shelves never fill before anyone's eyes.
+
+What somebody put away himself stays where it is, for as long as it lies there. The house he uses as his shelter, a building he has built on or furnished, and vehicles he has driven are left alone. Forced doors and broken windows stay as they are. In a shared world everyone finds the same things, and one game does the filling for all. In a world from before this version nobody can tell any more what in a half-full cupboard was put there by hand, so all of that stays; emptied ones fill. Wrecks and bandit bases have their own rhythm. `src/restock.js` does it.
+
 ## Houses
 
 About half the houses and flats at street level can be entered: some stand open, some are locked and take a crowbar (quiet) or his shoulder (heard 22 m off), the rest are blocked up. A building that can be entered can be entered whole. Its rooms fill the outline it has on the map, and every storey seen from the street is there, joined by stairs. Small houses keep one family on all floors, bigger ones have a flat or two on each landing, and over a shop there may be flats, offices or its own store.
@@ -326,6 +334,16 @@ The noise is made where the thing lands, so the dead go there, and those who hav
 
 ## Cars and motorcycles
 
+### Doors, seats and the back of a van
+
+- **The door he uses is where he sits.** The driver's door puts him at the wheel, the one across from it in the passenger seat, a back door in the back. He gets out on the same side. The list on F moves him to another seat without getting out, behind the wheel too. With friends, somebody who opens the door of a taken seat gets the nearest free one.
+- **Into the back of a van.** "Climb in" at the back doors, with a right click or by holding F. He walks about in there, stooped, round whatever is loaded, and up to four people fit in while somebody drives. Space pulls the doors shut and opens them again. F gets him out.
+- **With the doors shut** neither the dead nor bandits see him, and rain and wind stay out. The dead who have heard him beat on the metal, and after a while they have the doors open.
+- **Sleeping there.** With a bedroll in the van, in his bag or on his back he can lie down, as well rested as in a bed. The doors have to be shut, and there has to be room between the things in there.
+- **In a bus** he can stand up from his seat, walk down the aisle and lay the bedroll there. It has windows, so he is seen.
+
+`src/seats.js` does all of this.
+
 Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. A look under the bonnet opens the bonnet sheet (below). An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
 
 Eighteen motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
@@ -383,7 +401,9 @@ They need no fuel and make next to no noise: a bicycle is heard a few metres off
 | S or W again, high in the air | | backflip, frontflip |
 | C | manual, a grab in the air | wheelie, no hands in the air |
 
-Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
+Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood.
+
+A skateboard can hang at his side, in place 3 or 4, in a loop on the belt. With the board in his hand, 3 or 4 hangs it in a free place; the same key takes it in hand again, ready to ride. It can also be dragged there from the ground, a car boot or his hand, and the right-click menu of a board on the ground has it too. Both hands stay free, others see the board on him, and it stays on his body when he dies. It does not fit the bag or a cupboard. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
 
 ## Petrol stations
 

@@ -54,7 +54,7 @@ export class Roll {
   // drop: leave it lying, hand: up into his hand
   leave(drop) {
     const { a, q } = this, t = this.it, { me, sim, city, anim, snd } = a; if (!t) return; if (me.mode === 'roll' && !drop) { if (abs(q.v) > (t.k === 'skate' ? 2.6 : 1.2)) return a.toast('Stop first.'); if (q.air) return; } sim.s.roll = null; this.co = this.tr = this.fl = null; const Y = me.mode === 'roll' ? q : { x: me.p.x, y: me.p.y, z: me.p.z, yaw: me.yaw };
-    if (t.k === 'skate' && !drop && !sim.s.lug) { sim.s.lug = t; me.p.set(Y.x, city.floor(Y.x, Y.z, Y.y), Y.z); me.yaw = Y.yaw; snd.play('wood', .7); a.carry.now = ''; }
+    if (t.k === 'skate' && !drop && !sim.s.lug) { sim.s.lug = t; me.p.set(Y.x, city.floor(Y.x, Y.z, Y.y), Y.z); me.yaw = Y.yaw; snd.play('wood', .7); a.carry.now = ''; const T = (sim.s.tr ??= {}).told ??= {}; if (!T.side && !(sim.s.slots[2] && sim.s.slots[3])) { T.side = 1; a.toast(a.coarse ? 'Tap an empty box for his side to hang the board there.' : '3 or 4 hangs the board at his side. The same key takes it in hand again.'); } }
     else { const s = t.k === 'cycle' ? .46 : .32, p = { x: Y.x + cos(Y.yaw) * s, z: Y.z - sin(Y.yaw) * s, y: Y.y }; a.world.collide(p, .27, a.bikeCircles(), 0, 99); Object.assign(t, { x: Y.x, y: city.floor(Y.x, Y.z, Y.y), z: Y.z, a: +wrap(Y.yaw).toFixed(3) }); if (drop && t.k === 'cycle') t.l = 1; sim.s.things.push(t); if (me.mode === 'roll') { me.p.set(p.x, city.floor(p.x, p.z, Y.y), p.z); me.yaw = Y.yaw; } snd.play('set', .5); }
     if (me.mode === 'roll') { me.mode = 'free'; me.v = 0; me.act = null; } a.save();
   }

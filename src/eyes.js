@@ -8,7 +8,7 @@ const SKY = [[0, 0x04060c, 0x0f1826, .25], [5, 0x060a13, 0x16233a, .3], [6.5, 0x
 // looking down at himself: how the body leans (hips forward, spine, hips tilted, boots forward), how far the eyes slip back and up, and how far
 // out what he holds is held. First his chest comes into view, further down the belt, the legs and the boots; sitting, his arms, his lap and his knees
 const DOWN = { foot: [[.26, -.70, -.10, .12, .05, .06, .15], [.30, -.16, -.17, .55, -.14, .05, .34]], low: [[.24, -1.10, -.20, .10, .04, .06, .20], [.24, -.95, -.20, .20, -.05, .06, .26]], sit: [[0, -.15, 0, 0, -.07, .01, 0], [0, -.15, 0, 0, -.13, .02, 0]], none: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] };
-const sat = me => me.wheels || me.mode === 'row';
+const sat = me => (me.wheels || me.mode === 'row') && !(me.host?.n > 100);
 export class Eyes {
   constructor(a, canvas) {
     Object.assign(this, { a, V: canvas, want: 0, on: 0, pitch: 0, off: 0, still: 9, had: 0, back: 0, idle: 0, bare: 0, roll: 0, y: null, kick: 0, loose: 0, edge: 0, at: new THREE.Vector3(), v: new THREE.Vector3(), local: [0, 1.69, .11], fov: 64 }); this.cam = new THREE.PerspectiveCamera(64, 1, .045, 900); this.cam.rotation.order = 'YXZ';

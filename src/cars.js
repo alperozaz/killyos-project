@@ -62,13 +62,13 @@ export class Cars {
   rec2(c) { return this.s.loot['c' + c.id]?.[0] || 0; }
   label(c, p) {
     if (c.wreck === undefined && this.a.keys_.shut(c)) return `The ${NAME[c.k]} is locked`;
-    if (c.by) return `Get in beside ${this.a.net.called(c.by)}`;
-    const n = NAME[c.k], r = this.s.loot['c' + c.id], done = r?.[1] || 0; if (p.id === 'roof') return this.on(c, 'roof') === 'rbox' ? `Open the roof box${this.known(c, p) === 0 ? ', empty' : ''}` : `Roof rack: ${told({}, this.s.box[this.key(c, p)]?.w || []) || 'nothing on it'}`; if (p.id === 'hood') return this.a.drive.seen(c) ? `Under the bonnet: ${this.a.drive.state(c)}` : `Look under the bonnet of the ${n}`; if (this.rideable(c, p)) return `Get in the ${n}`; if (p.id === 'flap') return `Siphon the ${c.wreck !== undefined ? 'wreck' : n} (about ${this.fuel(c).toFixed(1)} L)`; const kept = this.s.box['c' + c.id + (p.id === 'boot' ? 'b' : 'd')];
+    if (c.by) return p.id === 'boot' && this.a.seats.has(c) ? `Climb in the back of the ${NAME[c.k]}` : `Get in ${p.i ? 'behind' : 'beside'} ${this.a.net.called(c.by)}`;
+    const n = NAME[c.k], r = this.s.loot['c' + c.id], done = r?.[1] || 0; if (p.id === 'roof') return this.on(c, 'roof') === 'rbox' ? `Open the roof box${this.known(c, p) === 0 ? ', empty' : ''}` : `Roof rack: ${told({}, this.s.box[this.key(c, p)]?.w || []) || 'nothing on it'}`; if (p.id === 'hood') return this.a.drive.seen(c) ? `Under the bonnet: ${this.a.drive.state(c)}` : `Look under the bonnet of the ${n}`; if (this.rideable(c, p)) return p.i || p.s < 0 ? c.k === 'bus' ? 'Get on the bus' : `Get in the ${p.i ? 'back' : 'passenger seat'} of the ${n}` : `Get in the ${n}`; if (p.id === 'flap') return `Siphon the ${c.wreck !== undefined ? 'wreck' : n} (about ${this.fuel(c).toFixed(1)} L)`; const kept = this.s.box['c' + c.id + (p.id === 'boot' ? 'b' : 'd')];
     if (c.wreck !== undefined) return this.s.box[c.id] || this.a.yard.left(c.wreck) ? 'Open the boot of the wreck' : 'The wreck is stripped bare'; const crow = this.a.sim.worn('crowbar'), e = kept ? '' : done & (p.id === 'boot' ? 2 : 1) ? ', empty' : '';
     if (p.id === 'door') return this.shutTight(c) ? crow ? `Pry the ${n} open` : `Smash the ${n}'s window` : `Open the ${n} door${e}`; if (OPEN.has(c.k)) return `Drop the tailgate${e}`; const w = BACK[c.k] || 'the boot'; return !this.shutTight(c) || this.rec2(c) & 2 ? `Open ${w}${e}` : crow ? `Pry ${w} open` : `${w === 'the boot' ? 'The boot is' : 'The back doors are'} locked. Get in at the front, or bring a crowbar`;
   }
-  // a front door he has been through already: from now on it is there to get in by
-  rideable(c, p) { return p.id === 'door' && !p.i && c.wreck === undefined && !this.shutTight(c) && (!!c.auto || this.known(c, p) !== undefined); }
+  // a door he has been through already: from now on it is there to get in by
+  rideable(c, p) { return p.id === 'door' && c.wreck === undefined && !this.shutTight(c) && (!!c.auto || this.known(c, p) !== undefined); }
   // ---------- for the list of choices ----------
   title(c, p) { const n = NAME[c.k]; if (p.id === 'hood') return cap(`${n}, under the bonnet`); if (p.id === 'roof') return cap(`${n}, roof ${this.on(c, 'roof') === 'rbox' ? 'box' : 'rack'}`); return cap(c.wreck !== undefined ? 'boot of the wreck' : p.id === 'door' ? `${n}, ${p.i ? 'back' : 'front'} door` : `${n}, ${{ van: 'back doors', truck: 'tailgate', pickup: 'tailgate' }[c.k] || 'boot'}`); }
   isOpen(c, p) { const L = this.live.get(c.id); return !!L && this.parts(L, p).some(d => d.to); }
@@ -95,7 +95,7 @@ export class Cars {
   // ---------- doing it ----------
   // how: smash or pry, when he has been told which
   use({ c, p, how }) {
-    if (c.by) return this.a.hop({ k: 'auto', i: c.id }, c);
+    if (c.by) return p.id === 'boot' && this.a.seats.has(c) ? this.a.seats.enter(c) : this.a.seats.get(c, p.id === 'door' ? p : null);
     const { a } = this, { me, sim, toast, snd, horde, fx } = a, n = NAME[c.k], wreck = c.wreck !== undefined; if (p.id === 'roof') return this.on(c, 'roof') === 'rbox' ? a.go(p.stand, () => this.inside(c, p)) : a.list({ id: 'car', c, p }); if (p.id === 'hood') return a.drive.seen(c) ? this.hoodUp(c) ? a.list({ id: 'car', c, p }) : a.go(p.stand, () => { this.lift(c); a.free(); a.list({ id: 'car', c, p }); }) : a.drive.check(c); if (how === 'in' || !how && this.rideable(c, p)) return a.drive.enter(c, p); if (p.id === 'flap') { const r = wreck ? this.s.wrecks[c.wreck] : this.rec(c); return a.yard.siphon(p.x, p.z, r[2], l => { r[2] = l < .05 ? 0 : l; }, wreck ? 8 : 7, p.stand); }
     if (wreck && !this.s.box[c.id] && !a.yard.left(c.wreck)) return toast('Nothing left. Someone might leave more in a few days.'); const back = p.id === 'boot', shut = !wreck && !(back && OPEN.has(c.k)) && this.shutTight(c) && !(back && this.rec2(c) & 2), crow = how !== 'smash' && sim.worn('crowbar'); if (shut && back && !crow) return toast(`${c.k === 'van' ? 'The back doors are' : 'The boot is'} locked. Get in at the front and pull the release, or pry it with a crowbar.`, 1);
     // on the side of the door he is closest to, out of its way as it swings
@@ -136,7 +136,7 @@ export class Cars {
     const { a } = this, { carry, toast, snd } = a, s = this.s, t = s.lug; if (!t) return; const n = carry.name(t), full = `No room left ${this.into(c, p)} for the ${n}.`; if (this.barred(c, p)) return this.use({ c, p }); if (!this.room(c, t, undefined, p)) return toast(full, 1);
     this.tail(c, p, (L, off) => {
       const key = this.key(c, p), new_ = !s.box[key], b = this.goods(c, p); if (s.lug !== t || !this.room(c, t, b, p)) { toast(full, 1); return 0; } const found = new_ && told(b.i, b.w); this.fill(c); const o = this.bay(c, [...this.big(b), t], p).list.find(o => o.t === t), [x, y, z] = this.at(c, o); let done = 0; carry.grasp(t, x, y, z);
-      a.perform('lift', { laying: 1, off, tick: () => { if (done || a.me.act.t < LIFT) return; done = 1; if (s.lug !== t) return; const g = carry.mesh.get(t), from = g && [g.position.clone(), g.quaternion.clone()]; s.lug = null; for (const k of ['x', 'y', 'z', 'a']) delete t[k]; b.w.push(t); s.box[key] = b; if (c.wreck === undefined) this.rec(c)[1] &= ~this.bit(p); this.fill(c, from && { t, from }); snd.play('set'); if (t.l > 1) snd.play('slosh', .6); a.horde.noise(x, z, 4); }, end: () => { a.free(); toast(`The ${n} is ${this.into(c, p)}.${found ? ` Already in there: ${found}.` : ''}`); a.draw(); a.save(); } });
+      a.perform('lift', { laying: 1, off, tick: () => { if (done || a.me.act.t < LIFT) return; done = 1; if (s.lug !== t) return; const g = carry.mesh.get(t), from = g && [g.position.clone(), g.quaternion.clone()]; s.lug = null; for (const k of ['x', 'y', 'z', 'a']) delete t[k]; b.w.push(t); s.box[key] = b; a.restock.his(key); if (c.wreck === undefined) this.rec(c)[1] &= ~this.bit(p); this.fill(c, from && { t, from }); snd.play('set'); if (t.l > 1) snd.play('slosh', .6); a.horde.noise(x, z, 4); }, end: () => { a.free(); toast(`The ${n} is ${this.into(c, p)}.${found ? ` Already in there: ${found}.` : ''}`); a.draw(); a.save(); } });
     });
   }
   // and out again
