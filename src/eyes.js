@@ -40,6 +40,8 @@ export class Eyes {
     const { a } = this, on = this.want && ok ? 1 : 0; if (on === this.on) return; this.on = on; this.sky.visible = !!on; a.hero.faceless(on); a.hero.bow = this.row = null; this.wide = 0; document.body.classList.toggle('eyes', !!on); const { view, me } = a;
     if (on) { view.yaw = view.goal = me.yaw + PI; this.pitch = sat(me) ? -.17 : 0; this.off = 0; this.y = null; this.grab(); } else { this.let_go(); this.back = 0; this.fog.near = 1e6; this.fog.far = 2e6; view.goal = Math.round((view.yaw - PI / 4) / (PI / 2)) * PI / 2 + PI / 4; view.yaw = view.goal; view.c.set(me.p.x, me.p.y + .95, me.p.z); }
   }
+  // a number that is none would stay in here for good, since each of these follows from the last
+  sane() { for (const [k, d] of [['pitch', 0], ['off', 0], ['roll', 0], ['fov', 64], ['ox', 0], ['oy', 0], ['wide', 0], ['arm', 0], ['pump', 0]]) if (Number.isNaN(this[k])) this[k] = d; if (Number.isNaN(this.y)) this.y = null; if (this.row?.some(Number.isNaN)) this.row = null; }
   // where the hands hang from, in his own space, with the little swing of a walk
   sway(me) { const [x, y, z] = this.local, k = min(1, me.v / 3) * (this.a.calm ? .3 : 1), p = me.phase * PI * 2; return [x + sin(p) * .011 * k, y + abs(cos(p)) * .012 * k - .006 * k, z]; }
   // before the hero moves: turn the view by what the mouse did
