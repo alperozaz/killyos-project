@@ -96,7 +96,7 @@ export class Carry {
   from_(t, P, yaw) { const { mesh } = this; let g = mesh.get(t); if (!g) { mesh.set(t, g = this.model(t.k, t)); this.a.scene.add(g); } g.position.set(...P); g.rotation.set(0, yaw, 0); this.s.lug = t; this.last = t; this.now = 'boot'; this.took(); }
   // a weapon needs a free place; without one it changes places with what hangs there
   // -1: there is a free place for it. -2: there is not, but it goes into the bag
-  swapFor(k) { const S = this.s.slots, set = WEAPONS[k].long ? [0, 1] : [2, 3]; return set.some(n => !S[n]) ? -1 : this.a.sim.fits(k) ? -2 : set.includes(this.s.at) ? this.s.at : set[0]; }
+  swapFor(k) { const S = this.s.slots, set = WEAPONS[k].long ? [0, 1] : [2, 3]; return set.some(n => !S[n]) ? -1 : this.a.sim.fits(k) && !WEAPONS[k].play ? -2 : set.includes(this.s.at) ? this.s.at : set[0]; }
   pickText(t) { if (!WEAPONS[t.k]) return `Pick up the ${this.text(t)}`; const n = this.swapFor(t.k); return n < 0 ? `Take the ${this.name(t)}` : `Swap the ${WEAPONS[this.s.slots[n].k].name.toLowerCase()} for the ${this.name(t)}`; }
 
   // ---------- doing it ----------
@@ -141,7 +141,7 @@ export class Carry {
     world.collide(q, r, [...a.bikeCircles(), ...(K ? this.circles(t) : [])]); const dx = q.x - me.p.x, dz = q.z - me.p.z; if (hypot(dx, dz) > (K?.w ? .75 + K.d / 2 : .85) || a.sight.ray(me.p.x, me.p.z, dx, dz) < 1) { q.x = me.p.x; q.z = me.p.z; } return { x: q.x, y: city.floor(q.x, q.z, me.p.y), z: q.z, a: K?.w && !K.flat ? me.yaw + PI : K?.roll === 1 ? me.yaw + PI / 2 : me.yaw };
   }
   // something new in the world, at his feet
-  add(t) { if (WEAPONS[t.k]?.board) { t.k = 'skate'; delete t.e; } if (t.x === undefined) { const p = this.place(t, this.s.things.length % 2 ? 1 : -1); Object.assign(t, p); } this.s.things.push(t); return t; }
+  add(t) { if (WEAPONS[t.k]?.board) { t.k = 'skate'; if (!(t.e < 1)) delete t.e; } if (t.x === undefined) { const p = this.place(t, this.s.things.length % 2 ? 1 : -1); Object.assign(t, p); } this.s.things.push(t); return t; }
   // gone from the ground; what stood on it comes down
   lose(t) { const T = this.s.things, i = T.indexOf(t); if (i < 0) return; T.splice(i, 1); const h = LUGS[t.k]?.h; if (h) for (const o of T) if (o.y > t.y + .02 && o.y < t.y + 1.4 && hypot(o.x - t.x, o.z - t.z) < .25) o.y = max(t.y, o.y - h); }
   circles(not) { const { x, z } = this.a.me.p, o = []; for (const t of this.s.things) { const K = LUGS[t.k]; if (!K || K.flat || t === not || abs(t.y - this.a.me.p.y) > 2 || abs(t.x - x) > 6 || abs(t.z - z) > 6) continue; if (!K.w || abs(K.w - K.d) < .1) { o.push([t.x, t.z, K.r]); continue; } const l = max(K.w, K.d), r = min(K.w, K.d) / 2, n = Math.ceil((l - 2 * r) / (r * 1.2)), A = (t.a || 0) + (K.w > K.d ? PI / 2 : 0); for (let i = 0; i <= n; i++) { const e = (i / n - .5) * (l - 2 * r); o.push([t.x + sin(A) * e, t.z + cos(A) * e, r]); } } return o; }
@@ -160,7 +160,7 @@ export class Carry {
   // where the thing in his arms is just now
   where() { const { me } = this.a, A = me.act; return me.mode === 'act' ? A.key === 'pour' ? 'pour' : A.key === 'lift' ? 'hand' : 'floor' : me.mode === 'clip' || me.mode === 'dead' || me.wheels ? 'floor' : 'hand'; }
   // low: a chest or a chair is held further down when he looks out of his own eyes, or he would see nothing else. Between the shelves of a bookcase he can see
-  hold(eye) { const { me } = this.a, K = LUGS[this.lug.k]; return { low: eye && K.w && K.h < 1 ? max(.10, min(.28, (this.lug.k === 'fchair' ? .85 : K.h) / 2 - .15)) : 0, two: HUG[this.lug.k] || 0, w: this.w, kg: this.kg, eye, phase: me.phase, v: me.v }; }
+  hold(eye) { const { me } = this.a, K = LUGS[this.lug.k]; return { low: eye && K.w && K.h < 1 ? max(.10, min(.28, (this.lug.k === 'fchair' ? .85 : K.h) / 2 - .15)) : 0, two: HUG[this.lug.k] || 0, w: this.w * (1 - (this.a.arms.up || 0)), kg: this.kg, eye, phase: me.phase, v: me.v }; }
   update(dt) {
     const { a, s, mesh } = this, { me, hero, scene, city } = a, { x, z } = me.p, seen = new Set(); this.tie(); const lug = s.lug, w = lug ? this.where() : ''; this.w = lug && w === 'hand' && me.mode !== 'act' ? min(1, this.w + dt / .22) : max(0, this.w - dt / .16);
     const get = t => { let g = mesh.get(t); if (!g) { g = this.model(t.k, t); mesh.set(t, g); scene.add(g); } seen.add(t); return g; };
@@ -170,7 +170,7 @@ export class Carry {
       q.setFromAxisAngle(UP, me.yaw); if (w === 'hand') { const S = hero.rig.sock, m = K.two ? 0 : .07 * sin(me.phase * PI * 2) * min(1, me.v); S.L.getWorldPosition(p); if (K.two) { p.add(S.R.getWorldPosition(this.t ??= V())).multiplyScalar(.5); p.y -= K.h * (/tyre|wheel/.test(lug.k) ? .5 : K.roll ? .80 : .36); const f = K.foot ? .02 + min(.22, K.foot[1] * .38) : .055; p.x += n * f; p.z += c * f; if (K.roll) q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(UP, PI / 2)); } else if (K.roll) { q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), m)).multiply(UPRIGHT); p.sub((this.t ??= V()).set(0, .075, -.02).applyQuaternion(q)); } else { q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), m)); const [gy, gz] = GRIP[lug.k]; p.sub((this.t ??= V()).set(0, gy, gz).applyQuaternion(q)); } }
       else if (w === 'pour') { const [X, Y, Z] = POUR.at; p.set(x + X * c + Z * n, me.p.y + Y, z - X * n + Z * c); q.multiply((this.r ??= new THREE.Quaternion()).setFromAxisAngle(V(1, 0, 0), POUR.a)); }
       else { const X = K.two ? .66 : .50, Z = .04; p.set(x + X * c + Z * n, 0, z - X * n + Z * c); p.y = city.floor(p.x, p.z, me.p.y); }
-      this.k = min(1, this.k + dt / .2); if (this.k < 1 && from.p.x < 1e8) { const u = this.k * this.k * (3 - 2 * this.k); g.position.lerpVectors(from.p, p, u); g.quaternion.copy(from.q).slerp(q, u); } else { g.position.copy(p); g.quaternion.copy(q); }
+      this.k = min(1, this.k + dt / .2); if (this.k < 1 && from.p.x < 1e8) { const u = this.k * this.k * (3 - 2 * this.k); g.position.lerpVectors(from.p, p, u); g.quaternion.copy(from.q).slerp(q, u); } else { g.position.copy(p); g.quaternion.copy(q); } g.visible = !a.arms.deck;
       const J = this.jet; J.visible = !!(w === 'pour' && this.wet); if (J.visible) { J.position.set(0, .385, .172).applyQuaternion(g.quaternion).add(g.position); J.scale.set(1, .10, 1); J.material.color.setHex(K.wet ? 0x9cc4d4 : 0xb08a3a); }
     } else { this.now = ''; this.jet.visible = false; } this.last = lug;
     for (const [t, g] of mesh) if (!seen.has(t)) { g.removeFromParent(); mesh.delete(t); }

@@ -34,6 +34,7 @@ export class Eyes {
   turn(dx, dy, k = 1) { const z = this.fov / 64 * k; if (abs(dx) > 400 || abs(dy) > 400) return; this.off -= dx * .0023 * z; this.pitch = clamp(this.pitch - dy * .0021 * z, -1.35, 1.25); this.still = 0; }
   // which way he looks, and the slope of the look
   get yaw() { return this.a.view.yaw + PI; }
+  get slope() { return this.pitch - (this.nod || 0); }
   toggle() { this.want = this.want ? 0 : 1; return this.want; }
   // step in or out. ok: nothing on screen needs the view from above
   gate(ok) {
@@ -63,7 +64,7 @@ export class Eyes {
   // after he has been posed: put the camera behind his eyes
   place(dt, { aspect, aim = 0, hour, dir, haze, clouds, grey = 0 }) {
     if (sat(this.a.me)) { this.a.view.yaw = this.a.view.goal = this.a.seat().yaw + this.off + PI; }
-    const { a, cam, v } = this, { me, hero, view } = a, B = me.bed ? a.bed.car : a.seat(), ride = sat(me), fx = sin(this.yaw), fz = cos(this.yaw); hero.rig.bones[IDX.head].getWorldPosition(v); v.y += .085; const c0 = cos(me.yaw), s0 = sin(me.yaw);
+    const { a, cam, v } = this, { me, hero, view } = a, B = me.bed ? a.bed.car : a.seat(), ride = sat(me), fx = sin(this.yaw), fz = cos(this.yaw); hero.rig.bones[IDX.head].getWorldPosition(v); v.y += .085; if (!Number.isFinite(v.x + v.y + v.z)) v.set(me.p.x, me.p.y + 1.69, me.p.z); const c0 = cos(me.yaw), s0 = sin(me.yaw);
     // walking sways the head less than the body really does, so it stays easy to look at
     const calm = a.calm ? .12 : .5; if (!ride && me.mode === 'free') { const lx = v.x - me.p.x, lz = v.z - me.p.z, f = lx * s0 + lz * c0, l = lx * c0 - lz * s0, F = lerp(.02 + me.crouch * .16, f, lerp(calm, 1, me.lie)), S = l * calm * (1 - abs(a.gaze.lean)); v.x = me.p.x + s0 * F + c0 * S; v.z = me.p.z + c0 * F - s0 * S; }
     // what carries him takes his eyes along at once, over every bump; only his own movement is softened
@@ -72,7 +73,7 @@ export class Eyes {
     // the hands stay where they were, and so do the sights
     { const [, , , , B, U] = this.down(dt, aim); this.at.x -= fx * B; this.at.z -= fz * B; this.at.y += U; if (me.mode === 'roll' && a.roll.board) { const h = clamp((-this.pitch - .12) / .8, 0, 1), y = a.roll.q.yaw + a.roll.q.spin + a.roll.q.st; this.at.x += (sin(y) * .28 + fx * .10) * h; this.at.z += (cos(y) * .28 + fz * .10) * h; } }
     const sp = ride ? abs(B.v) : 0, wide = clamp(2 * atan(tan(.46) / aspect) * 180 / PI, 64, 86); this.fov = damp(this.fov, wide * (1 - .20 * aim) + this.wide + (a.calm ? 0 : min(9, sp * .4)), 9, dt); { const X = view.ox / 2, Y = view.oy / 2; this.ox = damp(this.ox || 0, X, 9, dt); this.oy = damp(this.oy || 0, Y, 9, dt); if (abs(this.ox) + abs(this.oy) > .002) cam.setViewOffset(1, 1, this.ox, this.oy, 1, 1); else if (cam.view?.enabled) cam.clearViewOffset(); } if (abs(cam.fov - this.fov) > .02 || cam.aspect !== aspect) { cam.fov = this.fov; cam.aspect = aspect; cam.updateProjectionMatrix(); }
-    this.roll = damp(this.roll, (ride ? -B.lean * (a.calm ? .15 : .55) * cos(this.off) : 0) - lean * (a.calm ? .05 : .17), 12, dt); let sx = 0, sy = 0; if (view.sh > 0) { view.sh -= dt; sx = sin(a.clock() * 90) * view.sh * .10; sy = cos(a.clock() * 77) * view.sh * .08; } cam.position.copy(this.at); cam.rotation.set(this.pitch - (ride ? B.tip * .7 * cos(this.off) : 0) + sx, this.yaw + PI + sy, this.roll);
+    this.roll = damp(this.roll, (ride ? -B.lean * (a.calm ? .15 : .55) * cos(this.off) : 0) - lean * (a.calm ? .05 : .17), 12, dt); let sx = 0, sy = 0; if (view.sh > 0) { view.sh -= dt; sx = sin(a.clock() * 90) * view.sh * .10; sy = cos(a.clock() * 77) * view.sh * .08; } cam.position.copy(this.at); this.nod = ride ? (B.tip || 0) * .7 * cos(this.off) : 0; cam.rotation.set(this.pitch - this.nod + sx, this.yaw + PI + sy, this.roll);
     const s = SKY; let i = 0; while (hour > s[i + 1][0]) i++; const t = (hour - s[i][0]) / (s[i + 1][0] - s[i][0]), mix = (o, n) => o.setHex(s[i][n]).lerp(this.tc ??= new THREE.Color(), 0).lerp(this.tc.setHex(s[i + 1][n]), t); mix(this.u.top.value, 1); mix(this.u.low.value, 2); if (grey > .01) { const T = this.u.top.value, L = this.u.low.value, m = (L.r + L.g + L.b) / 3 * .62 + (T.r + T.g + T.b) / 3 * .25; L.lerp(this.tc.setRGB(m * .98, m, m * 1.03), grey * .9); T.lerp(this.tc.setRGB(m * .72, m * .76, m * .82), grey * .92); } this.fog.color.copy(this.u.low.value); this.fog.near = haze * .28; this.fog.far = haze; this.u.sun.value.copy(dir); this.u.glow.value.copy(a.world.sun.color).multiplyScalar(min(1.2, .25 + a.world.sun.intensity * .3)); this.u.k.value.set(lerp(s[i][3], s[i + 1][3], t), clouds, hour > 19.5 || hour < 5.5 ? 1 : 0); this.sky.position.copy(this.at); cam.updateMatrixWorld();
   }
 }

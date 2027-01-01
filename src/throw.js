@@ -100,7 +100,7 @@ export class Toss {
 
   // ---------- away ----------
   go() {
-    const { a } = this, { me } = a; if (!this.on || this.gone || me.swing > 0 || me.mode !== 'free' || this.w < .6) return; if (!a.eyes.on && !this.T) return; const act = this.spear ? 'hurl' : 'toss'; me.swingK = act; me.swing = 1e-6 + a.anims[act].dur; me.swingE = 0; me.rate = 1; me.from = 0; me.aim = a.eyes.on ? null : this.yaw; this.hold = a.anims[act].at; this.mark = this.T; a.snd.play('whoosh', .7);
+    const { a } = this, { me } = a; if (!this.on || this.gone || me.swing > 0 || me.mode !== 'free' || this.w < .6) return; if (!a.eyes.on && !this.T) return; const act = this.spear ? 'hurl' : 'toss'; me.swingK = act; me.swing = 1e-6 + a.anims[act].dur; me.swingE = 0; me.rate = 1; me.s0 = 0; me.aim = a.eyes.on ? null : this.yaw; this.hold = a.anims[act].at; this.mark = this.T; a.snd.play('whoosh', .7);
   }
   release() {
     const { a, k } = this, { me, sim, eyes } = a, f = this.from; if (!this.has(k)) return; let v; const w = this.wild; if (eyes.on || !this.mark) v = this.fling(f, k); else { const T = { ...this.mark }; if (T.q) { T.x = T.q.x; T.z = T.q.z; } const d = hypot(T.x - f[0], T.z - f[2]) * w * .9; T.x += bell() * d; T.z += bell() * d; if (T.p || T.q || T.c) T.y += bell() * d * .6; v = this.push(f, T, k); } if (eyes.on) v = v.map(q => q * (1 + bell() * w)); if (THROW[k].arm) return this.spear_(f, v); sim.take({ [k]: 1 }); sim.exert(.018); sim.did('toss', 1); this.gone = .5; this.start(k, f, v, [me.p.x, me.p.z]); const n = q => round(q * 100) / 100; a.net.ev({ t: 'toss', k, a: f.map(n), v: v.map(n) }, f[0], f[2], 90); a.draw(); a.save();

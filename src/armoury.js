@@ -8,6 +8,8 @@ export const MORE = {
   // out of kitchens, sheds and children's rooms
   hbat: { name: 'Baseball bat', long: 1, two: 1, grip: 1, dmg: 42, reach: 1.62, knock: .38, wear: .006, heavy: 1.0 },
   abat: { name: 'Aluminium bat', long: 1, two: 1, dmg: 44, reach: 1.62, knock: .42, wear: .0015, heavy: .95 },
+  // carried at a shoulder and played anywhere (play), and swung by the neck when it has to be
+  guit: { name: 'Guitar', long: 1, two: 1, play: 1, dmg: 35, reach: 1.52, knock: .48, wear: .026, heavy: 1.1 },
   skillet: { name: 'Frying pan', down: 1, dmg: 34, reach: 1.18, knock: .46, wear: .002, heavy: 1.0 },
   rollpin: { name: 'Rolling pin', down: 1, dmg: 26, reach: 1.18, knock: .28, wear: .004, heavy: .8 },
   cleaver: { name: 'Meat cleaver', cut: 1, edge: 1, grip: 1, dmg: 50, reach: 1.15, knock: .13, wear: .006, heavy: .85 },

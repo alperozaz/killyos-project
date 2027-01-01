@@ -252,6 +252,11 @@ export const ANIMS = {
     seat(p, t); const st = sin(t * TAU / .6), b = sin(t * TAU / 2.4); p.hipRX = -.05; p.spRX = .22 + .03 * abs(st); p.spRZ = b * .05; p.hdRX = .22 + .07 * abs(sin(t * PI / .6)); p.hdRY = .32 + .1 * b; p.hdRZ = b * .07; p.fLp = 0;
     p.fRp = -.22 * max(0, sin(t * TAU / .6)); hold(p, 'R', 1, [-.17, .80 + .05 * st, .185], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.40 + .035 * k(b, -.4, -1, .4, 1), .965, .175], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
   } },
+  // on his feet, the strap over his shoulder, a foot tapping
+  strum: { name: 'Play guitar standing', loop: 1, prop3: 'guitar', strap: 2, period: .6, f: (p, t) => {
+    stand(p, t); const st = sin(t * TAU / .6), b = sin(t * TAU / 2.4), Y = .285; p.hipRZ = p.spRZ = b * .03; p.hipX = b * .012; p.spRX = .10 + .02 * abs(st); p.hdRX = .20 + .06 * abs(sin(t * PI / .6)); p.hdRY = .28 + .1 * b; p.hdRZ = b * .06;
+    p.fRx = .17; p.fLx = .15; p.fRp = .20 * max(0, st); p.fRy += .025 * max(0, st); hold(p, 'R', 1, [-.17, .80 + Y + .05 * st, .175], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.40 + .035 * k(b, -.4, -1, .4, 1), .965 + Y - .01, .168], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
+  } },
   sleep: { name: 'Sleep', loop: 1, f: (p, t) => {
     p.hipRX = -PI / 2; p.hipY = -.975 + .125; p.hipZ = 0; p.breath = sin(t * 1.1) * .03; p.hdRX = .1; p.hdRY = .4;
     p.fLx = .13; p.fLy = .12; p.fLz = .86; p.fRx = .12; p.fRy = .1; p.fRz = .83; p.fLp = p.fRp = -1.2; p.fLw = p.fRw = .1; p.kL = p.kR = .2;
@@ -333,6 +338,7 @@ ANIMS.vault = { name: 'Over the sill', dur: 2.1, ev: [[.25, 'rustle'], [1.3, 'ru
 // cloth pulled apart, a needle through it, a blade along a stone
 ANIMS.rip = { name: 'Tear cloth', loop: 1, period: .95, ev: [[.42, 'tear']], f: (p, t) => { stand(p, t); const u = (t % .95) / .95, w = ss(0, .22, t), q = k(u, 0, 0, .3, .05, .55, 1, .8, .9, 1, 0); p.hdRX = .30; p.spRX = .10 - .05 * q; p.hipRZ = p.hipX = p.spRY = 0; for (const [s, m] of [['L', 1], ['R', -1]]) { hold(p, s, w, [m * (.045 + .13 * q), 1.16 + .03 * q * m, .34 - .03 * q], [-m * .55, .1, .85], [-m * .2, .9, .1], .9); p['e' + s + 'x'] = .85; p['e' + s + 'y'] = -.5; } } };
 ANIMS.sew = { name: 'Sew', loop: 1, period: 1.5, ev: [[.62, 'thread']], f: (p, t) => { stand(p, t); const u = (t % 1.5) / 1.5, w = ss(0, .25, t), q = k(u, 0, 0, .25, -.25, .7, 1, .85, 1, 1, 0); p.hdRX = .36; p.spRX = .12; p.hipRZ = p.hipX = p.spRY = 0; hold(p, 'L', w, [.07, 1.14, .31], [-.8, .1, .6], [-.1, .9, .2], .8); hold(p, 'R', w, [-.03 - .15 * max(0, q), 1.17 + .07 * max(0, q), .32 + .05 * min(0, q)], [.8, .1, .5], [.1, .9, .1], .8); p.eLx = p.eRx = .85; p.eLy = p.eRy = -.5; } };
+ANIMS.strumsit = { ...ANIMS.guitar };
 ANIMS.whet = { name: 'Work along it', loop: 1, period: .8, ev: [[.3, 'whet']], f: (p, t) => { stand(p, t); const u = (t % .8) / .8, w = ss(0, .25, t), q = k(u, 0, 0, .5, 1, 1, 0); p.hdRX = .34; p.spRX = .14; p.hipRZ = p.hipX = 0; p.spRY = .05 * q; hold(p, 'L', w, [.10, 1.08, .30], [-.9, 0, .5], [0, .9, .3], .85); hold(p, 'R', w, [-.12 + .19 * q, 1.13, .33 + .03 * q], [.6, -.35, .7], [.5, .6, .3], .75); p.eLx = p.eRx = .85; p.eLy = p.eRy = -.6; } };
 // A throw, overarm. cock: the arm drawn back while he picks his spot, the other one out in front. w: how far along that is
 const FLING = (r, tilt = 0) => [[tilt, cos(r), sin(r)], [1, .1, 0]];
