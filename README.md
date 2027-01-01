@@ -55,7 +55,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/corpse.js`, `src/deadmoves.js` | The ten kinds of zombie; how they walk, lunge, bash, fall, crawl and climb |
 | `src/horde.js`, `src/nav.js` | Hearing, sight, states, and who a noise fetches; path fields that weigh walls by strength |
 | `src/eyes.js` | First-person view: where the eyes are, mouse look, sky, haze |
-| `src/guns.js` | Pistol, shotgun, hunting rifle and army rifle: aim, spread, loading, jams |
+| `src/guns.js`, `src/aim.js` | Pistol, shotgun, hunting rifle and army rifle: aim, spread, loading, jams; what the crosshair is really on |
+| `src/strum.js` | The guitar: taken along, played anywhere, hung back |
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
 | `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
 | `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
@@ -133,6 +134,8 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | G with free hands: something to throw; with the spear in hand, the spear. Hold G for a wheel of everything he can throw: the thing nearest the cursor is taken when the key comes up. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
+
+The crosshair shows where a shot goes. A single bullet always lands inside its four marks; they move apart when he walks, tires or fires fast, and close up when he stands still, crouches or lies down. It turns red when a shot or a blow would hit somebody. Bodies are as they are drawn that moment, limb by limb, so a shot beside an arm misses and only a shot on the head counts as one. From above it takes the place of the mouse arrow while the weapon is up: point anywhere from the feet to the head of whoever it is for, and without anybody there a gun points at what the cursor covers, and an arrow comes down there.
 
 ## Console
 For trying things out. The key left of 1 opens it, and so does Options. Playing alone you always have it; on a server only its owner does.
@@ -270,6 +273,8 @@ The boxes in a building go by the number of the piece of furniture, so a place m
 `node tools/plans.mjs check` goes through every floor of every building and tells which room or piece cannot be reached; `node tools/plans.mjs draw plans.png "House|Villa" 9` draws floor plans.
 
 What worked in the garage works in every building. He sleeps in beds, sits on sofas and chairs, eats at tables, reads from bookshelves, plays a guitar he finds, listens to a radio, washes in a bath, cooks on a stove that still has gas (see Cooking), and lights a wood stove that warms the room. The gas bottle under a hob comes off with a screwdriver and fits any other kitchen. Cupboards keep what he puts in them, and work done in the same place uses it. Front doors shut, and take up to three boards; the dead have to break them down.
+
+A guitar, from the garage or from a house, can be taken along (right click, *Take it along*). It is worn at a shoulder, place 1 or 2, and does not fit the bag. With it in hand a click plays it, standing or sitting, wherever he is; it lifts his mood and is heard 9 m off. Tab raises it instead, and a click swings it: it hits hard and does not last. It can be put back on any stand that is missing one.
 
 ## Cooking
 
@@ -427,7 +432,9 @@ They need no fuel and make next to no noise: a bicycle is heard a few metres off
 
 Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood.
 
-A skateboard can hang at his side, in place 3 or 4, in a loop on the belt. With the board in his hand, 3 or 4 hangs it in a free place; the same key takes it in hand again, ready to ride. It can also be dragged there from the ground, a car boot or his hand, and the right-click menu of a board on the ground has it too. Both hands stay free, others see the board on him, and it stays on his body when he dies. It does not fit the bag or a cupboard. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
+A skateboard can hang at his side, in place 3 or 4, in a loop on the belt. With the board in his hand, 3 or 4 hangs it in a free place; the same key takes it in hand again, ready to ride. It can also be dragged there from the ground, a car boot or his hand, and the right-click menu of a board on the ground has it too. Both hands stay free, others see the board on him, and it stays on his body when he dies. It does not fit the bag or a cupboard.
+
+With the board in his hand, Tab raises it as a club for both hands: a hard, slow swing that wears the board a little each time it hits, until it snaps. Let Tab go and he carries it again. `src/cycles.js` holds the shapes and figures, `src/roll.js` the riding.
 
 ## Petrol stations
 

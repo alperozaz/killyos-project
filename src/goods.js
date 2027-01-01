@@ -177,8 +177,10 @@ const SHOP = {
 };
 Object.assign(SHOP, furniture({ board, share, pick, L, hue, boots, helm }), fittings({ board, share, pick }));
 // draw one fixture. A: where it stands and which way it faces
+// what somebody has carried off for good, as the guitar on its stand (strum.js)
+export const LENT = { gone: null };
 export function fixture(q, s, f, x, y, z, yaw, done) {
-  const a = aisle(f), T = SHOP[a.t] || SHOP.gon, r = dice(f.i + 3, s.z, s.x), has = stock(s, f), side = f.side === 1 && !FLAT[a.t] && a.t !== 'truck', along = abs(f.side) === 1 && a.t !== 'truck', w = along ? f.d : f.w, d = along ? f.w : f.d, g = { w, d, h: f.h, done, ch: chairs(s, f), away: s.away === f.i };
+  const a = aisle(f), T = SHOP[a.t] || SHOP.gon, r = dice(f.i + 3, s.z, s.x), has = stock(s, f), side = f.side === 1 && !FLAT[a.t] && a.t !== 'truck', along = abs(f.side) === 1 && a.t !== 'truck', w = along ? f.d : f.w, d = along ? f.w : f.d, g = { w, d, h: f.h, done, ch: chairs(s, f), away: s.away === f.i || a.t === 'guitar' && !!LENT.gone?.(s, f) };
   const at = (X, Z, Y) => Object.assign(new At(q, X, y, Z, Y), { gone: done }); if (!side || s.k === 'home' || a.t === 'disp' || a.t === 'depot' || a.t === 'crate' || a.t === 'rail') return T(at(x, z, yaw), { ...g, both: side }, has, r, a);
   // rows in the middle of the floor have goods on both sides
   const [h0, h1] = [{}, {}]; let i = 0; for (const k in has) (i++ % 2 ? h1 : h0)[k] = has[k]; for (const [e, hs] of [[0, h0], [PI, h1]]) T(at(x + sin(yaw + e) * d / 4, z + cos(yaw + e) * d / 4, yaw + e), { ...g, d: d / 2, both: 1 }, hs, r, a);
