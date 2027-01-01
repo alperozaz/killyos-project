@@ -185,7 +185,8 @@ export class Shops {
     const G = Z.n ? a.rooms.grid(t) : null; for (let i = 0; i < Z.n; i++) for (let k = 0; k < 40; k++) { const c = random() * G.b.length | 0; if (G.b[c]) continue; const [u, v] = a.rooms.mid(t, G, c), [x, z] = toWorld(t, u, v); if (hypot(x - me.p.x, z - me.p.z) < (t.base ? 4 : 3) || v < 1.2 && !t.base || flight(t, u, v) !== null) continue; Z.q.push(a.horde.add(x, z, { g: t.y, wait: 1e3, ...(FORCE[t.use || t.k] && random() < .7 ? { k: FORCE[t.use || t.k] } : {}) })); break; }
   }
   // a shot lights up whatever is round it for a blink
-  flash(p) { this.fl = .05; this.light.position.copy(p); this.light.intensity = 26; }
+  // right at his own eyes it is turned down, or the wall beside him would fill the picture with white
+  flash(p) { const { eyes } = this.a; this.fl = .05; this.light.position.copy(p); this.light.intensity = 26 * (eyes?.on ? Math.min(1, Math.max(.08, p.distanceTo(eyes.at) / 3.2) ** 1.4) : 1); }
   reset() { for (const [t, m] of this.mesh) { m.g.removeFromParent(); m.room.geometry.dispose(); m.glass.geometry.dispose(); m.part?.geometry.dispose(); } this.mesh.clear(); this.dead.clear(); this.in = this.mine = null; this.lid = 0; CUT.lid.value.set(-1, 0); CUT.holes.value = 0; }
   // the walls between the rooms as well, when he has painted them
   repaint(s) { const m = this.mesh.get(s); if (!m) return; if (m.part) { const p = inner(s, this.c.inMat); m.part.geometry.dispose(); m.part.geometry = p.geometry; } this.redraw(s); }
