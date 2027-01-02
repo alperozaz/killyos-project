@@ -30,7 +30,7 @@ export class Seats {
   toggle() { const c = this.car; if (!c || this.a.me.act) return; const o = this.open(c); if (!o && abs(c.v || 0) > 1.6) return this.a.toast('Not at this speed.', 1); this.swing(c, !o); if (o && HOLD[c.k].blind) this.a.toast('Shut. Nobody can see him in here.'); }
   // ---------- which seat ----------
   // the numbers of the seats friends sit in
-  taken(c) { return new Set((this.a.net.mates || []).map(p => p.card.seat).filter(s => s?.k === 'pass' && s.of.k === 'auto' && s.of.i === c.id).map(s => s.n)); }
+  taken(c, men) { return new Set([...(this.a.net.mates || []).map(p => p.card.seat).filter(s => s?.k === 'pass' && s.of.k === 'auto' && s.of.i === c.id).map(s => s.n), ...men ? [] : this.a.pets.seats(c)]); }
   // 0 is the wheel, -1 when all are taken. By that door: the seat behind it, and if somebody sits there the next one
   pick(c, p) {
     const K = body(c.k), full = this.taken(c); if (!c.by && (!p || !p.i && p.s > 0)) return 0; p ||= { s: -1, i: 0 }; const z = K.seats[min(p.i || 0, K.seats.length - 1)][0], x = p.s * K.w * .5, L = seatsOf(c.k).map(([X, Z], i) => [i + 1, abs(Z - z) * 3 + abs(X - x)]).filter(q => !full.has(q[0])).sort((q, r) => q[1] - r[1]); return L[0]?.[0] ?? -1;

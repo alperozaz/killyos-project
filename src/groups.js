@@ -14,7 +14,7 @@ const SORTS = [
   ['Load and unload', /^(load|unload|roll|tie the|put the|put things)|^take the .* (off|down)$/i],
   ['Search and take', /^(take everything|take the |take it|look in|search|go through|look through|pick everything|smash the window|hang up)/i],
 ];
-const ORDER = ['Another seat', 'Search and take', 'Eat and drink', 'Bandages and medicine', 'Load and unload', 'Engine, lights, window', 'Water', 'Fuel', 'Parts and repair', 'Key and lock', 'Push and tow', 'Make'];
+const ORDER = ['Another seat', 'Search and take', 'Eat and drink', 'Bandages and medicine', 'Load and unload', 'Animals', 'Engine, lights, window', 'Water', 'Fuel', 'Parts and repair', 'Key and lock', 'Push and tow', 'Make'];
 export const LONG = 6; // shorter lists are shown as they are
 export const sortOf = n => SORTS.find(([, r]) => r.test(n))?.[0] || '';
 // L: the choices → rows of { i } for one of them, or { g: the word, kids: [i…] }. The first choice is what a plain F or click does, so it never goes under a word

@@ -51,7 +51,9 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/air.js` | Fog, drifting mist, and the beams of lamps, headlights, fires and lit windows |
 | `src/drips.js`, `src/sway.js` | Water dripping from eaves and trees, lightning in the sky; the wind in trees, bushes and grass |
 | `src/ears.js` | Where a sound comes from, what walls and distance keep back of it, the echo of the room he is in, and how quiet the weather goes when danger is near |
-| `src/life.js`, `src/critters.js`, `src/mites.js` | Street cats, gulls, crows and pigeons, the voices of the hours, thunder; the shapes of the animals; moths, fireflies and butterflies |
+| `src/life.js`, `src/critters.js`, `src/dogs.js`, `src/mites.js` | Street cats and dogs and how they come to trust him, gulls, crows and pigeons, the voices of the hours, thunder; the shapes of the animals; moths, fireflies and butterflies |
+| `src/fetch.js` | Fetch: who goes after a thrown ball or stick, how it is brought back, what floats |
+| `src/pets.js` | The animals that are his: following, riding along, in his arms, the pet bed, a dog's warnings, friends' animals |
 | `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
 | `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
@@ -95,6 +97,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
 | `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
 | `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
+| `src/emotes.js` | Gestures: sitting and lying on the ground, three dances, waving, pointing, thumb up, and the ring they are chosen from |
 | `src/wheel.js` | The wheel of things to throw: G held down, the nearest to the cursor is taken |
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
@@ -117,7 +120,7 @@ The game was called Dead Idle until December 2026. The browser still keeps saves
 
 The hero comes in two bodies, male and female; every garment, hat and helmet is shaped for both. To add an option, add it to the table in `look.js` or `garage.js`, then give it a builder in `wardrobe.js`, `head.js`, `bikeparts.js` or `twin.js`. The menus are generated from the tables.
 
-`tools/studio.html`, `tools/bike.html` and `tools/coach.html` are bare viewers for the character, the bikes and the cars. `index.html?test` exposes a stepped test API as `window.D` and starts in the garage, or on the beach with `&beach`; `tools/game.cjs` drives it with Playwright. `tools/sounds.json` lists the recordings the game can use, and `tools/cutsounds.py` cuts the takes into them.
+`tools/studio.html`, `tools/bike.html`, `tools/coach.html` and `tools/beast.html` are bare viewers for the character, the bikes, the cars and the animals. `index.html?test` exposes a stepped test API as `window.D` and starts in the garage, or on the beach with `&beach`; `tools/game.cjs` drives it with Playwright. `tools/sounds.json` lists the recordings the game can use, and `tools/cutsounds.py` cuts the takes into them.
 
 
 ## Releasing a version
@@ -144,6 +147,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload. 5: the quick heal, whatever he needs most out of what he has | 5 works in the seat of a car too | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
+| Hold Z: a ring of gestures. A tap does the last one again, or stops it |
 | G with free hands: something to throw; with the spear in hand, the spear. Hold G for a wheel of everything he can throw: the thing nearest the cursor is taken when the key comes up. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
@@ -557,9 +561,33 @@ Fog comes on still nights and is thickest after sunrise, mostly in spring, autum
 
 ## The living town
 
-Street cats sit by some of the houses and by places that smell of food. A strange one runs from anybody who walks up to it. Send him over with a right click, or sneak, and give it tuna, sucuk or cheese: after the first time it lets itself be stroked, after the second it has a name, after the third it comes along for a while. Stroking one lifts his mood a little, less if it was stroked not long ago. What a cat thinks of him is kept in his own save (`cats`). Crows, pigeons and gulls stand about by day and all go up at a noise or when somebody comes too close. There are birds at dawn, cicadas in the heat, crickets, frogs, an owl and distant dogs at night, moths round lamps, fireflies in early summer.
+Street cats sit by some of the houses and by places that smell of food, and street dogs wander the squares, parks and edges of the villages: five big kinds and three small ones. Crows, pigeons and gulls stand about by day and all go up at a noise or when somebody comes too close. There are birds at dawn, cicadas in the heat, crickets, frogs, an owl and distant dogs at night, moths round lamps, fireflies in early summer.
 
-All of it is decoration. Every player's game makes its own, nothing is sent, and it never draws the dead. Only the thunder is the same for everybody, because it follows from the clock.
+Apart from the animals that are his (below), all of it is decoration. Every player's game makes its own, nothing is sent, and it never draws the dead. Only the thunder is the same for everybody, because it follows from the clock.
+
+## Cats and dogs
+
+**Trust.** Every animal has a trust from 0 to 100, shown in its right-click menu. A stroke is worth 9 and a meal 18 (bread 12), much less when the last one was not hours ago, so it takes about a day of visits. From 40 it likes him, has a name and comes up to him; at 70 it is his. Before that it runs from anybody who comes too close: send him over with a right click, or sneak. A stranger that is fed first lets itself be stroked. Cats eat tuna, sucuk and cheese, dogs also bread. Stroking one lifts his mood.
+
+**With him.** An animal that trusts him comes along on foot, through doors and up the stairs. Its menu has *Stay here* and *Come along*, *Pick it up* (cats and small dogs, cradled in his arms; G puts it down), *Into the car*, and *Send it home*. When he gets into a vehicle those that come along jump in too, as long as a seat is free, and get out when he does. One that was told to get in stays in until it is let out from the vehicle's menu. In a van or on a pickup they sit in the back. A motorcycle has no place for them: they run after it, and wait where they lose sight of him. He can look after twelve.
+
+**Fetch.** Throw a tennis ball, a stick, an empty can or a plastic bottle (G, or *Throw something for it* in the menu) and the nearest dog that comes along runs after it, picks it up and brings it back: into his hand when he stands still, otherwise to his feet. It swims for what floats; a can sinks. A cat hunts the thing down and brings it along now and then. Every round lifts his mood and the animal's trust by 1, and after twelve in a row it lies down for a minute. One that was told to stay stays, and nothing happens while he sneaks. Tennis balls lie in the sports shop, on shelves and workbenches; sticks can be picked up under any tree, from the throwing wheel. Glass, stones, grenades and spears are no toys.
+
+**A bed at the base.** The *Pet bed* in the build menu (2 planks, 8 nails, 5 rags) belongs to one animal: *Give it to* on the bed, or *Give it the pet bed here* on the animal. From then on it lives there, sleeps in the bed at night, walks about within a few metres by day, and comes to meet him when he returns.
+
+**A dog keeps watch.** It notices the dead from about 25 metres when they move (12 when they stand) and hostile bandits from 30. It growls, and a line says where; within 11 metres it barks, which the dead hear from about 15 metres, but not while he sneaks. The dead and the bandits leave animals alone.
+
+His animals are in his own save (`pets`), and his own game runs them. With friends about it sends five times a second where they are, and the others only draw them. In the console `dog`, `cat`, `dog small` and `cat wild` put one beside him.
+
+## Gestures
+
+Hold Z and a ring opens; the one nearest the cursor is done when the key comes up. A tap on Z does the last one again, or stops what he is at. The first tap ever leaves the ring open for a click.
+
+- **Sit down, lie back.** On the ground, anywhere dry. It counts as a seat: he rests, and can eat, drink, read and play the guitar down there without getting up. Lying down, hands behind his head, calms him and gives back a little sleep; it needs room, and he tips with the slope. Walking off, F or a blow gets him up.
+- **Dances.** *Two-step*, *Disco* and *Zeybek*. They lift boredom, sadness and stress, and 1.7 times as fast with a radio on close by or a friend at the guitar. His steps are heard 3 m off.
+- **Wave, point, thumb up.** Standing, walking or sitting. He points where the cursor is, in first person up and down as well.
+
+Friends see all of it. With both hands full, in a vehicle or in the water there are no gestures.
 
 ## Hands, shoulders and sides
 

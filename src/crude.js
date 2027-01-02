@@ -17,6 +17,8 @@ export const SHOTS = {
 export const STUFF = {
   arrow: ['Wooden arrow', 'ammo', .035], arrowm: ['Metal-tipped arrow', 'ammo', .05], arrowf: ['Fire arrow', 'ammo', .06], bolt: ['Wooden bolt', 'ammo', .03], boltm: ['Metal-tipped bolt', 'ammo', .045], boltf: ['Fire bolt', 'ammo', .05],
   stick: ['Straight stick', 'raw', .12], string: ['Strong string', 'raw', .02], feather: ['Feather', 'raw', .002],
+  // for dogs, and for him
+  tball: ['Tennis ball', 'raw', .058],
 };
 // any: it needs no bench, only a blade (cut) or his hands. know: what he has to be good at first, either of them, and how good. arm: a weapon on him that goes into it.
 // back: the empty that is left over. fresh: how sound it comes out before his skill is added
@@ -33,7 +35,7 @@ export const CRAFTS = [
 // what each thing is for, in one line (uses.js)
 export const SAYS = {
   arrow: 'For the bow. It can be pulled out and used again, until it snaps', arrowm: 'For the bow. Goes deeper than a wooden one and seldom snaps', arrowf: 'For the bow. Sets them and the ground alight. Rain puts it out', bolt: 'For the crossbow', boltm: 'For the crossbow. Goes through a vest', boltf: 'For the crossbow. Sets them and the ground alight. Rain puts it out',
-  stick: 'For arrows, bolts and a slingshot', string: 'For bows, arrows and bindings', feather: 'Keeps an arrow straight. Pillows are full of them, and gulls drop them on the beach',
+  stick: 'For arrows, bolts and a slingshot, and to throw for a dog', tball: 'Thrown, it hops a long way, and a dog brings it back', string: 'For bows, arrows and bindings', feather: 'Keeps an arrow straight. Pillows are full of them, and gulls drop them on the beach',
 };
 // where the makings lie besides: more lines for the tables of shops and houses (goods.js, home.js)
-export const FINDS = { timber: [['stick', .45, 8]], camp: [['arrow', .22, 6], ['string', .35, 2]], sports: [['arrow', .20, 5], ['arrowm', .08, 4]], craft: [['string', .60, 3], ['feather', .45, 8], ['stick', .35, 6]], boat: [['string', .50, 3]], h_bench: [['string', .30, 2]], h_shelf: [['string', .22, 2], ['stick', .12, 6]], h_chest: [['string', .08]] };
+export const FINDS = { timber: [['stick', .45, 8]], camp: [['arrow', .22, 6], ['string', .35, 2]], sports: [['tball', .55, 3], ['arrow', .20, 5], ['arrowm', .08, 4]], craft: [['string', .60, 3], ['feather', .45, 8], ['stick', .35, 6]], boat: [['string', .50, 3]], h_bench: [['tball', .10], ['string', .30, 2]], h_shelf: [['tball', .08], ['string', .22, 2], ['stick', .12, 6]], h_chest: [['tball', .05], ['string', .08]] };
