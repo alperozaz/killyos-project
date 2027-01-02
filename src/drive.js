@@ -7,6 +7,7 @@ import { CALLED, body } from './cars.js';
 import { POUR } from './anims.js';
 import { glows, topOf } from './coachwork.js';
 import { effect, born } from './tuning.js';
+import { seatsOf } from './others.js';
 const { sin, cos, abs, min, max, hypot, PI, random, tan, atan, atan2, round, sign, floor } = Math, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const H = (a, b, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
 // acc: pull in m/s2, top: m/s, turn: how far the wheels go, tank: litres, eat: thirst, soft: how much sand and mud bother it, kg: what it shrugs off, idle: revs
@@ -30,6 +31,8 @@ const GEAR = [0, 7, 14, 23, 33, 60];
 export const CRAWL = 11.1, LOCK = .42;
 // how much of the engine's pull reaches the road: two driven wheels or four
 const DRIVEN = { suv: .94, pickup: .94, truck: .72, bus: .62, jimny: .95, vitara: .93, fire: .80, nine: .74, beetle: .72 };
+// how high the outline of a body is at that place along it
+const roofAt = (S, z) => { let h = 0; for (let i = 1; i < S.length; i++) { const [a, b] = S[i - 1], [c, d] = S[i]; if (z <= Math.max(a, c) && z >= Math.min(a, c)) h = Math.max(h, a === c ? Math.max(b, d) : b + (d - b) * (z - a) / (c - a)); } return h; };
 export class Drive {
   constructor(a) { this.a = a; this.list = []; this.at = null; this.wire = 0; this.crank = 0; this.o = new THREE.Vector3(); }
   get s() { return this.a.sim.s; }
@@ -139,6 +142,7 @@ export class Drive {
   flash(L, c, dt) { c.sir = max(0, (c.sir || 0) - dt); L.blue ??= [-.56, .56].map(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(.56, .17, .28).translate(x, 2.78, 2.86), new THREE.MeshBasicMaterial({ color: 0x3f8cff })); m.material.color.multiplyScalar(2.4); m.visible = false; m.userData.noglow = 1; L.g.add(m); return m; }); const t = this.a.clock() * 5.5 % 2; L.blue.forEach((m, i) => { m.visible = c.sir > 0 && (t < 1) === !i && t % .5 < .34; }); }
   lights(L) { const mk = (g, c) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c })); m.visible = false; m.userData.noglow = 1; L.g.add(m); return m; }; L.lit = glows(L.c.k, this.a.cars.look(L.c)).map((g, i) => mk(g, i ? 0xff1a10 : 0xfff0cc)); }
   // the man at the wheel, in the car's own space
-  hold(c) { const K = body(c.k), [x, y, z] = this.seat(c), low = clamp(y + 1.03 - max(...K.S.map(p => p[1])), 0, .2), D = K.doors[0][0] - (K.bed || c.k === 'bus' ? -.02 : .02); return { seat: y - low * .62, low, floor: K.sill + .10 + (K.bed ? .06 : 0), wheel: [K.w * .44 - x, K.belt - .06, D - .30 - z], turn: -c.steer * 2.6, v: abs(c.v), on: c.on }; }
+  // n: which seat. Where the roof comes down over the back seat (bow: how much) he sits lower and bent forward
+  hold(c, n = 0) { const K = body(c.k), sz = n && n < 100 ? seatsOf(c.k)[n - 1]?.[1] : undefined, top = max(...K.S.map(p => p[1])), bow = sz === undefined || sz >= K.seats[0][0] ? 0 : clamp((top - roofAt(K.S, sz - .24)) / .2, 0, 1), [x, y, z] = this.seat(c), low = clamp(y + 1.09 - max(...K.S.map(p => p[1])), 0, .36), D = K.doors[0][0] - (K.bed || c.k === 'bus' ? -.02 : .02); return { bow, tight: sz !== undefined && sz < K.seats[0][0] ? 1 : 0, seat: y - low * .62 - bow * .05, low, floor: K.sill + .10 + (K.bed ? .06 : 0), wheel: [K.w * .44 - x, K.belt - .06, D - .30 - z], turn: -c.steer * 2.6, v: abs(c.v), on: c.on }; }
   place(H, from, rb) { const c = this.at, L = this.a.cars.make(c), o = this.o, [x, , z] = this.seat(c), w = ss(0, 1, rb); L.g.updateMatrixWorld(true); o.set(x, 0, z).applyMatrix4(L.g.matrixWorld); if (w >= 1) { H.position.copy(o); H.quaternion.copy(L.g.quaternion); } else { H.position.lerpVectors(from[0], o, w); H.quaternion.setFromEuler(new THREE.Euler(0, from[1], 0)).slerp(L.g.quaternion, w); } }
 }

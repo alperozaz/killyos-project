@@ -96,7 +96,7 @@ export class Loot {
   spot(put) { const { me } = this.a; for (const p of this.s.piles) { if (p.b || p.st) continue; const d = hypot(p.x - me.p.x, p.z - me.p.z); if (d < 1.15 && abs(p.y - me.p.y) < 1.2) put(d * .8, { id: 'heap', p, label: `Look through what lies here (${count(p.o)})` }); } }
   update(dt) {
     const { a, heaps } = this, { me, scene } = a, seen = new Set(); if (this.back && !this.box && me.act?.kind !== 'look') this.unframe(); if (a.eyes.on && me.act?.kind === 'look') this.bow(dt); for (const p of this.s.piles) { if (p.b || hypot(p.x - me.p.x, p.z - me.p.z) > 60) continue; seen.add(p); const key = JSON.stringify(p.o); let h = heaps.get(p); if (h?.key === key) continue; h?.g.removeFromParent(); const g = new THREE.Group(); if (p.st) g.add(a.bows.stuck(p)); else for (const [k, x, z, r] of layout(p.o, .62, .5, 9)) { const m = ware(k); m.position.set(x, 0, z); m.rotation.y = r; g.add(m); } g.position.set(p.x, p.y, p.z); g.rotation.y = p.st ? 0 : p.x * 9; scene.add(g); heaps.set(p, { key, g }); }
-    for (const [p, h] of heaps) if (!seen.has(p)) { h.g.removeFromParent(); heaps.delete(p); }
+    for (const [p, h] of heaps) if (!seen.has(p)) { h.g.removeFromParent(); heaps.delete(p); } else h.g.visible = !a.sight.off(p.x, p.y, p.z);
   }
   reset() { for (const h of this.heaps.values()) h.g.removeFromParent(); this.heaps.clear(); this.box = null; this.sel = null; }
 }

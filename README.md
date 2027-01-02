@@ -103,6 +103,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
 | `src/leap.js`, `src/skills.js` | Jumping and getting over walls, fences and railings, him and the dead; what he gets better at, how fast, and the Skills page |
 | `src/death.js` | The choice after dying, the wait in bed, the bed that is his own |
+| `src/along.js` | Seats for the people of his base who ride along: who sits where, getting in and out, how they sit |
 | `src/seats.js` | Which seat a door leads to, moving over, the back of a van and the aisle of a bus |
 | `src/bed.js` | Riding on the open bed of a pickup or a truck, and fighting from there |
 | `src/restock.js` | Loot that comes back after a game week, and what stays |
@@ -255,7 +256,7 @@ A base that is fit to live in draws others. He sets up a noticeboard (Build menu
 - **What they need.** A bed each (a bunk sleeps two), a little food each day (about a third of what he eats himself) from any crate, fridge or shelf in the base, and two glasses of water a day from a tank, a rain barrel or bottles. A stove and somebody who cooks make the food go further. Their mood shows on the board. Hungry, thirsty or sleeping on the floor for long, they say so, and then they leave.
 - **Jobs.** A right click on somebody, or the board: rest, stand guard, cook, farm, repair, go and find things, come with me. Guards walk the rounds at night too. The one who goes out for things is away for some hours, comes back with something for the crate, and may come back hurt, or not at all.
 - **Weapons and clothes.** "Give or take things" opens their pockets. They use what they are given: a gun wants its ammunition, a vest and a jacket protect them.
-- **Company.** Up to three who come along get into a car or a van with him and get out where he does. They fight beside him.
+- **Company.** Those who come along take a seat of their own when he or a friend gets into something: beside the driver, in the back, then in the bed of a pickup or a truck or on the floor of a van, and one behind him on a motorcycle. Nobody else can take that seat. Whoever finds none left runs after it, and goes home if it gets too far ahead. They get out where he does, and fight beside him.
 - **Living there.** They sleep in the beds, sit by the fire, open and shut the doors, and talk to him now and then. Fed and rested, their wounds heal. Whoever hits one of them loses the trust of all of them, and who dies stays dead.
 - **Raids.** A gang with a grudge, or one that has heard of full stores, may now go for any base, never more often than before and never while nobody who lives there is playing.
 
@@ -569,7 +570,7 @@ Apart from the animals that are his (below), all of it is decoration. Every play
 
 **Trust.** Every animal has a trust from 0 to 100, shown in its right-click menu. A stroke is worth 9 and a meal 18 (bread 12), much less when the last one was not hours ago, so it takes about a day of visits. From 40 it likes him, has a name and comes up to him; at 70 it is his. Before that it runs from anybody who comes too close: send him over with a right click, or sneak. A stranger that is fed first lets itself be stroked. Cats eat tuna, sucuk and cheese, dogs also bread. Stroking one lifts his mood.
 
-**With him.** An animal that trusts him comes along on foot, through doors and up the stairs. Its menu has *Stay here* and *Come along*, *Pick it up* (cats and small dogs, cradled in his arms; G puts it down), *Into the car*, and *Send it home*. When he gets into a vehicle those that come along jump in too, as long as a seat is free, and get out when he does. One that was told to get in stays in until it is let out from the vehicle's menu. In a van or on a pickup they sit in the back. A motorcycle has no place for them: they run after it, and wait where they lose sight of him. He can look after twelve.
+**With him.** An animal that trusts him comes along on foot, through doors and up the stairs. Its menu has *Stay here* and *Come along*, *Pick it up* (cats and small dogs, cradled in his arms; G puts it down), *Into the car*, and *Send it home*. When he gets into a vehicle those that come along jump in too, as long as a seat is free, and get out when he does. One that was told to get in stays in until it is let out from the vehicle's menu. In a van or a pickup they take the free seat in front first, then the back. A motorcycle has no place for them: they run after it, and wait where they lose sight of him. He can look after twelve.
 
 **Fetch.** Throw a tennis ball, a stick, an empty can or a plastic bottle (G, or *Throw something for it* in the menu) and the nearest dog that comes along runs after it, picks it up and brings it back: into his hand when he stands still, otherwise to his feet. It swims for what floats; a can sinks. A cat hunts the thing down and brings it along now and then. Every round lifts his mood and the animal's trust by 1, and after twelve in a row it lies down for a minute. One that was told to stay stays, and nothing happens while he sneaks. Tennis balls lie in the sports shop, on shelves and workbenches; sticks can be picked up under any tree, from the throwing wheel. Glass, stones, grenades and spears are no toys.
 
@@ -598,6 +599,8 @@ He wears what he owns: two long weapons slung at the shoulders, two one-handed o
 A building that hides him from the camera fades as a whole, evenly, to clear glass, and comes back once he is out from behind it. While he rides or drives, so does one that hides the road just ahead. It never shows its rooms that way: those are seen by going in, or through a window or a door. Trees and the things he has built fade as whole objects too. Vehicles always stay solid. Whoever stands behind one, or behind anything else that does not fade, shows as a flat shape: him in amber, friends and his own people in blue, other living people in grey, the dead in red. Only those he could see anyway.
 
 Inside the garage or any shop, the walls on the camera's side drop to a stub, along with the building above and anything standing in front; turning the view swaps which walls are down. What the hero has no line of sight to goes dark, and the living dead there are not drawn until a window or doorway shows them. It works both ways: the dead see in through glass and bare windows. Three boards on a window or a closed shutter block the view. The dark is lifted while riding, in build mode and in the motorcycle screen; first person needs none.
+
+Only the floor he is on shows. What has been put down, lies in a heap, bleeds or walks about on another floor is not drawn, and cannot be clicked, until he goes up or down there. The same goes for storeys and roofs he has built himself. `off()` in `src/sight.js` decides it for everything.
 
 ## The map
 

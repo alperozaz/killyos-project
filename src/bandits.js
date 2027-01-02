@@ -34,7 +34,7 @@ export class Bandits {
   // do these two bands go for each other? Another gang always. His own people only leave those alone who leave him alone
   quarrel(P, Q) { const w = P.b.own ? P : Q.b.own ? Q : null, o = w === P ? Q : P; if (!w) return P.b.g !== Q.b.g; return !o.b.own && (o.b.k === 'raid' || this.hates(o, w.b.who) || (o.anger['*own'] || 0) > this.t); }
   // everybody who can be hit: the dead and them. Only those with a body near enough to matter
-  get all() { const H = this.a.horde.list; return this.list.length ? [...H, ...this.list] : H; }
+  get all() { const H = this.a.horde.list; return this.list.length ? [...H, ...this.list.filter(q => q.st !== 'leave')] : H; }
 
   // ---------- where they are ----------
   // how far the ones on the road have come by now. They stop every so often to look through things, and stay where they are at night
@@ -379,12 +379,12 @@ export class Bandits {
   }
 
   // ---------- told to the others ----------
-  send(B) { const L = B.q.filter(q => q.st !== 'leave').map(q => [q.i, r2(q.x), r2(q.z), r2(q.g), r2(wrap(q.yaw)), r2(q.v), STATES.indexOf(q.st), r2(min(99, q.t)), (q.aim ? 1 : 0) | (q.low ? 2 : 0) | (q.load > 0 ? 4 : 0) | (q.disarmed ? 8 : 0), q.arm || 0, q.act, r2(q.pitch || 0), q.sw ? q.sw.k : 0, r2(q.phase), (q.how || 0) * (q.side || 1)]), [x, z] = this.where(B.b); this.a.net.ev({ t: 'bd', b: B.b.id, n: this.s[B.b.id]?.n || 0, q: L }, x, z, 135); }
+  send(B) { const L = B.q.filter(q => q.st !== 'leave' || q.ride).map(q => [q.i, r2(q.x), r2(q.z), r2(q.g), r2(wrap(q.yaw)), r2(q.v), STATES.indexOf(q.st), r2(min(99, q.t)), (q.aim ? 1 : 0) | (q.low ? 2 : 0) | (q.load > 0 ? 4 : 0) | (q.disarmed ? 8 : 0), q.arm || 0, q.act, r2(q.pitch || 0), q.sw ? q.sw.k : 0, r2(q.phase), (q.how || 0) * (q.side || 1), this.a.along.word(q)]), [x, z] = this.where(B.b); this.a.net.ev({ t: 'bd', b: B.b.id, n: this.s[B.b.id]?.n || 0, q: L }, x, z, 135); }
   // what another game says about them. 1: it was meant for me
   event(p, o) {
     if (o.t === 'bs') { const q = this.ids.get(String(o.i)); if (q) { q.says = String(o.s).slice(0, 90); q.sayT = 2.2 + q.says.length * .06; } return 1; }
     if (o.t === 'bd') { const b = this.band_(String(o.b)); if (!b || !Array.isArray(o.q) || b.f && b.f !== p.name) return 1; let B = this.live.get(b.id); if ((this.s[b.id]?.n || 0) !== (o.n || 0)) { this.st(b.id).n = +o.n || 0; if (B) { this.sleep(B); B = null; } } if (!B) { const { me } = this.a, L = o.q[0]; if (!L || hypot(L[1] - me.p.x, L[2] - me.p.z) > FAR - 10 || !this.a.city.square(L[1], L[2])?.plan) return 1; B = this.wake(b, 1); B.by = p.id; } if (!B.by) { if (p.id > this.a.net.id) return 1; B.by = p.id; } else if (B.by !== p.id) { if (p.id > B.by && this.t - B.heardT < 1.8) return 1; B.by = p.id; } B.heardT = this.t;
-      for (const l of o.q) { const q = B.q.find(q => q.i === l[0]); if (!q || !l.every(v => typeof v === 'string' || Number.isFinite(v))) continue; const st = STATES[l[6]] || 'post', [, x, z, g, yaw, v, , t, f, arm, act, pitch, sw, ph, hs = 0] = l; q.how = abs(hs) & 3; q.side = hs < 0 ? -1 : 1; if (st !== q.st) { if (st === 'dead') { q.sw = null; this.a.fx.stain(x, z, .9, g); } q.st = st; q.t = t; } else if (abs(q.t - t) > .5) q.t = t; q.nx = x; q.nz = z; q.ny = yaw; q.nv = v; q.ng = g; q.aim = f & 1; q.low = f & 2 ? 1 : 0; q.loadS = f & 4; if (f & 8 && !q.disarmed) { q.disarmed = 1; q.gun = null; this.weapons(q); } q.arm = arm || null; q.act = act; q.pitch = pitch; if (sw && ANIMS[sw] && (!q.sw || q.sw.k !== sw)) q.sw = { k: sw, t: 0, done: 1 }; if (abs(q.phase - ph) > .3) q.phase = ph; if (hypot(x - q.x, z - q.z) > 5) { q.x = x; q.z = z; q.yaw = yaw; } } return 1; }
+      for (const l of o.q) { const q = B.q.find(q => q.i === l[0]); if (!q || !l.every(v => typeof v === 'string' || Number.isFinite(v))) continue; const st = STATES[l[6]] || 'post', [, x, z, g, yaw, v, , t, f, arm, act, pitch, sw, ph, hs = 0, ri = ''] = l; this.a.along.hear(q, ri); q.how = abs(hs) & 3; q.side = hs < 0 ? -1 : 1; if (st !== q.st) { if (st === 'dead') { q.sw = null; this.a.fx.stain(x, z, .9, g); } q.st = st; q.t = t; } else if (abs(q.t - t) > .5) q.t = t; q.nx = x; q.nz = z; q.ny = yaw; q.nv = v; q.ng = g; q.aim = f & 1; q.low = f & 2 ? 1 : 0; q.loadS = f & 4; if (f & 8 && !q.disarmed) { q.disarmed = 1; q.gun = null; this.weapons(q); } q.arm = arm || null; q.act = act; q.pitch = pitch; if (sw && ANIMS[sw] && (!q.sw || q.sw.k !== sw)) q.sw = { k: sw, t: 0, done: 1 }; if (abs(q.phase - ph) > .3) q.phase = ph; if (hypot(x - q.x, z - q.z) > 5) { q.x = x; q.z = z; q.yaw = yaw; } } return 1; }
     if (o.t === 'bh') { const q = this.ids.get(String(o.i)); if (q && !q.band.by) o.c ? this.grab(q, o.c === 2, p.name) : o.s ? this.stun(q, min(9, +o.s || 0)) : this.strike(q, min(400, +o.d || 0), +o.x || 0, +o.z || 0, { knock: +o.k || 0, push: +o.p || 0, leg: +o.l || 0, from: o.n ? 0 : p.id, z: o.n ? 1 : null, side: o.y > 0 ? 1 : o.y < 0 ? -1 : 0, how: o.h & 3, quiet: o.q === 2 ? 2 : o.q ? 1 : 0 }); return 1; }
     if (o.t === 'bt') { const B = this.live.get(o.b); if (B && !B.by) { this.anger(B, p.name, 120); const f = this.folk().find(f => f.p === p), q = B.q.find(q => CALM[q.st]); if (f && q) this.engage(B, q, f); } return 1; }
     if (o.t === 'bc') { const q = this.ids.get(String(o.i)); if (q && !q.band.by) this.told_(q, String(o.c), p.name); return 1; } return 0;
@@ -395,10 +395,10 @@ export class Bandits {
 
   // ---------- the looks of it ----------
   draw(dt, view) {
-    const { a } = this, { me, sight, coarse } = a, most = coarse ? 8 : 20; this.make -= dt; const L = this.list.filter(q => q.st !== 'leave').sort((p, q) => p.d - q.d); let n = 0; for (const q of L) {
+    const { a } = this, { me, sight, coarse } = a, most = coarse ? 8 : 20; this.make -= dt; const L = this.list.filter(q => q.st !== 'leave' || q.ride).sort((p, q) => p.d - q.d); let n = 0; for (const q of L) {
       const near = hypot(q.x - view.x, q.z - view.z) < view.r && n < most; if (!near) { if (q.H) { if (n >= most + 3 || q.d > 105) this.bare(q); else q.H.group.visible = false; } q.shown = 0; continue; } n++; if (!q.H) { if (this.make > 0) continue; this.make = .09; this.body(q); }
-      const G = q.H.group, on = q.st === 'dead' || q.up || sight.spots(q, dt); G.visible = on; q.shown = on; if (!on) continue; q.still = q.st === 'dead' && q.t > 2.6 ? (q.still || 0) + dt : 0; G.position.set(q.x, q.g, q.z); G.rotation.set(0, q.yaw, 0); if (q.still > .4) continue; this.pose(q, dt);
-    } for (const q of this.list) if (q.st === 'leave' && q.H) this.bare(q);
+      if (q.ride) { q.shown = q.H.group.visible = !!a.along.draw(q, dt); continue; } const G = q.H.group, on = q.st === 'dead' || q.up ? !sight.off(q.x, q.g, q.z) : sight.spots(q, dt); G.visible = on; q.shown = on; if (!on) continue; q.still = q.st === 'dead' && q.t > 2.6 ? (q.still || 0) + dt : 0; G.position.set(q.x, q.g, q.z); G.rotation.set(0, q.yaw, 0); if (q.still > .4) continue; this.pose(q, dt);
+    } for (const q of this.list) if (q.st === 'leave' && !q.ride && q.H) this.bare(q);
   }
   pose(q, dt) {
     const t = q.t, c = this.t + q.h.s * 7, { st } = q, H = q.H, k = q.arm || (q.gun && q.st !== 'dead' && (q.post[0] === 'guard' || q.post[0] === 'tower' || q.post[0] === 'round') && !q.act ? q.gun : null), out = !!k && k !== 'fists' && !['dead', 'yield', 'fall', 'down', 'rise', 'held'].includes(st) && !(q.act && CALM[st]) && (st !== 'post' || q.gun === k && q.post[0] !== 'boss'), W = k && WEAPONS[k]; let key = 'go', fade = .24, fn;

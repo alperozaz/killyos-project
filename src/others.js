@@ -15,7 +15,7 @@ const { hypot, min, max, abs, sin, cos, atan2, PI, round } = Math, lerp = (a, b,
 const KIND = { ride: 1, drive: 2, row: 3, pass: 4, roll: 5 }, SEAT = { bike: 1, auto: 2, boat: 3, pass: 4, roll: 5 }, ANG = 32767 / PI, FINE = 8192, SEE = 125;
 const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), ONE = new THREE.Vector3(), BACK = new THREE.Quaternion(0, 1, 0, 0);
 // where people can sit besides the driver: across and along, row by row
-const seats = {}; export const seatsOf = k => seats[k] ??= body(k).seats.flatMap(([z, n], row) => (n === 1 ? [.62] : n === 2 ? (x => [x, -x])(sideOf(body(k))) : n === 4 ? [.92, .52, -.52, -.92] : [.55, 0, -.55]).slice(row ? 0 : 1).map(x => [x, z])).slice(0, 18);
+const seats = {}; export const seatsOf = k => seats[k] ??= body(k).seats.flatMap(([z, n], row) => (n === 1 ? [.62] : n === 2 ? (x => [x, -x])(sideOf(body(k))) : n === 4 ? [.92, .52, -.52, -.92] : [.5, 0, -.5]).slice(row ? 0 : 1).map(x => [x, z])).slice(0, 18);
 export class Others {
   constructor(a, net) { Object.assign(this, { a, net }); this.dv = new DataView(new ArrayBuffer(420)); }
   forget(p) { const { H, F } = p; p.tag?.remove(); p.tag = null; p.lug?.removeFromParent(); p.lug = null; p.on = 0; if (!H) return; H.group.removeFromParent(); for (const m of [H.body, H.foot, H.road]) m.geometry.dispose(); H.mat.map?.dispose(); H.mat.dispose(); H.rig.skeleton.dispose(); F?.hung.forEach(h => h?.strap?.traverse(m => m.geometry?.dispose())); p.H = p.F = null; }
@@ -67,7 +67,7 @@ export class Others {
       if (p.dead) { const t = min(p.deadT, ANIMS.die.dur); Object.assign(p.pose, newPose()); ANIMS.die.f(p.pose, t); G.position.set(s.x, s.y, s.z); if (s.k) { s.k = 0; G.rotation.set(0, 0, 0); } H.update(dt, p.pose, p.deadT > 1.2); this.hands(p, []); this.arms(p, 1); if (p.lug) p.lug.visible = false; continue; }
       if (!s.a) { G.visible = false; p.on = 0; continue; } const A = s.a.pose, B = s.b.pose; KEYS.forEach((k, i) => { p.pose[k] = lerp(A[i], B[i], s.u); }); if (!this.seat(p, G, s)) { G.position.set(s.x, s.y, s.z); G.quaternion.copy(s.q); } H.update(dt, p.pose, !!(s.f & 2)); this.hands(p, card.h || []); this.arms(p);
       if (p.lugk !== card.lug) { p.lug?.removeFromParent(); p.lug = null; p.lugk = card.lug; if (card.lug) { p.lug = a.carry.model(card.lug); a.scene.add(p.lug); } } if (p.lug) { p.lug.visible = !!s.has; if (s.has) { p.lug.position.set(...s.lug[0]); p.lug.quaternion.copy(s.lug[1]); } }
-      p.x = G.position.x; p.y = G.position.y; p.z = G.position.z;
+      p.x = G.position.x; p.y = G.position.y; p.z = G.position.z; if (!card.seat && a.sight.off(p.x, p.y, p.z)) { G.visible = false; if (p.lug) p.lug.visible = false; }
     }
   }
   // sat on the machine itself, so that nobody slides about on it

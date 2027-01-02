@@ -30,7 +30,7 @@ export class Seats {
   toggle() { const c = this.car; if (!c || this.a.me.act) return; const o = this.open(c); if (!o && abs(c.v || 0) > 1.6) return this.a.toast('Not at this speed.', 1); this.swing(c, !o); if (o && HOLD[c.k].blind) this.a.toast('Shut. Nobody can see him in here.'); }
   // ---------- which seat ----------
   // the numbers of the seats friends sit in
-  taken(c, men) { return new Set([...(this.a.net.mates || []).map(p => p.card.seat).filter(s => s?.k === 'pass' && s.of.k === 'auto' && s.of.i === c.id).map(s => s.n), ...men ? [] : this.a.pets.seats(c)]); }
+  taken(c, men) { return new Set([...(this.a.net.mates || []).map(p => p.card.seat).filter(s => s?.k === 'pass' && s.of.k === 'auto' && s.of.i === c.id).map(s => s.n), ...this.a.along.seats(c), ...men ? [] : this.a.pets.seats(c)]); }
   // 0 is the wheel, -1 when all are taken. By that door: the seat behind it, and if somebody sits there the next one
   pick(c, p) {
     const K = body(c.k), full = this.taken(c); if (!c.by && (!p || !p.i && p.s > 0)) return 0; p ||= { s: -1, i: 0 }; const z = K.seats[min(p.i || 0, K.seats.length - 1)][0], x = p.s * K.w * .5, L = seatsOf(c.k).map(([X, Z], i) => [i + 1, abs(Z - z) * 3 + abs(X - x)]).filter(q => !full.has(q[0])).sort((q, r) => q[1] - r[1]); return L[0]?.[0] ?? -1;
@@ -64,7 +64,7 @@ export class Seats {
   // what stands in there, as rectangles on the floor: [x, z, half across, half along]
   blocks(c) {
     const { a } = this, T = body(c.k).tub, L = []; if (HOLD[c.k].open) { for (const o of a.cars.bay(c, a.cars.big(a.sim.s.box[a.cars.key(c, { id: 'boot' })])).list) if (o.h > .26) L.push([o.x, o.z, o.a / 2, o.b / 2]); for (const i of a.haul.on(c)) { const [x, , z] = a.haul.spot(c, a.sim.s.bikes[i].nth || 0); L.push([x, z, a.haul.four(i) ? .58 : .34, 1.02]); } } if (c.k === 'van' && T) { for (const o of a.cars.bay(c, a.cars.big(a.sim.s.box[a.cars.key(c, { id: 'boot' })])).list) if (o.y < 1.5) L.push([o.x, o.z, o.a / 2, o.b / 2]); const w = a.haul.taken(c); if (w) L.push([-T[2] * .9 + w / 2, -.9, w / 2, 1.35]); }
-    for (const p of a.net.mates || []) { const s = p.card.seat; if (s?.k === 'pass' && s.of.i === c.id && s.n > BACKN) L.push(s.l ? [s.x, s.z, ...LIE] : [s.x, s.z, .16, .16]); } return L;
+    for (const p of a.net.mates || []) { const s = p.card.seat; if (s?.k === 'pass' && s.of.i === c.id && s.n > BACKN) L.push(s.l ? [s.x, s.z, ...LIE] : [s.x, s.z, .16, .16]); } return [...L, ...this.a.along.blocks(c)];
   }
   fits(c, x, z, w, d, B) { const Q = HOLD[c.k]; return abs(x) + w <= Q.w + .001 && z + d <= Q.f + .001 && z - d >= Q.b - .001 && !B.some(b => abs(b[0] - x) < b[2] + w - .01 && abs(b[1] - z) < b[3] + d - .01); }
   // the nearest free bit of floor of that size, from the doors or from where he is

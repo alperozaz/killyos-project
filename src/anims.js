@@ -392,9 +392,9 @@ export function pillion(p, { g, t = 0, lean = 0, v = 0, on = 0 }) {
   const y = g.seat[1] + .07, z = g.seat[2] - .36; p.hipX = 0; p.hipY = y - .975 + .088 + (on ? .0022 * sin(t * 61) : 0); p.hipZ = z; p.hipRX = .10; p.spRX = .16 + min(.08, v * .004); p.hdRX = -.14; p.hdRY = .16 * sin(t * .31); p.hipRZ = -lean * .10; p.spRZ = -lean * .12; p.hdRZ = lean * .4; p.breath = sin(t * 1.6) * .02;
   for (const [s, m] of [['L', 1], ['R', -1]]) { p['f' + s + 'x'] = .21; p['f' + s + 'y'] = g.peg[1] + .19; p['f' + s + 'z'] = z + .16; p['f' + s + 'p'] = .16; p['f' + s + 'w'] = .16; p['k' + s] = .55; hold(p, s, 1, [m * .165, y + .20, z + .37], [-m * .25, -.05, .95], [-m * .35, .92, .1], .45); p['e' + s + 'x'] = .9; p['e' + s + 'y'] = -.7; p['e' + s + 'z'] = -.2; }
 }
-export function seated(p, { seat, low = 0, floor, t = 0, on = 0 }) {
-  p.hipY = seat - .975 + .088 + (on ? .0012 * sin(t * 57) : 0); p.hipZ = -.08; p.hipRX = -.22 - low * 1.1; p.spRX = .16 + low * .6; p.hdRX = .02 + low * .6; p.hdRY = .28 * sin(t * .27) * sin(t * .11); p.breath = sin(t * 1.5) * .02;
-  for (const [s, m] of [['L', 1], ['R', -1]]) { p['f' + s + 'x'] = .13; p['f' + s + 'y'] = floor + .115; p['f' + s + 'z'] = .46; p['f' + s + 'p'] = -.2; p['f' + s + 'w'] = .12; p['k' + s] = .22; hold(p, s, 1, [m * .15, seat + .20, .25], [-m * .2, -.18, .94], [-m * .4, .9, .1], .3); p['e' + s + 'x'] = .9; p['e' + s + 'y'] = -.8; p['e' + s + 'z'] = -.3; }
+export function seated(p, { seat, low = 0, bow = 0, tight = 0, floor, t = 0, on = 0 }) {
+  p.hipY = seat - .975 + .088 + (on ? .0012 * sin(t * 57) : 0); p.hipZ = -.08; p.hipRX = -.22 - low * 1.1; p.spRX = .16 + low * .6; p.hdRX = .02 + low * .6; p.hdRY = .28 * sin(t * .27) * sin(t * .11); p.breath = sin(t * 1.5) * .02; if (bow) { p.hipRX += (.02 - p.hipRX) * bow; p.spRX += (.40 - p.spRX) * bow; p.hdRX += (.10 - p.hdRX) * bow; p.hipZ += .06 * bow; }
+  for (const [s, m] of [['L', 1], ['R', -1]]) { p['f' + s + 'x'] = .13; p['f' + s + 'y'] = floor + .115; p['f' + s + 'z'] = .46; p['f' + s + 'p'] = -.2; p['f' + s + 'w'] = .12; p['k' + s] = tight ? -.04 : .22; if (tight) p['f' + s + 'x'] = .09; hold(p, s, 1, [m * .15, seat + .20, .25], [-m * .2, -.18, .94], [-m * .4, .9, .1], .3); p['e' + s + 'x'] = .9; p['e' + s + 'y'] = -.8; p['e' + s + 'z'] = -.3; }
 }
 export class Animator {
   constructor() { this.cur = newPose(); this.from = newPose(); this.out = newPose(); this.tmp = newPose(); this.key = ''; this.t = 0; this.blend = 1; this.bt = .22; this.over = null; }

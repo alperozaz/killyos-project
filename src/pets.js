@@ -35,9 +35,9 @@ export class Pets {
   drop(i) { const c = this.live.get(i); if (c) { c.g.removeFromParent(); this.live.delete(i); } }
   reset() { for (const i of [...this.live.keys()]) this.drop(i); for (const g of this.guests.values()) g.g.removeFromParent(); this.guests.clear(); this.trail.length = 0; }
   // ---------- vehicles ----------
-  // where an animal can be in one: [x, height, z, which place]. On the floor of a bed or a van, or on a seat nobody has
+  // where an animal can be in one: [x, height, z, which place]. On a seat nobody has, and where there are none left on the floor of a bed or a van
   places(c) {
-    const H = HOLD[c.k], K = body(c.k); if (H && c.k !== 'bus') return [[-.38, H.y, H.b + .45, 201], [.38, H.y, H.b + .45, 202], [-.38, H.y, H.b + 1.2, 203], [.38, H.y, H.b + 1.2, 204]]; return seatsOf(c.k).map(([x, z], i) => [x, K.belt - .375 - .12, z + .04, i + 1]).reverse();
+    const H = HOLD[c.k], K = body(c.k), on = seatsOf(c.k).map(([x, z], i) => [x, K.belt - .375 - .12, z + .04, i + 1]).reverse(); return !H || c.k === 'bus' ? on : [...on, [-.38, H.y, H.b + .45, 201], [.38, H.y, H.b + .45, 202], [-.38, H.y, H.b + 1.2, 203], [.38, H.y, H.b + 1.2, 204]];
   }
   // the places animals have in it, his and everybody's. seats.js keeps people off those
   seats(c) { const S = new Set(); for (const p of this.L) if (p.v === c.id) S.add(p.s); for (const g of this.guests.values()) if (g.car === c.id) S.add(g.seat); return S; }
@@ -104,7 +104,7 @@ export class Pets {
   }
   // in a vehicle: it sits, looks about, and lies down on a long way
   sit(L, c, dt) {
-    const { a } = this, G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === L.p.s) || this.places(c)[0]; if (L.g.parent !== G) { G.add(L.g); L.hY = 0; } L.in_ = 1; L.x = c.x; L.y = c.y; L.z = c.z; L.t -= dt; if (q[3] < 200 && !this.small(L.p) && L.pose === 'sit') L.pose = 'loaf'; if (L.t < 0) { L.t = any(6, 16); L.pose = q[3] < 200 && !this.small(L.p) || random() < .4 ? 'loaf' : 'sit'; L.peer = any(-1.1, 1.1); } L.sw += dt; L.yaw = 0; L.g.position.set(q[0], q[1], q[2]); L.g.rotation.y = 0; a.life.body(L, dt, { still: 1, t: 3, d: 4, dx: sin(L.peer || 0), dz: cos(L.peer || 0) });
+    const { a } = this, G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === L.p.s) || this.places(c)[0]; if (L.g.parent !== G) { G.add(L.g); L.hY = 0; } L.g.visible = true; L.in_ = 1; L.x = c.x; L.y = c.y; L.z = c.z; L.t -= dt; if (q[3] < 200 && !this.small(L.p) && L.pose === 'sit') L.pose = 'loaf'; if (L.t < 0) { L.t = any(6, 16); L.pose = q[3] < 200 && !this.small(L.p) || random() < .4 ? 'loaf' : 'sit'; L.peer = any(-1.1, 1.1); } L.sw += dt; L.yaw = 0; L.g.position.set(q[0], q[1], q[2]); L.g.rotation.y = 0; a.life.body(L, dt, { still: 1, t: 3, d: 4, dx: sin(L.peer || 0), dz: cos(L.peer || 0) });
   }
   // on its own feet
   live_(L, dt, ride) {
@@ -179,8 +179,8 @@ export class Pets {
   }
   draw(dt) {
     const { a } = this, { me, life, scene } = a; for (const [id, g] of this.guests) {
-      if (this.t - g.at > 4) { g.g.removeFromParent(); this.guests.delete(id); continue; } const c = g.car ? this.car(g.car) : null; g.sw += dt * (g.v > .1 ? 3 : 1.1); a.fetch.bite(g, g.toy); if (c) { const G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === g.seat) || this.places(c)[0]; if (g.g.parent !== G) G.add(g.g); g.x = c.x; g.y = c.y; g.z = c.z; g.v = 0; g.g.position.set(q[0], q[1], q[2]); g.g.rotation.y = 0; life.body(g, dt, { still: 1, t: 3 }); continue; } if (g.g.parent !== scene) { scene.add(g.g); g.x = g.nx; g.y = g.ny; g.z = g.nz; }
-      const k = 1 - Math.exp(-9 * dt); if (hypot(g.nx - g.x, g.nz - g.z) > 5) { g.x = g.nx; g.z = g.nz; } g.x += (g.nx - g.x) * k; g.y += (g.ny - g.y) * k; g.z += (g.nz - g.z) * k; g.yaw += wrap(g.nyaw - g.yaw) * k; g.v = g.nv; g.g.position.set(g.x, g.y, g.z); g.g.rotation.y = g.yaw; const dx = me.p.x - g.x, dz = me.p.z - g.z; life.body(g, dt, { still: 1, t: 3, d: hypot(dx, dz), dx, dz });
+      if (this.t - g.at > 4) { g.g.removeFromParent(); this.guests.delete(id); continue; } const c = g.car ? this.car(g.car) : null; g.sw += dt * (g.v > .1 ? 3 : 1.1); a.fetch.bite(g, g.toy); if (c) { const G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === g.seat) || this.places(c)[0]; if (g.g.parent !== G) G.add(g.g); g.g.visible = true; g.x = c.x; g.y = c.y; g.z = c.z; g.v = 0; g.g.position.set(q[0], q[1], q[2]); g.g.rotation.y = 0; life.body(g, dt, { still: 1, t: 3 }); continue; } if (g.g.parent !== scene) { scene.add(g.g); g.x = g.nx; g.y = g.ny; g.z = g.nz; }
+      const k = 1 - Math.exp(-9 * dt); if (hypot(g.nx - g.x, g.nz - g.z) > 5) { g.x = g.nx; g.z = g.nz; } g.x += (g.nx - g.x) * k; g.y += (g.ny - g.y) * k; g.z += (g.nz - g.z) * k; g.yaw += wrap(g.nyaw - g.yaw) * k; g.v = g.nv; g.g.position.set(g.x, g.y, g.z); g.g.rotation.y = g.yaw; g.g.visible = !a.sight.off(g.x, g.y, g.z); const dx = me.p.x - g.x, dz = me.p.z - g.z; life.body(g, dt, { still: 1, t: 3, d: hypot(dx, dz), dx, dz });
       // body() slows down what has nowhere to go, so the stride is kept going here
       g.v = g.nv;
     }

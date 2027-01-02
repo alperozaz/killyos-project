@@ -73,7 +73,7 @@ export class Reach {
   // cur: the cursor in pixels, or nothing when there is none
   look(cur, cam) {
     const { a } = this, { eyes, me } = a; if (eyes.on) { this.o.copy(eyes.cam.position); eyes.cam.getWorldDirection(this.d); } else { const x = cur[0] / innerWidth * 2 - 1, y = 1 - cur[1] / innerHeight * 2; this.o.set(x, y, -1).unproject(cam); this.d.set(x, y, 1).unproject(cam).sub(this.o).normalize(); }
-    const all = this.list(); let best = null, bt = 1e9; for (const c of all) { if (c.hid) continue; const t = this.hit(c, this.o, this.d) + (c.key.startsWith('stall') ? .3 : 0); if (t < bt) { bt = t; best = c; } }
+    const all = this.list(); let best = null, bt = 1e9; for (const c of all) { if (c.hid || a.sight.off(c.x, c.y - c.h / 2, c.z)) continue; const t = this.hit(c, this.o, this.d) + (c.key.startsWith('stall') ? .3 : 0); if (t < bt) { bt = t; best = c; } }
     if (best) { const dx = best.x - me.p.x, dz = best.z - me.p.z, d = hypot(dx, dz) || 1, free = a.sight.ray(me.p.x, me.p.z, dx, dz) * d; if (free < d - max(best.w, best.d) / 2 - .35 || eyes.on && bt > 6.5) best = null; } this.all = all; return best;
   }
   // through his own eyes the use key is for what the dot is on, not for what happens to be nearest. With the dot on nothing, only for something in front of him

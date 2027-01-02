@@ -48,6 +48,14 @@ export class Sight {
   // how far a straight look gets along (dx, dz): 1 when nothing stands in between
   ray(x, z, dx, dz) { const S = this.S; let best = 1; for (let i = 0; i < S.length; i += 4) { const ax = S[i] - x, az = S[i + 1] - z, bx = S[i + 2] - x, bz = S[i + 3] - z; if ((dx * az - dz * ax > 0) === (dx * bz - dz * bx > 0)) continue; const ex = bx - ax, ez = bz - az, t = (ax * ez - az * ex) / (dx * ez - dz * ex); if (t > 0 && t < best) best = t; } return best; }
   sees(x0, z0, x1, z1) { return this.ray(x0, z0, x1 - x0, z1 - z0) >= 1; }
+  // is this on another floor than he is? Nothing of that is drawn: not what stands or lies there, not who is there. It goes by the floors of the building he is in,
+  // and by floors somebody has built, over his head or under his feet
+  off(x, y, z) {
+    const { me, eyes, city, base, clock } = this.a; if (eyes.on) return false; const p = me.p, t = clock(); let L = this.lev; if (!L || L.t !== t || L.x !== p.x || L.z !== p.z || L.py !== p.y) { const r = city.room(p.x, p.z, .05, p.y), f = base.field; L = this.lev = { t, x: p.x, z: p.z, py: p.y, r, y: r ? r.y : p.y, over: f.n ? f.cover(p) : null, on: f.n ? f.floor(p.x, p.z, p.y + .3) : null }; }
+    const d = y - L.y; if (d < 2.1 && d > -1.3) return false;
+    if (L.r) { const q = city.room(x, z, .3, y + .3) || city.room(x, z, .6); if (q && root(q) === root(L.r) && (q !== L.r || q.y < y - 2.1)) return true; }
+    if (!base.field.n || hypot(x - p.x, z - p.z) > 30) return false; if (d > 0) return !!L.over && (base.field.floor(x, z, y + .2) ?? -1e9) > p.y + 1.7; return L.on !== null && (base.field.floor(x, z, p.y + .3) ?? -1e9) > y + 1.5;
+  }
   // is any of this body in view? a moment's memory, so nobody flickers at a corner
   spots(q, dt) {
     const { me, eyes, city } = this.a; if (eyes.on || !this.S.length || me.wheels && !city.room(q.x, q.z, 0, q.g)) return true;
