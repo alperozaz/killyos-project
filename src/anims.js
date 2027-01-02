@@ -305,13 +305,14 @@ hold(p, 'R', 1, [-.09 - .03 * h, y - .12 + .05 * h, .37 - .17 * h], [lerp(.2, .1
 // ---------- on the motorcycle ----------
 // c.g: grip/peg/seat points in the hero's model space, c.lean, c.v, c.kick 0..1
 export function riding(p, c) {
-  const { g, t = 0, v = 0, lean = 0, kick = 0, thr = 0 } = c, st = 1 - ss(.6, 2.4, v), buzz = c.on ? .0022 * sin(t * 61) : 0;
+  const { g, t = 0, v = 0, lean = 0, kick = 0, thr = 0, man = 0 } = c, st = g.four ? 0 : 1 - ss(.6, 2.4, v), buzz = c.on ? .0022 * sin(t * 61) : 0;
   p.hipX = g.seat[0]; p.hipY = g.seat[1] - .975 + .088 + buzz; p.hipZ = g.seat[2]; const fwd = g.reach;
   p.hipRX = .12 + fwd * .25; p.spRX = .10 + fwd * .75 + thr * .05; p.hdRX = -(p.hipRX + p.spRX) * .8; p.hipRZ = -lean * .12; p.spRZ = -lean * .14; p.hdRZ = lean * .5; p.hdRY = -lean * .35; p.spRY = g.steer * -.35; p.breath = sin(t * 1.7) * .015;
   hold(p, 'L', 1, g.gripL, g.gfL, g.gtL, .78); hold(p, 'R', 1, g.gripR, g.gfR, g.gtR, .78); p.eLx = p.eRx = .85; p.eLy = p.eRy = -.35; p.clL = p.clR = .04;
   p.fLx = lerp(g.peg[0], .34, st); p.fLy = lerp(g.peg[1] + .115, .098, st); p.fLz = lerp(g.peg[2] - .06, g.seat[2] + .20, st); p.kL = lerp(.35, .9, st); p.fLw = lerp(.08, .4, st); p.fLp = lerp(.06, 0, st);
   p.fRx = g.peg[0]; p.fRy = g.peg[1] + .115; p.fRz = g.peg[2] - .06; p.kR = .35; p.fRw = .08; p.fRp = .06;
-  p.fLy -= 0; p.hipRZ += st * -.05; 
+  p.hipRZ += st * -.05; if (man) { const m = Math.min(1, man / .5); p.hipZ -= .09 * m; p.hipRX += .10 * m; p.spRX += .26 * m; p.hdRX += .16 * m; }
+  if (g.four) { p.kL = p.kR = .62; p.fLp = p.fRp = .02; p.fLw = p.fRw = .16; }
   if (kick > 0) {
     // stand on the lever, drop the weight, ride it back up
     const up = k(kick, 0, 0, .35, 1, .5, 1, .62, -.25, .8, .1, 1, 0); p.hipY += .17 * max(0, up) - .02 * max(0, -up); p.hipZ += .10 * max(0, up); p.spRX += .22 * abs(up); p.hdRX += .12 * abs(up);

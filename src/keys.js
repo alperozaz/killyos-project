@@ -48,7 +48,7 @@ export class Keys {
   hint(v) { const { a } = this, c = a.coarse; if (v.on) return ''; return this.fits(v) ? this.pocket(v) && !this.state(v) ? 'He has the key.' : this.state(v) === 2 ? 'The wires are bare.' : 'The key is in it.' : c ? 'No key. Tap Swing to hot-wire her.' : 'No key. Hold Space to hot-wire her.'; }
   // ---------- tracing a lock, filing a key ----------
   // where he stands for it
-  spot(v, p) { const { a } = this, i = a.bs.indexOf(v); if (i < 0) return (p || a.drive.door(v)).stand; const { p: M } = a.me, s = (M.x - v.x) * Math.cos(v.yaw) - (M.z - v.z) * Math.sin(v.yaw) < 0 ? -1 : 1, [x, z] = a.bikeLocal(s * .62, .3, v); return [x, z, v.yaw - s * Math.PI / 2]; }
+  spot(v, p) { const { a } = this, i = a.bs.indexOf(v); if (i < 0) return (p || a.drive.door(v)).stand; const { p: M } = a.me, s = (M.x - v.x) * Math.cos(v.yaw) - (M.z - v.z) * Math.sin(v.yaw) < 0 ? -1 : 1, [x, z] = a.bikeLocal(s * (.62 + v.R.wide), .3, v); return [x, z, v.yaw - s * Math.PI / 2]; }
   trace(v, p) {
     const { a } = this, { sim } = a, k = 'cast.' + this.id(v); if (!sim.tooled) return a.toast('He needs a tool roll for that.', 1); a.go(this.spot(v, p), () => { if (!v.auto && a.bs.indexOf(v) < 0) a.drive.take(v); a.perform('standwork', { dur: 11 / sim.rate('mech'), skill: 'mech', kind: 'work', hush: 1, bar: 'Feeling out the pins of the lock', end: () => { a.free(); sim.keep(k, 1); sim.did('mech', 5); a.snd.play('done'); a.toast('He has the pattern of the lock. At a workbench, with a piece of scrap, it makes a key.'); a.save(); } }); });
   }

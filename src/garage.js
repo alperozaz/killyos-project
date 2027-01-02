@@ -23,15 +23,22 @@ const O = {
   luggage: ['Luggage', { none: 'None', leather: 'Saddlebags', hard: 'Hard cases', top: 'Top box', scav: 'Scavenger rig' }],
   guard: ['Protection', { none: 'None', bars: 'Crash bars', skid: 'Skid plate', ram: 'Zombie ram', spikes: 'Ram and spikes' }],
 };
+// the quad takes nothing but bars and mirrors from the others
+const Q = {
+  tank: ['Side covers', { mule: 'Farm', hawk: 'Sport' }], seat: ['Seat', { long: 'Long bench', solo: 'Short sport' }], bars: ['Handlebars', { moto: 'Wide', street: 'Flat', roadster: 'Swept back', ape: 'Ape hangers' }], mirrors: O.mirrors,
+  lamp: ['Headlights', { pair: 'Two in the nose', pod: 'One on the bars', bar: 'Nose and light bar' }], fairing: ['Screen', { none: 'None', screen: 'Windscreen' }], wheels: ['Wheels', { steel: 'Pressed steel', five: 'Five-spoke alloy', bead: 'Beadlock' }], tyres: ['Tyres', { trail: 'Trail', mud: 'Deep mud', street: 'Street' }],
+  fenders: ['Mudguards', { wide: 'Wide', cut: 'Cut short', none: 'None' }], exhaust: ['Exhaust', { mule: 'Quiet can', race: 'Race can', stack: 'Upright stack' }], luggage: ['Luggage', { none: 'None', racks: 'Racks', box: 'Racks and box', scav: 'Scavenger rig' }], guard: ['Protection', { none: 'None', tube: 'Front bumper', bull: 'Bull bar', ram: 'Ram and spikes' }],
+};
 export const LIVERY = { plain: 'Plain', stripes: 'Racing stripes', twotone: 'Two-tone', scallop: 'Scallops', flames: 'Flames', pin: 'Pinstripes', number: 'Number 13', checker: 'Checkers', bolt: 'Lightning', shark: 'Shark mouth', camo: 'Camouflage' };
 export const FINISH = { gloss: 'Gloss', satin: 'Satin', flake: 'Metal flake', patina: 'Rust patina' };
-export const optionsFor = m => Object.entries(O).filter(([, o]) => !o[2] || o[2] === m).map(([k, [t, c]]) => [k, t, Object.entries(c).filter(([, v]) => !Array.isArray(v) || v[1] === m).map(([i, v]) => [i, Array.isArray(v) ? v[0] : v])]);
-export const nameOf = (k, v) => { const c = O[k]?.[1][v] ?? LIVERY[v] ?? FINISH[v] ?? v; return Array.isArray(c) ? c[0] : c; };
+export const optionsFor = m => m === 'quad' ? Object.entries(Q).map(([k, [t, c]]) => [k, t, Object.entries(c)]) : Object.entries(O).filter(([, o]) => !o[2] || o[2] === m).map(([k, [t, c]]) => [k, t, Object.entries(c).filter(([, v]) => !Array.isArray(v) || v[1] === m).map(([i, v]) => [i, Array.isArray(v) ? v[0] : v])]);
+export const nameOf = (k, v) => { const c = O[k]?.[1][v] ?? Q[k]?.[1][v] ?? LIVERY[v] ?? FINISH[v] ?? v; return Array.isArray(c) ? c[0] : c; };
 export const titleOf = k => O[k]?.[0] ?? { paint: 'Paint', trim: 'Trim colour', livery: 'Tank art', finish: 'Finish', frameCol: 'Frame colour', metal: 'Brightwork', rims: 'Rims', hide: 'Seat leather', badge: 'Lettering' }[k];
 const V = { model: 'vtwin', stance: 'stock', tank: 'teardrop', seat: 'solo', bars: 'roadster', mirrors: 'round', forks: 'gaiter', lamp: 'round', fairing: 'none', wheels: 'spoke', tyres: 'road', fenders: 'bobbed', exhaust: 'shotgun', covers: 'pan', air: 'round', pegs: 'mid', luggage: 'none', guard: 'none', livery: 'scallop', finish: 'gloss', paint: 'Dried blood', trim: 'Bone', frameCol: 'Primer black', metal: 'Chrome', rims: 'Chrome', hide: 'Oxblood', badge: 'KILLYO\'S' };
 const A = { ...V, model: 'alpx', tank: 'alp', seat: 'enduro', bars: 'moto', mirrors: 'sport', forks: 'bare', lamp: 'ring', wheels: 'spoke', tyres: 'knobby', fenders: 'alp', exhaust: 'can', livery: 'plain', finish: 'satin', paint: 'Alpine silver', trim: 'Primer black', metal: 'Blackout', rims: 'Black', hide: 'Black', badge: 'Beta' };
 const P = { ...A, model: 'sport', tank: 'blade', seat: 'split', bars: 'street', forks: 'usd', lamp: 'stack', wheels: 'vee', tyres: 'sport', fenders: 'sharp', exhaust: 'belly', livery: 'plain', finish: 'gloss', paint: 'Petrol blue', trim: 'Primer black', frameCol: 'Primer black', rims: 'Black', badge: 'POYRAZ' };
-export const DEFAULTS = { vtwin: V, alpx: A, sport: P };
+const K = { ...A, model: 'quad', tank: 'mule', seat: 'long', bars: 'moto', mirrors: 'none', forks: 'usd', lamp: 'pair', fairing: 'none', wheels: 'steel', tyres: 'trail', fenders: 'wide', exhaust: 'mule', luggage: 'racks', guard: 'tube', livery: 'plain', finish: 'satin', paint: 'Bottle green', trim: 'Bone', frameCol: 'Primer black', rims: 'Black', badge: 'KATIR' };
+export const DEFAULTS = { vtwin: V, alpx: A, sport: P, quad: K };
 // whole builds: each lists only what differs from stock
 export const BUILDS = {
   vtwin: {
@@ -52,6 +59,14 @@ export const BUILDS = {
     fighter: ['Street fighter', { bars: 'moto', mirrors: 'none', lamp: 'twin', fenders: 'none', exhaust: 'open', livery: 'bolt', paint: 'Acid lime', trim: 'Primer black', rims: 'Black', wheels: 'star' }],
     tourer: ['Sport tourer', { bars: 'roadster', fairing: 'shield', luggage: 'hard', livery: 'twotone', paint: 'Alpine silver', trim: 'Midnight', hide: 'Brown', rims: 'Black' }],
     waste: ['Wasteland', { tyres: 'knobby', bars: 'moto', lamp: 'plate', fenders: 'mx', guard: 'spikes', luggage: 'scav', exhaust: 'open', mirrors: 'none', livery: 'camo', finish: 'patina', paint: 'Desert sand', trim: 'Olive drab', metal: 'Raw', hide: 'Brown' }],
+  },
+  quad: {
+    farm: ['Farm mule', {}],
+    race: ['Dirt racer', { tank: 'hawk', seat: 'solo', fenders: 'cut', wheels: 'bead', exhaust: 'race', luggage: 'none', guard: 'tube', livery: 'number', finish: 'gloss', paint: 'Signal red', trim: 'White', rims: 'White' }],
+    hunter: ['Hunter', { tyres: 'mud', lamp: 'bar', luggage: 'box', guard: 'bull', livery: 'camo', paint: 'Olive drab', trim: 'Desert sand', hide: 'Brown' }],
+    beach: ['Beach patrol', { fairing: 'screen', mirrors: 'sport', wheels: 'five', luggage: 'box', livery: 'twotone', finish: 'gloss', paint: 'White', trim: 'Signal red', badge: 'SAHİL' }],
+    street: ['Street quad', { tank: 'hawk', seat: 'solo', bars: 'street', lamp: 'pod', fenders: 'cut', wheels: 'five', tyres: 'street', exhaust: 'race', luggage: 'none', guard: 'none', finish: 'gloss', paint: 'School bus', trim: 'Primer black', rims: 'Gold' }],
+    waste: ['Wasteland', { bars: 'ape', fenders: 'cut', wheels: 'bead', tyres: 'mud', exhaust: 'stack', lamp: 'bar', luggage: 'scav', guard: 'ram', livery: 'shark', finish: 'patina', paint: 'Raw steel', trim: 'Signal red', metal: 'Raw', hide: 'Brown', badge: 'NO GODS' }],
   },
   alpx: {
     factory: ['Factory', {}],

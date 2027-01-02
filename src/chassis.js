@@ -1,5 +1,6 @@
 // What carries a car: a spring at every wheel, the grip of the ground under it, how heavy it is loaded, and what its tyres throw up.
 // drive.js decides how hard he pulls, brakes and steers. This says what comes of it.
+import { ride } from './rides.js';
 import { body } from './cars.js';
 import { SPEC } from './drive.js';
 import { KIT } from './tuning.js';
@@ -35,7 +36,7 @@ export class Chassis {
   load(c) {
     const t = this.a.clock(); if (c.ld && t - c.ld.t < .7) return c.ld; const { a } = this, s = a.sim.s, S = SPEC[c.k], K = body(c.k), wb = K.axle[0] - K.axle[1]; let F = 0, R = 0; const add = (kg, z) => { const u = clamp((z - K.axle[1]) / wb, -.35, 1.2); F += kg * u; R += kg * (1 - u); };
     if (c.auto && a.cars.key) { const back = K.bed || K.rear || K.lorry ? ((K.bed || K.tub)[0] + (K.bed || K.tub)[1]) / 2 : K.axle[1] - .35, q = s.box[a.cars.key(c, { id: 'boot' })]; if (q) { for (const w of a.cars.big(q)) add(LUGS[w.k] ? partKg(w) || LUGS[w.k].kg[0] + LUGS[w.k].kg[1] * (w.l || 0) : 0, back); for (const i in q.i || {}) add((KG[i] || .3) * q.i[i], back); }
-      for (const i of a.haul?.on?.(c) || []) add(s.bikes[i].model === 'alpx' ? 150 : 270, a.haul.spot(c, s.bikes[i].nth || 0)[2]); for (const n of a.seats.taken(c)) add(80, n > 100 ? back : 0); if (a.me.bed && a.bed.car === c) add(80, a.me.bed.z); for (const g in c.auto.kit || {}) { const P = KIT[c.auto.kit[g]]; if (P) add(P.kg * .7, P.at === 'hood' ? K.axle[0] : P.at === 'boot' ? K.axle[1] : 0); } }
+      for (const i of a.haul?.on?.(c) || []) add(ride(s.bikes[i].model).kg, a.haul.spot(c, s.bikes[i].nth || 0)[2]); for (const n of a.seats.taken(c)) add(80, n > 100 ? back : 0); if (a.me.bed && a.bed.car === c) add(80, a.me.bed.z); for (const g in c.auto.kit || {}) { const P = KIT[c.auto.kit[g]]; if (P) add(P.kg * .7, P.at === 'hood' ? K.axle[0] : P.at === 'boot' ? K.axle[1] : 0); } }
     const rope = a.mire.link(c), M = 1150 * S.kg, kg = F + R, w = 2 * PI * this.hang(c)[0], s0 = G / (w * w); return c.ld = { t, kg, m: kg / M + (rope && !rope.c.by ? SPEC[rope.c.k].kg / S.kg * .8 : 0), f: clamp(2 * F / M * s0, -.02, .10), r: clamp(2 * R / M * s0, -.02, .13) };
   }
   hang(c) { const H = HANG[c.k], q = c.auto?.kit?.susp; const O = q === 'low' ? [H[0] * 1.35, .42, .06, .07, H[4] - .05] : q === 'lift' ? [H[0] * .92, H[1], H[2] + .07, H[3] + .09, H[4] + .10] : H, w = 1 - min(1, (c.auto?.c.springs ?? 1) / .6); return w > 0 ? [O[0] * (1 - .12 * w), O[1] * (1 - .6 * w), O[2] * (1 - .55 * w), O[3], O[4]] : O; }

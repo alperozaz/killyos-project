@@ -1,5 +1,6 @@
 // What everybody leaves behind on the ground: footprints and tyre tracks in snow, sand and mud, dust and wet soles on hard floors, blood that is trodden about, rubber on the road.
 // Nothing here is saved or sent. Each player's game draws them from the feet and wheels it sees, his own, his friends' and the dead's.
+import { ride } from './rides.js';
 import * as THREE from 'three';
 import { LOOKS, SNOW, HOUR } from './season.js';
 import { WET } from './paint.js';
@@ -77,7 +78,7 @@ export class Tracks {
     let A = this.wheels.get(o); if (!A) this.wheels.set(o, A = []); const T = A[i] ??= { x, z, l: null, d: 0, c: { wet: 0, mud: 0, red: 0 } }, dx = x - T.x, dz = z - T.z, d = hypot(dx, dz), seg = .26 + min(.6, (abs(o.v) || 0) * .022); if (d > 3.5) { T.x = x; T.z = z; T.l = null; return; } if (d < seg) return; const ux = dx / d, uz = dz / d, g = this.ground(x, z, y, T.c, 1) || (skid ? [RUBBER, .8] : null), edge = (X, Z) => [[X - uz * w, this.high(X - uz * w, Z + ux * w, y), Z + ux * w], [X + uz * w, this.high(X + uz * w, Z - ux * w, y), Z - ux * w]], now = edge(x, z), was = T.l && T.l[2] * ux + T.l[3] * uz > .3 ? T.l : [...edge(T.x, T.z), ux, uz];
     if (g) { const u0 = (col + .02) / COLS, u1 = (col + .98) / COLS, v0 = T.d / long, v1 = (T.d + d) / long; this.lines.put([was[0], was[1], now[1], now[0]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [ux, uz], g[0], this.wear[g[0]] - (g[2] || 0), g[1]); } T.d = (T.d + d) % (long * 64); T.x = x; T.z = z; T.l = [now[0], now[1], ux, uz];
   }
-  bike(q, knobs) { const v = hypot(q.v, q.w || 0), P = this.a.bikeLocal; if (v < .12) return; const skid = q.lk || q.hb || q.spin > .35 || abs(q.w || 0) > 1.2 ? 1 : 0, w = knobs ? .085 : .095, [x, z] = P(0, -.70, q); this.drag(q, x, z, q.y || 0, w, knobs ? 3 : 2, 0, .55, skid); if (abs(q.steer || 0) > .05 || v < 3) { const [X, Z] = P(0, .74, q); this.drag(q, X, Z, q.y || 0, w, knobs ? 3 : 2, 1, .55); } }
+  bike(q, R) { const v = hypot(q.v, q.w || 0), P = this.a.bikeLocal, knobs = R.elec && R.plugs === 1; if (v < .12) return; if (R.four) { const skid = q.lk || q.hb || q.spin > .35 || abs(q.w || 0) > 1.2 ? 1 : 0; for (const s of [-1, 1]) { const [x, z] = P(s * .44, -.60, q); this.drag(q, x, z, q.y || 0, .15, 3, s > 0 ? 0 : 1, .6, skid); if (abs(q.steer || 0) > .05 || v < 3 || q.lk) { const [X, Z] = P(s * .44, .64, q); this.drag(q, X, Z, q.y || 0, .14, 3, s > 0 ? 2 : 3, .6, q.lk ? 1 : 0); } } return; } const skid = q.lk || q.hb || q.spin > .35 || abs(q.w || 0) > 1.2 ? 1 : 0, w = knobs ? .085 : .095, [x, z] = P(0, -.70, q); this.drag(q, x, z, q.y || 0, w, knobs ? 3 : 2, 0, .55, skid); if (abs(q.steer || 0) > .05 || v < 3) { const [X, Z] = P(0, .74, q); this.drag(q, X, Z, q.y || 0, w, knobs ? 3 : 2, 1, .55); } }
   car(c) { const v = hypot(c.v, c.w || 0); if (v < .12) return; const K = body(c.k), big = K.w > 1 ? .26 : .19, x = K.w - big / 2 - .012, skid = c.lk || c.hb || c.spin > .3 || abs(c.w || 0) > 1.3 ? 1 : 0, col = c.k === 'suv' || c.k === 'pickup' || c.k === 'truck' ? 3 : 2; for (const s of [-1, 1]) { const [X, Z] = this.a.cars.world(c, s * x, K.axle[1]); this.drag(c, X, Z, c.y || 0, big * .78, col, s > 0 ? 0 : 1, .75, skid); if (abs(c.steer || 0) > .06 || v < 2 || c.lk) { const [A, B] = this.a.cars.world(c, s * x, K.axle[0]); this.drag(c, A, B, c.y || 0, big * .78, col, s > 0 ? 2 : 3, .75, c.lk || abs(c.w || 0) > 1.3 ? 1 : 0); } } }
   // ---------- every frame ----------
   update(dt) {
@@ -88,6 +89,6 @@ export class Tracks {
     if (me.mode === 'free' && me.lie > .6) this.drag(me, me.p.x, me.p.z, me.p.y, .27, 4, 0, 1.6); else if ((me.mode === 'free' || me.mode === 'goto') && !me.swim && !me.hop && !me.dead) this.walk(me, a.hero.rig, me.p.x, me.p.y, me.p.z, dt);
     for (const p of net.who?.values?.() || []) if (p.on && p.H && !p.dead && !p.card.seat && !p.card.bed && near(p)) this.walk(p, p.H.rig, p.x, p.y, p.z, dt);
     for (const q of a.horde.foes) if (q.st !== 'dead' && near(q)) this.shuffle(q);
-    a.bs.forEach((q, i) => { if (near(q)) this.bike(q, sim.s.bikes[i].model === 'alpx'); }); for (const c of a.drive.list) if (near(c)) this.car(c); a.roll.lines((o, x, z, y, w, col, i) => this.drag(o, x, z, y, w, col, i, .4));
+    a.bs.forEach((q, i) => { if (near(q)) this.bike(q, ride(sim.s.bikes[i].model)); }); for (const c of a.drive.list) if (near(c)) this.car(c); a.roll.lines((o, x, z, y, w, col, i) => this.drag(o, x, z, y, w, col, i, .4));
   }
 }

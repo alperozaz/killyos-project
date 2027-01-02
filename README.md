@@ -16,7 +16,9 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/skeleton.js`, `src/rig.js`, `src/anims.js` | Rest pose, IK rig, locomotion, every animation |
 | `src/garage.js` | Every motorcycle option, colour table and ready-made build |
 | `src/bikekit.js` | Bike materials, liveries, decals and the shaping tools (fenders, fairings, seats, pads) |
-| `src/bikeparts.js` | Parts and variants both motorcycles can wear |
+| `src/bikeparts.js` | Parts and variants the motorcycles can wear |
+| `src/sport.js`, `src/quad.js` | What only the road bike and the quad have: frame, engine, bodywork, and the quad's four wheels and racks |
+| `src/rides.js` | How each kind rides: pull, top speed, how much soft ground holds it back, turning, braking, noise |
 | `src/twin.js`, `src/single.js` | Frame, engine, electrics and exhausts of the V-twin and of the Alp X |
 | `src/bike.js` | Puts a bike together, swaps parts live, steering, rider contact points |
 | `src/world.js`, `src/props.js` | Garage, yard, held tools |
@@ -130,7 +132,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 
 | On foot | Riding and driving | Anywhere |
 | --- | --- | --- |
-| WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, with Shift through the gears to full speed, S brake (and reverse in a car), A and D steer, Space on the move handbrake | T first person, and back |
+| WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, with Shift through the gears to full speed, S brake (and reverse in a car), A and D steer, Space on the move handbrake, C on a motorcycle a wheelie | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Standing still, Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
 | F behind somebody who has not noticed him: throat or neck. Strike at one on the ground: his boot on its head | | |
 | Y: shout "Hey!" | Y: the horn, for as long as it is held; the bell on a bicycle. The battery has to have something in it | |
@@ -428,7 +430,20 @@ Grass, sand and snow are kinder than asphalt, water kinder still. Thick clothes 
 
 Every car left whole in the street can be driven: hatchbacks, saloons, taxis, 4x4s, pickups, vans, lorries and buses. Many only want fuel. Others have a flat battery (battery acid), an engine that will not catch (four plugs and oil), a flat tyre (a patch) or a leaking radiator (tape and water); a look under the bonnet tells which. About half have the key in them, and the rest are hot-wired. A look under the bonnet opens the bonnet sheet (below). An engine is heard a long way off. The dead claw at the windows of a car that stands still, and the glass gives after about 15 seconds.
 
-Twenty-one motorcycles stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track (five there, three of them race bikes with number plates) and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
+Twenty-seven motorcycles and quads stand about the map besides the two in the garage, by the hotels, the castle, the tea gardens, the scrapyard, the motocross track (five there, three of them race bikes with number plates) and in the villages. Some only want fuel. They can be ridden, repaired and customised like the first two. Jerrycans stand by some of them. Work on engines and wheels away from the garage takes a tool roll, found in car boots, workshops and hardware shops.
+
+There are four kinds, and every one can be taken apart, mended, painted and built up in its own way:
+
+| | Top speed | Ground | Where |
+|---|---|---|---|
+| V-twin | about 70 km/h | roads; soft ground holds it back | the garage, hotels, villages |
+| Alp X | about 125 km/h | anything | the garage, the motocross track, the capes |
+| Poyraz 800, a road bike | about 195 km/h | asphalt only: on grass it hardly reaches 50, in mud it struggles | the motorcycle shop, the hotels above the town beach, the car wash in Demirciköy |
+| Katır 500, a quad | about 80 km/h | mud, sand and grass as if they were a road | Solar Beach, the motocross track, Gümüşdere |
+
+The quad stands on four wheels: it never falls over, needs no stand, takes a passenger, and rolls on by itself when he jumps off. On a pickup, in a van or on a truck it fills the whole bed, and he pushes it up from behind.
+
+**Wheelies.** With the throttle open, holding C leans him back and the front comes up. It rises higher and is easier to hold the better he rides; easing off the throttle or braking lets it down. Too far back and he comes off while it goes on without him. The Alp X comes up most readily, the quad least.
 
 ### From the seat
 

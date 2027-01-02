@@ -7,6 +7,7 @@ import { S2, shift, bolt, fwd, aft, springs, fender, cowl, panel, panelPlate, st
 import { twin } from './twin.js';
 import { single } from './single.js';
 import { sport } from './sport.js';
+import { quad } from './quad.js';
 const { PI, sin, cos, min, max } = Math;
 
 // ---------- chassis dimensions ----------
@@ -15,17 +16,19 @@ const MACHINE = {
   vtwin: { head: [.84, .490], Rf: .325, Rr: .325, back: -.715, dH: [0, 0, 0], seat: 0, stand: [.108, .205, 0] },
   alpx: { head: [.92, .492], deg: 27, Rf: .345, Rr: .340, back: -.715, dH: [0, .08, .002], seat: .06, stand: [.105, .245, -.03] },
   sport: { head: [.90, .460], deg: 24.5, Rf: .310, Rr: .315, back: -.700, dH: [0, .06, -.03], seat: .04, stand: [.108, .250, -.06] },
+  // hw: from the middle to each wheel
+  quad: { head: [.86, .345], deg: 22, Rf: .310, Rr: .318, back: -.600, front: .640, hw: .44, dH: [0, .105, -.075], seat: .045, stand: [.108, .250, -.06] },
 };
 export function chassis(c) {
   // alp: the modern machines, which share how their small parts are fixed. m: which machine it is
   const m = MACHINE[c.model] ? c.model : 'vtwin', M = MACHINE[m], alp = m !== 'vtwin', long = !alp && c.stance === 'chopper', rake = (alp ? M.deg : { stock: 28, raked: 34, chopper: 42 }[c.stance]) * PI / 180, HEAD = [0, ...M.head], Rf = long ? .345 : M.Rf, Rr = M.Rr;
-  const D = (HEAD[1] - Rf) / cos(rake), AF = [0, Rf, HEAD[2] + D * sin(rake)], AR = [0, Rr, M.back]; return { m, alp, sport: m === 'sport', rake, HEAD, Rf, Rr, D, AF, AR, dH: M.dH, dS: [0, M.seat, 0], up: d => [0, AF[1] + d * cos(rake), AF[2] - d * sin(rake)], kick: alp ? null : [-.14, .39, -.165], stand: M.stand };
+  const D = (HEAD[1] - Rf) / cos(rake), AF = [0, Rf, M.front ?? HEAD[2] + D * sin(rake)], AR = [0, Rr, M.back]; return { m, alp, sport: m === 'sport', quad: m === 'quad', hw: M.hw, rake, HEAD, Rf, Rr, D, AF, AR, dH: M.dH, dS: [0, M.seat, 0], up: d => [0, AF[1] + d * cos(rake), AF[2] - d * sin(rake)], kick: alp ? null : [-.14, .39, -.165], stand: M.stand };
 }
 const nrm = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
 export const GRIPS = { roadster: { grip: [.345, 1.012, .245], dir: nrm(.80, -.10, -.60), reach: .12 }, drag: { grip: [.335, .948, .345], dir: nrm(.95, -.04, -.32), reach: .55 }, ape: { grip: [.330, 1.232, .27], dir: nrm(.82, -.12, -.56), reach: -.05 }, moto: { grip: [.372, 1.012, .300], dir: nrm(.93, -.05, -.36), reach: .22 }, street: { grip: [.352, .990, .318], dir: nrm(.92, -.07, -.38), reach: .36 }, clip: { grip: [.292, .868, .360], dir: nrm(.90, -.16, -.40), reach: .82 }, zbar: { grip: [.330, 1.110, .262], dir: nrm(.86, -.08, -.50), reach: .02 } };
-export const SEATS = { solo: [.800, -.335], bench: [.782, -.36], cafe: [.775, -.35], king: [.770, -.33], enduro: [.788, -.25], split: [.795, -.25] };
+export const SEATS = { solo: [.800, -.335], bench: [.782, -.36], cafe: [.775, -.35], king: [.770, -.33], enduro: [.788, -.25], split: [.795, -.25], long: [.800, -.26] };
 export const PEGS = { mid: [.200, .315, .13], forward: [.215, .325, .37], rear: [.190, .375, -.16] };
-export const pegAt = (c, G) => { const p = [...PEGS[c.pegs]]; if (G.alp) { if (c.pegs === 'mid') p[2] = G.sport ? -.06 : .02; p[1] += G.sport ? .035 : .02; } return p; };
+export const pegAt = (c, G) => { if (G.quad) return [.285, .345, .08]; const p = [...PEGS[c.pegs]]; if (G.alp) { if (c.pegs === 'mid') p[2] = G.sport ? -.06 : .02; p[1] += G.sport ? .035 : .02; } return p; };
 
 // ---------- wheels ----------
 function wheel(k, c, G, rear) {
@@ -244,3 +247,5 @@ export const B = {
 };
 const lerpv = (a, b, t) => a + (b - a) * t;
 function panelMirror() { return loft([[-.016, .050, -.024, .024, 5], [-.010, .054, -.028, .028, 5], [.014, .036, -.016, .018, 4]], 10, 1); }
+// the quad has its own of everything but the bars
+for (const id in B) { const two = B[id], four = quad[id]; if (four) B[id] = (k, c, G) => (G.quad ? four : two)(k, c, G); }

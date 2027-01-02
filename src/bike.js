@@ -5,14 +5,15 @@ import { MATS, springs, tankTex, fenderTex, sideTex } from './bikekit.js';
 import { B, chassis, GRIPS, SEATS, pegAt } from './bikeparts.js';
 import { PAINTS, METALS, RIMS, HIDES, tidyCfg } from './garage.js';
 const { sin } = Math;
-// id: [name, how far it moves when the bike is pulled apart, name on the Alp X, name on the Poyraz]
+// id: [name, how far it moves when the bike is pulled apart, name on the Alp X, on the Poyraz, on the Katır]
 export const PARTS = {
-  frame: ['Frame', [0, 0, 0]], engine: ['V-twin engine', [0, 0, 0], 'Single-cylinder engine', 'Parallel twin engine'], plugs: ['Spark plugs', [.32, .22, .1], 'Spark plug', 'Spark plugs'], carb: ['Carburettor', [-.42, .05, .12], 'Throttle body', 'Throttle bodies'], battery: ['Battery', [.42, .1, -.1]], chain: ['Drive chain', [.38, -.05, -.15]],
-  exhaust: ['Exhaust', [-.45, -.05, -.12]], tank: ['Fuel tank', [0, .42, .06], 'Tank and shrouds'], seat: ['Seat', [0, .40, -.18]], shocks: ['Rear shocks', [0, .16, -.34], 'Monoshock'], rearWheel: ['Rear wheel', [0, 0, -.55]], frontWheel: ['Front wheel', [0, 0, .58]],
-  forks: ['Forks', [0, .02, .30]], bars: ['Handlebars', [0, .5, .22]], headlight: ['Headlight', [0, .16, .62]], brakes: ['Brakes', [.34, 0, .42]], fenders: ['Fenders', [0, .22, -.12], 'Bodywork'], taillight: ['Tail light', [0, .1, -.72]],
+  frame: ['Frame', [0, 0, 0]], engine: ['V-twin engine', [0, 0, 0], 'Single-cylinder engine', 'Parallel twin engine'], plugs: ['Spark plugs', [.32, .22, .1], 'Spark plug', 'Spark plugs', 'Spark plug'], carb: ['Carburettor', [-.42, .05, .12], 'Throttle body', 'Throttle bodies', 'Throttle body'], battery: ['Battery', [.42, .1, -.1]], chain: ['Drive chain', [.38, -.05, -.15]],
+  exhaust: ['Exhaust', [-.45, -.05, -.12]], tank: ['Fuel tank', [0, .42, .06], 'Tank and shrouds', 'Tank and shrouds', 'Tank and side covers'], seat: ['Seat', [0, .40, -.18]], shocks: ['Rear shocks', [0, .16, -.34], 'Monoshock'], rearWheel: ['Rear wheel', [0, 0, -.55], 'Rear wheel', 'Rear wheel', 'Rear wheels'], frontWheel: ['Front wheel', [0, 0, .58], 'Front wheel', 'Front wheel', 'Front wheels'],
+  forks: ['Forks', [0, .02, .30], 'Forks', 'Forks', 'Front suspension'], bars: ['Handlebars', [0, .5, .22]], headlight: ['Headlight', [0, .16, .62]], brakes: ['Brakes', [.34, 0, .42]], fenders: ['Fenders', [0, .22, -.12], 'Bodywork', 'Bodywork', 'Mudguards'], taillight: ['Tail light', [0, .1, -.72]],
   fairing: ['Fairing', [0, .34, .80]], luggage: ['Luggage', [0, .42, -.62]], guard: ['Protection', [0, -.06, .34]],
 };
-export const partName = (id, model) => PARTS[id][model === 'alpx' ? 2 : model === 'sport' ? 3 : 0] ?? PARTS[id][model === 'vtwin' ? 0 : 2] ?? PARTS[id][0];
+export const partName = (id, model) => PARTS[id][{ alpx: 2, sport: 3, quad: 4 }[model] ?? 0] ?? PARTS[id][model === 'vtwin' ? 0 : 2] ?? PARTS[id][0];
+// what turns with the bars. On the quad that is only the bars, and each front wheel turns on a pivot of its own
 const STEER = ['frontWheel', 'forks', 'bars', 'headlight', 'brakes', 'fairing'], FRONT = { fenders: 'frontFender', guard: 'frontGuard' };
 // which parts need new geometry when an option changes; null means all of them
 const AFFECTS = { model: null, stance: null, tank: ['tank'], seat: ['seat', 'taillight', 'frame'], bars: ['bars'], mirrors: ['bars'], forks: ['forks'], lamp: ['headlight', 'fairing'], fairing: ['fairing'], wheels: ['frontWheel', 'rearWheel'], tyres: ['frontWheel', 'rearWheel', 'fenders', 'taillight'], fenders: ['fenders', 'taillight', 'frame'], exhaust: ['exhaust', 'luggage'], covers: ['engine'], air: ['carb'], pegs: ['frame'], luggage: ['luggage'], guard: ['guard', 'fenders'] };
@@ -36,14 +37,17 @@ export class Bike {
   clear(o) { for (const c of [...o.children]) if (c.isMesh) { c.geometry.dispose(); o.remove(c); } }
   // set up the chassis geometry, then every part on it
   fit() {
-    const G = this.G = chassis(this.cfg); this.steerA.position.set(...G.HEAD); this.steerA.rotation.x = -G.rake; this.steerC.rotation.x = G.rake; this.front.position.set(...G.HEAD.map(v => -v));
+    const G = this.G = chassis(this.cfg); this.axle = [G.AR[1], G.AR[2]]; this.steerA.position.set(...G.HEAD); this.steerA.rotation.x = -G.rake; this.steerC.rotation.x = G.rake; this.front.position.set(...G.HEAD.map(v => -v));
     for (const [id, a] of [['frontWheel', G.AF], ['rearWheel', G.AR]]) { const p = this.parts[id]; p.spin.position.set(...a); p.inner.position.set(...a.map(v => -v)); }
+    const on = (g, turns) => { const h = turns ? this.front : this.lean; if (g.parent !== h) h.add(g); }; for (const id of STEER) on(this.parts[id].g, !G.quad || id === 'bars' || id === 'fairing'); for (const id in FRONT) on(this.fx[id], !G.quad); this.stand.visible = !G.quad;
+    for (const id of ['frontWheel', 'rearWheel']) { const p = this.parts[id]; if (G.quad && !p.twin) { const s = p.twin = new THREE.Group(), i = s.inner = new THREE.Group(); s.add(i); p.g.add(s); s.rotation.order = 'YXZ'; } if (p.twin) p.twin.visible = G.quad; p.spin.rotation.order = 'YXZ'; if (G.quad) { p.spin.position.x = G.hw; p.twin.position.set(-G.hw, ...p.spin.position.toArray().slice(1)); p.twin.inner.position.copy(p.inner.position); } else p.spin.rotation.y = 0; }
     this.clear(this.kick); if (G.kick) { this.kick.position.set(...G.kick); const k = new Kit(); k.add('steel', pipe([[0, 0, 0], [-.012, .08, -.004], [-.018, .185, -.006]], .010, 8, 8), rod([-.01, .185, -.006], [-.085, .185, -.006], .009)); k.add('rubber', rod([-.028, .185, -.006], [-.085, .185, -.006], .015)); k.build(m => this.sm(m), this.kick); }
     this.clear(this.stand); this.stand.position.set(...G.stand); const s = new Kit(), h = G.stand[1]; s.add('steel', pipe([[0, 0, 0], [.065, -h * .46, .03], [.127, -h * .84, .055]], .011, 8, 8), rbox(.055, .010, .046, .003, .135, -h * .865, .058, 0, 0, -.12), springs([.003, .010, -.05], [.060, -h * .42, .02], .007, 7)); s.build(m => this.sm(m), this.stand);
     this.lampY = .84 + G.dH[1]; if (this.lamp.parent === this.front) this.lamp.position.y = this.lampY; for (const id in PARTS) this.rebuild(id); this.tint();
   }
   rebuild(id) {
     const p = this.parts[id], host = p.inner || p.g, k = new Kit(); this.clear(host); B[id](k, this.cfg, this.G); k.build(m => this.mat(id, m), host); if (FRONT[id]) { this.clear(this.fx[id]); const f = new Kit(); B[FRONT[id]](f, this.cfg, this.G); f.build(m => this.mat(id, m), this.fx[id]); }
+    if (p.twin) { for (const m of [...p.twin.inner.children]) p.twin.inner.remove(m); if (this.G.quad) for (const m of host.children) if (m.isMesh) { const w = new THREE.Mesh(m.geometry, m.material); w.castShadow = w.receiveShadow = true; p.twin.inner.add(w); } }
     for (const h of [host, this.fx[id]]) h?.children.forEach(m => { if (m.material === p.mats.glass) { m.castShadow = false; m.renderOrder = 2; } }); this.setCond(id, p.cond);
   }
   // colours and textures only; no new geometry
@@ -63,7 +67,7 @@ export class Bike {
   get tris() { let n = 0; this.group.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n | 0; }
   // o: {dist travelled this frame, steer, lean, on, kick 0..1, flat}
   update(dt, o) {
-    const G = this.G, t = this.t = (this.t || 0) + dt; this.parts.frontWheel.spin.rotation.x += o.dist / G.Rf; this.parts.rearWheel.spin.rotation.x += o.dist / G.Rr; this.steerB.rotation.y = o.steer; this.lean.rotation.z = o.lean; this.lean.position.y = o.on ? .0016 * sin(t * 61) : 0;
+    const G = this.G, t = this.t = (this.t || 0) + dt; this.parts.frontWheel.spin.rotation.x += o.dist / G.Rf; this.parts.rearWheel.spin.rotation.x += o.dist / G.Rr; if (G.quad) for (const [p, a] of [[this.parts.frontWheel, o.steer], [this.parts.rearWheel, 0]]) { p.spin.rotation.y = a; p.twin.rotation.set(-p.spin.rotation.x, a + Math.PI, 0); } this.steerB.rotation.y = o.steer; this.lean.rotation.z = o.lean; this.lean.position.y = o.on ? .0016 * sin(t * 61) : 0;
     this.kick.rotation.x = o.kick; this.stand.rotation.set((o.stand ?? 1) ? 0 : 1.35, 0, (o.stand ?? 1) ? 0 : .5); const e = this.explode; for (const [id, p] of Object.entries(this.parts)) { const d = PARTS[id][1]; p.g.position.set(d[0] * e, d[1] * e, d[2] * e); } this.fx.fenders.position.set(0, .13 * e, .62 * e); this.fx.guard.position.set(0, .1 * e, 1.0 * e); if (G.kick) this.kick.position.x = G.kick[0] - .3 * e; this.steerA.position.z = G.HEAD[2] + .12 * e;
     const L = o.lights ? 1 : 0; if (this.lamp.parent === this.front) { if (this.long !== !!o.long) { this.long = !!o.long; this.lamp.distance = o.long ? 60 : 14; this.lamp.decay = o.long ? .95 : 1.2; this.lamp.target.position.set(0, o.long ? .35 : .1, o.long ? 13 : 4); } this.lamp.intensity = L * (o.long ? 78 : 26); } this.parts.headlight.mats.lens?.emissive.setRGB(2.4 * L, 2.1 * L, 1.5 * L); this.parts.taillight.mats.red?.emissive.setRGB((o.brake ? 2.6 : 1) * L, .05 * L, .03 * L);
   }
@@ -74,6 +78,6 @@ export class Bike {
     const P = a => { const v = v3(a).clone().applyMatrix4(M).applyMatrix4(inv); return [v.x, v.y, v.z]; }, D = a => { const v = v3(a).clone().transformDirection(M).transformDirection(inv); return [v.x, v.y, v.z]; };
     // palm sits on top of the grip: fingers wrap forward and down, thumbs point inboard
     const mk = s => { const o = P([s * grip[0], grip[1] + H.dH[1], grip[2] + H.dH[2]]), out = D([s * dir[0], dir[1], dir[2]]), td = out.map(v => -v); const fwd = v3([0, -.55, .85]); fwd.addScaledVector(v3(out), -fwd.dot(v3(out))).normalize(); const palmDown = new THREE.Vector3().crossVectors(v3(td), fwd).multiplyScalar(s > 0 ? 1 : -1); return { fd: [fwd.x, fwd.y, fwd.z], td, w: [0, 1, 2].map(i => o[i] - fwd.getComponent(i) * .082 - palmDown.getComponent(i) * .030 + out[i] * .022) }; };
-    const L = mk(1), R = mk(-1), sz = SEATS[c.seat]; return { gripL: L.w, gfL: L.fd, gtL: L.td, gripR: R.w, gfR: R.fd, gtR: R.td, seat: [0, sz[0] + H.dS[1], sz[1]], peg: pegAt(c, H), kick: H.kick ? [-.22, .39 + .185, -.17] : null, reach, steer };
+    const L = mk(1), R = mk(-1), sz = SEATS[c.seat]; return { gripL: L.w, gfL: L.fd, gtL: L.td, gripR: R.w, gfR: R.fd, gtR: R.td, seat: [0, sz[0] + H.dS[1], sz[1]], peg: pegAt(c, H), kick: H.kick ? [-.22, .39 + .185, -.17] : null, reach, steer, four: H.quad };
   }
 }

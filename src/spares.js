@@ -1,4 +1,5 @@
 // Parts out of one machine and into another: batteries, wheels, radiators, plugs, bulbs. Each is as sound going in as it was coming out.
+import { RIDES, ride } from './rides.js';
 import { ITEMS, JOBS, called } from './sim.js';
 import { BODY } from './coachwork.js';
 import { partName } from './bike.js';
@@ -6,7 +7,7 @@ import { ROLLS } from './tuning.js';
 const { sin, cos, abs, min, max, hypot, floor, round, PI, sign, random } = Math, body = k => BODY[k === 'taxi' ? 'sedan' : k], cap = t => t[0].toUpperCase() + t.slice(1);
 const H = (a, b, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
 // what a wheel or a radiator goes onto
-export const CLASS = { sedan: 'car', taxi: 'car', hatch: 'car', suv: 'big', van: 'big', pickup: 'big', truck: 'lorry', bus: 'lorry', beetle: 'car', nine: 'car', roadster: 'car', muscle: 'car', jimny: 'big', vitara: 'big', fire: 'lorry' }, FITS = { car: 'cars', big: 'vans, pickups and 4×4s', lorry: 'lorries and buses', alpx: 'an Alp X', vtwin: 'a V-twin' };
+export const CLASS = { sedan: 'car', taxi: 'car', hatch: 'car', suv: 'big', van: 'big', pickup: 'big', truck: 'lorry', bus: 'lorry', beetle: 'car', nine: 'car', roadster: 'car', muscle: 'car', jimny: 'big', vitara: 'big', fire: 'lorry' }, FITS = { car: 'cars', big: 'vans, pickups and 4×4s', lorry: 'lorries and buses', ...Object.fromEntries(Object.entries(RIDES).map(([k, r]) => [k, r.fits])) };
 const DIESEL = new Set(['truck', 'bus', 'fire']);
 const OUT = {
   battery: { k: 'batt', n: 'battery', t: 5, out: 'Undoing the terminals, lifting the battery out', in: 'Battery in, terminals tight' },
@@ -22,9 +23,9 @@ export const spare = (k, r = random, c) => k === 'batt' ? { k, e: +(r() < .25 ? 
 const styled = (t, r) => { if (r() < .36) { const L = Object.keys(ROLLS).filter(q => ROLLS[q].on.includes(t.c)); t.q = L[r() * L.length | 0]; } return t; };
 // motorcycles: what comes out when it works, what comes out when it does not, with which tool, and how good it is once fitted
 const BIKE = {
-  plugs: { good: m => ({ plug: m === 'alpx' ? 1 : 2 }), bad: m => ({ foul: m === 'alpx' ? 1 : 2 }), tool: 'plugsocket', out: 'Winding the plugs out', in: 'Wind the working plugs in', to: .95 },
+  plugs: { good: m => ({ plug: ride(m).plugs }), bad: m => ({ foul: ride(m).plugs }), tool: 'plugsocket', out: 'Winding the plugs out', in: 'Wind the working plugs in', to: .95 },
   battery: { good: () => ({ mbatt: 1 }), bad: () => ({ mflat: 1 }), tool: 'spanner', out: 'Leads off, battery out', in: 'Strap in a charged battery', to: .86 }, chain: { good: () => ({ mchain: 1 }), bad: () => ({ scrap: 1 }), tool: 'breaker', out: 'Splitting the chain', in: 'Run a sound chain on and rivet it', to: .80 },
-  carb: { good: m => ({ [m === 'alpx' ? 'carba' : 'carbv']: 1 }), bad: () => ({ scrap: 1 }), tool: 'screwdriver', out: 'Unclipping it from the manifold', in: 'Bolt a clean one on', to: .82 }, brakes: { good: () => ({ pads: 1 }), bad: () => ({}), tool: 'socket', out: 'Pads out of the caliper', in: 'Slide sound pads in', to: .85 },
+  carb: { good: m => ({ [ride(m).elec ? 'carba' : 'carbv']: 1 }), bad: () => ({ scrap: 1 }), tool: 'screwdriver', out: 'Unclipping it from the manifold', in: 'Bolt a clean one on', to: .82 }, brakes: { good: () => ({ pads: 1 }), bad: () => ({}), tool: 'socket', out: 'Pads out of the caliper', in: 'Slide sound pads in', to: .85 },
   headlight: { good: () => ({ bulb: 1 }), bad: () => ({ wire: 1 }), tool: 'screwdriver', out: 'Lens off, bulb out', in: 'Fit a bulb and close the lens', to: .9 }, frontWheel: { lug: 1, tool: 'spanner', out: 'Axle out, wheel out of the forks', in: 'Wheel in, axle through' }, rearWheel: { lug: 1, tool: 'spanner', out: 'Chain off, axle out, wheel out', in: 'Wheel in, chain on, axle tight' },
 };
 
@@ -85,7 +86,7 @@ export class Spares {
   // ---------- with a part in his arms, what it is good for right here ----------
   offer(put) {
     const { a } = this, { x, z } = a.me.p, t = this.s.lug; if (!t || !part(t) || !a.sim.tooled) return; const D = p => min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1);
-    if (t.k === 'mwheel') return a.carry.bikesNear((i, lx, lz, d) => { const r = this.s.bikes[i], id = t.f ? 'frontWheel' : 'rearWheel'; if (r.model === t.c && r.cond[id] < min(.3, t.e)) put(d * .5, { id: 'fitbike', i, part: id, label: `Fit the ${t.f ? 'front' : 'back'} wheel to the ${called(r)}` }); });
+    if (t.k === 'mwheel') return a.carry.bikesNear((i, lx, lz, d) => { const r = this.s.bikes[i], id = t.f ? 'frontWheel' : 'rearWheel'; if (r.model === t.c && r.cond[id] < min(.3, t.e)) put(d * .5, { id: 'fitbike', i, part: id, label: `Fit the ${partName(id, t.c).toLowerCase()} to the ${called(r)}` }); });
     a.cars.near(3, c => {
       if (c.wreck !== undefined || c.by || c.on) return; const k = a.drive.cond(c), n = a.drive.name(c);
       if (t.k === 'wheel') { if (t.c !== CLASS[c.k]) return; const w = this.rims(c), s = this.side(c); for (const i of [s, s + 1]) { const d = D(this.at(c, i)); if (w[i] < min(.3, t.e) && d < .95) put(max(.05, d * .6 - .1), { id: 'fitcar', c, do: () => this.on(c, i), label: `${w[i] < 0 ? 'Put the wheel on' : 'Swap the flat wheel on'} the ${n}` }); } return; }
@@ -107,7 +108,7 @@ export class Spares {
   swap(id, i = this.s.cur, only) {
     const { a } = this, { sim, toast, snd } = a, r = this.s.bikes[i], q = a.bs[i], B = BIKE[id], j = JOBS[id], key = 'v|bike' + i, was = r.cond[id], put = !only; if (q.on) return toast('Kill the engine first.', 1); if (q.by) return toast(`${a.net.called(q.by)} is on it.`, 1); if (!sim.tooled) return toast('Bare hands will not undo that. He needs a tool roll.', 1);
     const w = B.lug ? this.s.lug : null, need = B.lug ? null : B.good(r.model); if (put && !(B.lug ? w?.k === 'mwheel' && w.c === r.model : sim.has(need))) return; if (!put && B.lug && w) return toast('His hands are full. Put that down first.', 1);
-    const [x, z] = a.bikeLocal(...j.pos, q), s = j.pos[0], yaw = q.yaw + (s > 0 ? -PI / 2 : PI / 2); a.go([x, z, yaw], () => a.claim(key, () => a.perform(j.low ? 'kneel' : 'standwork', { off: () => a.net.drop(key), dur: (put ? was < 0 ? 5 : 8 : 5) / sim.rate('mech'), skill: 'mech', kind: 'work', bar: put ? B.in : B.out, end: () => {
+    const [x, z, s] = a.beside(j.pos, q), yaw = q.yaw + (s > 0 ? -PI / 2 : PI / 2); a.go([x, z, yaw], () => a.claim(key, () => a.perform(j.low ? 'kneel' : 'standwork', { off: () => a.net.drop(key), dur: (put ? was < 0 ? 5 : 8 : 5) / sim.rate('mech'), skill: 'mech', kind: 'work', bar: put ? B.in : B.out, end: () => {
       a.free(); if (random() < sim.slip * .7) { sim.add('pain', .1); toast('Slipped. Skinned a knuckle. Try that again.', 1); return a.perform('hurt'); } const e = r.cond[id], n = partName(id, r.model).toLowerCase(), [X, Z] = a.bikeLocal(0, id === 'frontWheel' ? .7 : -.7, q); if (put && (B.lug ? this.s.lug !== w : !sim.has(need))) return; if (put) B.lug ? this.give() : sim.take(need);
       if (e >= 0) if (B.lug) this.hand({ k: 'mwheel', e: +e.toFixed(2), c: r.model, ...(id === 'frontWheel' ? { f: 1 } : 0) }, X, q.y + .1, Z, q.yaw); else { const o = (e < .3 ? B.bad : B.good)(r.model); sim.give(o); } delete r.prog[id]; r.cond[id] = put ? B.lug ? w.e : B.to : -1; a.bikes3d[i]?.setCond(id, r.cond[id]); sim.did('mech', 4); snd.play(put ? 'done' : 'clank', .7);
       toast(put ? `${cap(n)} fitted.` : B.lug ? `${cap(n)} off. She stands on a block.` : e < .3 ? `${cap(n)} out. ${id === 'plugs' ? 'Fouled black.' : 'Not worth much.'}` : `${cap(n)} out, and ${n.endsWith('s') && !n.endsWith('ss') ? 'they work' : 'it works'}. It goes into another ${id === 'carb' || B.lug ? called({ model: r.model }) : 'motorcycle'}.${a.arms.left()}`); a.draw(); a.save();
