@@ -17,9 +17,13 @@ const LEFT = [
   ['vtwin', 'cruiser', 1567, -2654.6, 2.4, 0, [], { paint: 'Dried blood' }], ['alpx', 'stealth', 901.7, -1855.2, 1.6, 1.2, ['battery', 'chain']], // the hotel by the lake, the campus
   ['vtwin', 'bagger', 1866.5, -3441.2, 2.4, 3.4, ['battery', 'plugs'], { paint: 'Primer black', livery: 'plain' }], ['vtwin', 'chopper', -280.3, -3520.5, .8, 1.4, ['carb']], // the police school, the pub in Uskumruköy
   ['alpx', 'rally', 1103, -4288.6, 0, 0, ['plugs']], ['vtwin', 'waste', 2724.4, -3964, 2.4, 2.8, []], // Gümüşdere, Kısırkaya
+  // from here on they came with a later version: the three by the start of the motocross track
+  ['alpx', 'cross', -393.9, 1562.9, .96, 1.6, []], ['alpx', 'cross', -418.8, 1567, 2.46, .7, ['chain'], { paint: 'School bus', trim: 'Primer black' }], ['alpx', 'cross', -404.9, 1613.7, 1.47, 0, ['plugs'], { paint: 'Petrol blue', trim: 'White' }],
 ];
+// how many there were in each version: a save from before gets only the ones it has not had
+export const WILD = [0, 18, 21];
 // what somebody left standing out in the weather. base: a sound machine of that model
-export const strays = base => LEFT.map(([m, b, x, z, yaw, fuel, bad, o], i) => { const r = base(m), n = BUILDS[m][b][0]; for (const k in r.cond) r.cond[k] = +(bad.includes(k) ? .05 + .14 * H(i, k.length) : .42 + .46 * H(i + k.length, k.charCodeAt(0) + k.charCodeAt(1))).toFixed(2); return { ...r, cfg: { model: m, ...BUILDS[m][b][1], ...o }, fuel, pos: [x, z, yaw], w: i + 1, n: m === 'alpx' ? (b === 'factory' ? 'Track Alp X' : `Alp X ${n.toLowerCase()}`) : n }; });
+export const strays = (base, had = 0) => LEFT.map(([m, b, x, z, yaw, fuel, bad, o], i) => { const r = base(m), n = BUILDS[m][b][0]; for (const k in r.cond) r.cond[k] = +(bad.includes(k) ? .05 + .14 * H(i, k.length) : .42 + .46 * H(i + k.length, k.charCodeAt(0) + k.charCodeAt(1))).toFixed(2); return { ...r, cfg: { model: m, ...BUILDS[m][b][1], ...o }, fuel, pos: [x, z, yaw], w: i + 1, n: m === 'alpx' ? (b === 'factory' ? 'Track Alp X' : `Alp X ${n.toLowerCase()}`) : n }; }).slice(WILD[had]);
 // jerrycans standing by some of them: x, height, z, litres
 export const CANS = [[279.2, -15.74, -64.8, 1.4], [16.6, 24.09, -558.8, 0], [-133.8, -7.17, 220.6, 3], [402.6, -17.19, 31.6, 2.2], [-410.6, 58.95, 1591, 6], [-1869.8, 104.78, 907.9, 1], [217.3, -18.95, -373.6, 0], [1567.5, -12.41, -2653.2, 4], [1867.9, 65.24, -3440.6, 2], [1103, 13.28, -4287.1, 5], [2725.8, 63.87, -3963.4, 0]].map(([x, y, z, l], i) => ({ k: 'jerry', l, x, y, z, a: i * 1.7, w: 1 }));
 // dry sand a few steps from the water, all along the town beach: x, z, height; a place each for more people than will ever land at once

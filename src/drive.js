@@ -2,6 +2,7 @@
 // Only cars he has touched are kept (s.autos); every other one stands where the street put it, in the state its place says.
 import * as THREE from 'three';
 import { CARS } from './street.js';
+import { endOf } from './coachwork.js';
 import { CALLED, body } from './cars.js';
 import { POUR } from './anims.js';
 import { glows, topOf } from './coachwork.js';
@@ -12,7 +13,9 @@ const H = (a, b, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719
 export const SPEC = {
   sedan: { acc: 3.5, top: 43, turn: .60, tank: 50, eat: 1, soft: 1, kg: 1.0, idle: 800 }, taxi: { acc: 3.3, top: 41, turn: .62, tank: 50, eat: 1, soft: 1, kg: 1.0, idle: 780 }, hatch: { acc: 3.2, top: 39, turn: .66, tank: 42, eat: .8, soft: 1, kg: .85, idle: 860 },
   suv: { acc: 3.3, top: 41, turn: .60, tank: 70, eat: 1.5, soft: .35, kg: 1.4, idle: 720 }, pickup: { acc: 3.2, top: 39, turn: .58, tank: 70, eat: 1.4, soft: .45, kg: 1.4, idle: 700 }, van: { acc: 2.5, top: 34, turn: .60, tank: 70, eat: 1.5, soft: .9, kg: 1.6, idle: 680 },
-  truck: { acc: 1.8, top: 26, turn: .60, tank: 120, eat: 2.2, soft: .7, kg: 2.6, idle: 560 }, bus: { acc: 1.4, top: 25, turn: .72, tank: 160, eat: 2.6, soft: 1.1, kg: 3.2, idle: 520 },
+  truck: { acc: 1.8, top: 26, turn: .60, tank: 120, eat: 2.2, soft: .7, kg: 2.6, idle: 560 }, bus: { acc: 1.4, top: 25, turn: .72, tank: 160, eat: 2.6, soft: 1.1, kg: 3.2, idle: 520 }, fire: { acc: 1.9, top: 30, turn: .66, tank: 150, eat: 2.6, soft: .8, kg: 3.4, idle: 540 },
+  beetle: { acc: 2.6, top: 34, turn: .68, tank: 40, eat: .8, soft: .7, kg: .8, idle: 900 }, nine: { acc: 6.2, top: 57, turn: .60, tank: 64, eat: 1.5, soft: 1.2, kg: 1.1, idle: 880 }, roadster: { acc: 4.2, top: 50, turn: .56, tank: 45, eat: .95, soft: 1.15, kg: .85, idle: 860 }, muscle: { acc: 5.6, top: 52, turn: .56, tank: 60, eat: 2.1, soft: 1.1, kg: 1.4, idle: 620 },
+  jimny: { acc: 3.0, top: 38, turn: .70, tank: 40, eat: .95, soft: .22, kg: 1.05, idle: 820 }, vitara: { acc: 3.1, top: 40, turn: .66, tank: 42, eat: 1.05, soft: .32, kg: 1.1, idle: 800 },
 };
 // what can be wrong, how it shows, and what it takes
 export const FIX = {
@@ -26,7 +29,7 @@ const GEAR = [0, 7, 14, 23, 33, 60];
 // as fast as it goes without Shift, in the low gears: about 40 km/h. LOCK: how long the brake is held before the wheels stop turning
 export const CRAWL = 11.1, LOCK = .42;
 // how much of the engine's pull reaches the road: two driven wheels or four
-const DRIVEN = { suv: .94, pickup: .94, truck: .72, bus: .62 };
+const DRIVEN = { suv: .94, pickup: .94, truck: .72, bus: .62, jimny: .95, vitara: .93, fire: .80, nine: .74, beetle: .72 };
 export class Drive {
   constructor(a) { this.a = a; this.list = []; this.at = null; this.wire = 0; this.crank = 0; this.o = new THREE.Vector3(); }
   get s() { return this.a.sim.s; }
@@ -51,7 +54,7 @@ export class Drive {
   // what stands in the way: the circles along each one
   circles(skip) { const o = [], { p } = this.a.me; for (const c of this.list) if (c !== skip && abs(c.x - p.x) < 60 && abs(c.z - p.z) < 60) { const [r, zs] = CARS[c.k]; for (const z of zs) o.push([c.x + sin(c.yaw) * z, c.z + cos(c.yaw) * z, r]); } return o; }
   // ---------- under the bonnet ----------
-  hood(c) { const K = body(c.k), z = K.S[0][0], [x, Z] = this.a.cars.world(c, 0, z), [sx, sz] = this.a.cars.world(c, 0, z + .42); return { id: 'hood', x, z: Z, y: K.belt * .8, stand: [sx, sz, c.yaw + PI] }; }
+  hood(c) { const K = body(c.k), { z, e } = endOf(K, 0), [x, Z] = this.a.cars.world(c, 0, z), [sx, sz] = this.a.cars.world(c, 0, z + e * .42); return { id: 'hood', x, z: Z, y: K.belt * .8, stand: [sx, sz, c.yaw + (e > 0 ? PI : 0)] }; }
   state(c) { const k = this.cond(c), b = this.bad(c), f = this.s.loot['c' + c.id]?.[2]; return b.length ? b.map(i => k[i] < 0 ? { battery: 'no battery', engine: 'no spark plugs', tyres: 'a wheel is off', radiator: 'no radiator' }[i] : { battery: 'battery flat', engine: 'engine will not catch', tyres: 'one tyre is flat', radiator: 'radiator leaking' }[i]).join(', ') : f !== undefined && f < .1 ? 'sound, but the tank is dry' : 'sound'; }
   seen(c) { return !!(this.s.loot['c' + c.id]?.[0] & 4); }
   check(c) { const { a } = this, p = this.hood(c); if (this.seen(c) && a.cars.hoodUp(c) && hypot(p.x - a.me.p.x, p.z - a.me.p.z) < 1.6) return a.bonnet.open(c); a.go(p.stand, () => { a.cars.lift(c); a.perform('standwork', { dur: 2.4 / a.sim.rate('mech'), kind: 'work', hush: 1, bar: 'Looking under the bonnet', end: () => { a.cars.rec(c)[0] |= 4; this.fuel(c); a.free(); const f = a.cars.tank(c); a.toast(`${this.state(c).replace(/^./, q => q.toUpperCase())}. ${f > .05 ? `About ${f.toFixed(1)} litres in the tank.` : 'The tank is dry.'}`); a.save(); a.bonnet.open(c); } }); }); }
@@ -130,8 +133,10 @@ export class Drive {
   // what the cars he has taken look like now: where they stand, wheels, lights, the steering wheel
   update(dt) {
     const { a } = this, { x, z } = a.me.p; if (this.at === null) this.hum(dt); for (const c of this.list) { const d = hypot(c.x - x, c.z - z); if (d > 105) continue; let L = a.cars.make(c); if (c !== this.at && !c.by && !c.go) { c.dist = 0; c.brake = c.lk = c.hb = c.spin = c.w = 0; if (c.taut !== undefined && a.mire.behind(c)) ; else if (c.g4 && c.vy !== undefined && abs(c.vy) + abs(c.vt) + abs(c.vb) + (c.air || 0) > .02 && L.set && d < 40) a.chassis.spring(c, dt); else if (c.y === undefined || !L.set || d < 40 && (c.rt = (c.rt || 0) - dt) < 0) { c.rt = 1; this.rest(c, 1); } } L.set = 1; if (c.by && d < 50 && abs(c.v) > .05) { a.chassis.wheels(c, 1); a.chassis.spray(c, dt, max(c.lk ? .8 : 0, c.hb ? .7 : 0), c.lk ? [0, 1, 2, 3] : [1, 3]); } L.g.position.set(c.x, c.y + L.up + (c.on && !a.eyes.on ? .0012 * sin(a.clock() * 70) : 0), c.z); L.g.rotation.set(c.tip, c.yaw, c.bank, 'YXZ'); if ((c.ut = (c.ut || 0) - dt) < 0) { c.ut = .5; if (a.cars.skin(c) !== L.skin) { L = a.cars.redo(c); L.set = 1; L.g.position.set(c.x, c.y + L.up, c.z); L.g.rotation.set(c.tip, c.yaw, c.bank, 'YXZ'); } a.cars.under(c); } const f = c.auto.c.tyres < .3; c.roll = (c.roll || 0) + c.dist / body(c.k).r;
-      if (c.hb && c.by && !c.lk && abs(c.v) < 2) c.roll += dt * 14; L.wheels?.forEach((w, i) => { w.rotation.set(c.roll, i % 2 ? 0 : c.steer, 0, 'YXZ'); w.position.y = w.userData.y - (f && !i ? .05 : 0) + (c.up4?.[i] || 0); }); if (L.helm) L.helm.rotation.set(.45, 0, -c.steer * 2.6); if (!L.lit) this.lights(L); const on = c.lights && !c.auto.nb && (c.on || c.auto.c.battery >= .3) ? 1 : 0; L.lit[0].visible = !!on; L.lit[1].visible = !!on || !!c.brake; L.lit[1].material.color.setRGB(c.brake ? 2.6 : 1.1, .06, .04); if (c === this.at) { const e = a.eyes.on; a.lamp.distance = e ? 70 : 24; a.lamp.decay = e ? .95 : 1.1; a.lamp.intensity = on * (e ? 110 : 60) * this.gear(c).lamp; a.lamp.distance *= .6 + .4 * min(2, this.gear(c).lamp); } }
+      if (c.hb && c.by && !c.lk && abs(c.v) < 2) c.roll += dt * 14; L.wheels?.forEach((w, i) => { w.rotation.set(c.roll, i % 2 ? 0 : c.steer, 0, 'YXZ'); w.position.y = w.userData.y - (f && !i ? .05 : 0) + (c.up4?.[i] || 0); }); if (L.helm) L.helm.rotation.set(.45, 0, -c.steer * 2.6); if (!L.lit) this.lights(L); const on = c.lights && !c.auto.nb && (c.on || c.auto.c.battery >= .3) ? 1 : 0; L.lit[0].visible = !!on; L.pops?.forEach(q => { q.rotation.x += ((on ? -PI / 2 : 0) - q.rotation.x) * min(1, dt * 7); if (on && q.rotation.x > -1.4) L.lit[0].visible = false; }); if (c.k === 'fire') this.flash(L, c, dt); L.lit[1].visible = !!on || !!c.brake; L.lit[1].material.color.setRGB(c.brake ? 2.6 : 1.1, .06, .04); if (c === this.at) { const e = a.eyes.on; a.lamp.distance = e ? 70 : 24; a.lamp.decay = e ? .95 : 1.1; a.lamp.intensity = on * (e ? 110 : 60) * this.gear(c).lamp; a.lamp.distance *= .6 + .4 * min(2, this.gear(c).lamp); } }
   }
+  // the blue lamps over the cab, one side and then the other, while the siren goes
+  flash(L, c, dt) { c.sir = max(0, (c.sir || 0) - dt); L.blue ??= [-.56, .56].map(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(.56, .17, .28).translate(x, 2.78, 2.86), new THREE.MeshBasicMaterial({ color: 0x3f8cff })); m.material.color.multiplyScalar(2.4); m.visible = false; m.userData.noglow = 1; L.g.add(m); return m; }); const t = this.a.clock() * 5.5 % 2; L.blue.forEach((m, i) => { m.visible = c.sir > 0 && (t < 1) === !i && t % .5 < .34; }); }
   lights(L) { const mk = (g, c) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c })); m.visible = false; m.userData.noglow = 1; L.g.add(m); return m; }; L.lit = glows(L.c.k, this.a.cars.look(L.c)).map((g, i) => mk(g, i ? 0xff1a10 : 0xfff0cc)); }
   // the man at the wheel, in the car's own space
   hold(c) { const K = body(c.k), [x, y, z] = this.seat(c), low = clamp(y + 1.03 - max(...K.S.map(p => p[1])), 0, .2), D = K.doors[0][0] - (K.bed || c.k === 'bus' ? -.02 : .02); return { seat: y - low * .62, low, floor: K.sill + .10 + (K.bed ? .06 : 0), wheel: [K.w * .44 - x, K.belt - .06, D - .30 - z], turn: -c.steer * 2.6, v: abs(c.v), on: c.on }; }

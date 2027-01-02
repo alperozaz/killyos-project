@@ -18,7 +18,7 @@ const LAND = {
 // what dust and dirt look like in the air
 const TINT = { sand: [.62, .55, .43], earth: [.45, .37, .28], grass: [.40, .36, .28], mud: [.24, .19, .14], '': [.62, .61, .60] };
 // waves: how often it rocks in a second. zeta: how soon that stops. up, down: how far a wheel moves. h: how high the weight sits
-const HANG = { sedan: [1.5, .34, .10, .11, .62], taxi: [1.45, .32, .10, .11, .62], hatch: [1.6, .34, .10, .11, .60], suv: [1.3, .30, .17, .17, .86], pickup: [1.35, .27, .17, .17, .84], van: [1.4, .30, .12, .13, .92], truck: [1.5, .24, .16, .15, 1.15], bus: [1.2, .28, .13, .13, 1.2] };
+const HANG = { sedan: [1.5, .34, .10, .11, .62], taxi: [1.45, .32, .10, .11, .62], hatch: [1.6, .34, .10, .11, .60], suv: [1.3, .30, .17, .17, .86], pickup: [1.35, .27, .17, .17, .84], van: [1.4, .30, .12, .13, .92], truck: [1.5, .24, .16, .15, 1.15], bus: [1.2, .28, .13, .13, 1.2], beetle: [1.35, .28, .12, .13, .60], nine: [2.0, .42, .08, .09, .50], roadster: [1.8, .36, .09, .10, .46], muscle: [1.5, .30, .10, .12, .58], jimny: [1.45, .28, .17, .17, .84], vitara: [1.45, .30, .15, .15, .78], fire: [1.3, .28, .13, .13, 1.3] };
 const h2 = (a, b) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); }, noise = (x, z) => { const i = floor(x), j = floor(z), u = x - i, v = z - j, U = u * u * (3 - 2 * u), W = v * v * (3 - 2 * v); return lerp(lerp(h2(i, j), h2(i + 1, j), U), lerp(h2(i, j + 1), h2(i + 1, j + 1), U), W) - .5; };
 // stones, ruts and tufts too small to be drawn as land: a wheel feels them all the same
 export const bumps = (x, z, r) => r > .004 ? r * (1.3 * noise(x * .55, z * .55) + 1.1 * noise(x * 1.4 + 7, z * 1.4)) : 0;
@@ -34,7 +34,7 @@ export class Chassis {
   // kg: all of it. f, r: how far that presses the front and the back down
   load(c) {
     const t = this.a.clock(); if (c.ld && t - c.ld.t < .7) return c.ld; const { a } = this, s = a.sim.s, S = SPEC[c.k], K = body(c.k), wb = K.axle[0] - K.axle[1]; let F = 0, R = 0; const add = (kg, z) => { const u = clamp((z - K.axle[1]) / wb, -.35, 1.2); F += kg * u; R += kg * (1 - u); };
-    if (c.auto && a.cars.key) { const back = K.bed ? (K.bed[0] + K.bed[1]) / 2 : K.axle[1] - .35, q = s.box[a.cars.key(c, { id: 'boot' })]; if (q) { for (const w of a.cars.big(q)) add(LUGS[w.k] ? partKg(w) || LUGS[w.k].kg[0] + LUGS[w.k].kg[1] * (w.l || 0) : 0, back); for (const i in q.i || {}) add((KG[i] || .3) * q.i[i], back); }
+    if (c.auto && a.cars.key) { const back = K.bed || K.rear || K.lorry ? ((K.bed || K.tub)[0] + (K.bed || K.tub)[1]) / 2 : K.axle[1] - .35, q = s.box[a.cars.key(c, { id: 'boot' })]; if (q) { for (const w of a.cars.big(q)) add(LUGS[w.k] ? partKg(w) || LUGS[w.k].kg[0] + LUGS[w.k].kg[1] * (w.l || 0) : 0, back); for (const i in q.i || {}) add((KG[i] || .3) * q.i[i], back); }
       for (const i of a.haul?.on?.(c) || []) add(s.bikes[i].model === 'alpx' ? 150 : 270, a.haul.spot(c, s.bikes[i].nth || 0)[2]); for (const n of a.seats.taken(c)) add(80, n > 100 ? back : 0); if (a.me.bed && a.bed.car === c) add(80, a.me.bed.z); for (const g in c.auto.kit || {}) { const P = KIT[c.auto.kit[g]]; if (P) add(P.kg * .7, P.at === 'hood' ? K.axle[0] : P.at === 'boot' ? K.axle[1] : 0); } }
     const rope = a.mire.link(c), M = 1150 * S.kg, kg = F + R, w = 2 * PI * this.hang(c)[0], s0 = G / (w * w); return c.ld = { t, kg, m: kg / M + (rope && !rope.c.by ? SPEC[rope.c.k].kg / S.kg * .8 : 0), f: clamp(2 * F / M * s0, -.02, .10), r: clamp(2 * R / M * s0, -.02, .13) };
   }
