@@ -93,7 +93,7 @@ export class Bandits {
       if (b.k === 'raid' && !S?.at) continue; if (B && b.k === 'raid' && !S.go) { for (const q of [...B.q]) if (q.st !== 'dead') { B.q.splice(B.q.indexOf(q), 1); this.drop(q); } if (!B.q.length) { this.sleep(B); continue; } } if (S?.w && b.k !== 'raid' && !S.cl && this.now - S.w > WEEK && d > 170 && !net.close(x, z, 170) && (!net.on || net.keeper)) { this.settle(b); continue; }
       if (!B) { if (d < NEAR && !me.dead && city.square(x, z)?.plan) { B = this.wake(b); if (net.on) { const p = net.close(x, z, NEAR); if (b.f ? b.f !== net.name && net.mates.some(p => p.name === b.f) : p && !net.first(x, z)) { B.by = b.f ? net.mates.find(p => p.name === b.f).id : p.id; B.heardT = this.t; } } } continue; }
       if (d > FAR) { this.sleep(B); continue; } if (b.own) a.settlers.muster(B); if (B.by && !(b.f && b.f !== net.name) && this.t - B.heardT > 1.8 && !me.dead) { B.by = 0; for (const q of B.q) { q.foe = null; if (q.st === 'fight' || q.st === 'warn') this.go(q, 'post'); } }
-      if (!B.by && me.dead && net.on) { B.sent = 9; } if (!b.own && !S?.sn && B.seenT > 1.2 && !roams(b)) { this.st(b.id).sn = 1; a.toast(b.k === 'base' ? `A stronghold. This is where ${GANGS[b.g].n} live. It is on the map now.` : `A ${b.k === 'camp' ? 'camp' : 'house'} of ${GANGS[b.g].n}. It is on the map now.`); a.save(); }
+      if (!B.by && me.dead && net.on) { B.sent = 9; } if (!b.own && !S?.sn && B.seenT > 1.2 && !roams(b)) { this.st(b.id).sn = 1; a.toast(b.k === 'base' ? `A stronghold. This is where ${GANGS[b.g].n} live. It is on the map now.` : b.o ? `An outpost of ${GANGS[b.g].n}. Only five of them, but well armed. It is on the map now.` : `A ${b.k === 'camp' ? 'camp' : 'house'} of ${GANGS[b.g].n}. It is on the map now.`); a.save(); }
     }
   }
   // somebody else has moved into an empty camp
@@ -162,7 +162,7 @@ export class Bandits {
 
   // ---------- keeping quiet ----------
   // inside their own palisade a shot does not matter much. Anywhere else it fetches every one of the dead in earshot
-  safe(B, q) { return B.b.k === 'base' && hypot(q.x - B.b.x, q.z - B.b.z) < REACH.base; }
+  safe(B, q) { return (B.b.k === 'base' || !!B.b.o) && hypot(q.x - B.b.x, q.z - B.b.z) < REACH.base; }
   // does this one fire, with what has happened so far? It takes less when he is hurt, when they are few, when somebody points a gun at him, and more when the dead are close
   dares(B, q, f) {
     const W = WEAPONS[q.gun]; if (W.bow || (W.loud || 50) < 16) return true; const T = TRAITS[q.m.trait], z = f.q && !f.q.man, n = q.dead || 0; if (this.safe(B, q)) return !z || q.up || n > 2 || q.hp < q.m.hp * .5; if (z) return n > T.many || n > 1 && q.hp < q.m.hp * .4; if (q.fires > this.t) return true;
@@ -200,7 +200,7 @@ export class Bandits {
   // there is something to fight: he says so, and the others hear of it
   engage(B, q, f) {
     if (q.out && (!f.q || f.q.man)) return; q.route = 0; const dead = f.q && !f.q.man; q.foe = { ...f }; q.lastT = this.t; q.seen = 1; if (B.b.own && q.disarmed && !dead) { if (q.st !== 'flee') this.go(q, 'flee', { goal: null }); return; } if (q.st !== 'fight') { this.go(q, 'fight', { wait: .35 + random() * .7 * (1.3 - q.m.skill.aim), mv: null }); if (B.warn?.q === q) B.warn = null; if (this.t - B.heard > 9) { B.heard = this.t; this.say(q, dead ? LINES.dead : f.q ? LINES.rival : this.safe(B, q) ? LINES.home : q.gun && !this.dares(B, q, f) ? LINES.hush : LINES.fight, 1); } }
-    if (!dead && B.b.k === 'base') this.alarm(B); if (!dead) for (const o of B.q) if (o !== q && !o.foe && !o.out && CALM[o.st] && hypot(o.x - q.x, o.z - q.z) < 48) { o.foe = { ...f }; o.lastT = this.t; o.seen = 0; this.go(o, 'fight', { wait: .8 + random() * 1.8, mv: null }); }
+    if (!dead && (B.b.k === 'base' || B.b.o)) this.alarm(B); if (!dead) for (const o of B.q) if (o !== q && !o.foe && !o.out && CALM[o.st] && hypot(o.x - q.x, o.z - q.z) < 48) { o.foe = { ...f }; o.lastT = this.t; o.seen = 0; this.go(o, 'fight', { wait: .8 + random() * 1.8, mv: null }); }
   }
   // somebody beats on a pan, and nobody in the camp sleeps through that
   alarm(B) { if (B.bell > this.t - 45) return; B.bell = this.t; const { b } = B, { a } = this; for (const k of [0, .35, .7, 1.05]) setTimeout(() => { if (this.live.get(b.id) === B) a.snd.by({ x: b.x, z: b.z }).play('clang', .8); }, k * 1000); this.own = B; a.horde.noise(b.x, b.z, 30, 0, 'an alarm'); this.own = null; for (const q of B.q) if (q.act === 4 && q.st === 'post') { this.a.settlers.rise(q); q.up_ = this.t + 60; } }
@@ -358,7 +358,7 @@ export class Bandits {
     if (B.b.own) a.settlers.died(q); else this.count(B); if (who) { if (who === this.me_) a.sim.add('stress', .04); } a.save();
   }
   // nobody left: the place is empty from now on
-  count(B) { const S = this.st(B.b.id); if (S.w || this.people(B.b).some(m => !S['d' + m.i])) return; S.w = round(this.now); if (!roams(B.b)) this.a.toast(`${B.b.k === 'base' ? `The stronghold of ${GANGS[B.b.g].n}` : 'Their ' + (B.b.k === 'camp' ? 'camp' : 'house')} is empty. Somebody else will move in one day, unless you put up your own colours.`); }
+  count(B) { const S = this.st(B.b.id); if (S.w || this.people(B.b).some(m => !S['d' + m.i])) return; S.w = round(this.now); if (!roams(B.b)) this.a.toast(`${B.b.k === 'base' ? `The stronghold of ${GANGS[B.b.g].n}` : 'Their ' + (B.b.o ? 'outpost' : B.b.k === 'camp' ? 'camp' : 'house')} is empty. Somebody else will move in one day, unless you put up your own colours.`); }
   // has he had enough? The more it hurts and the fewer are left, the sooner
   nerve(B, q) {
     if (!q.foe || !['fight', 'reel', 'fall'].includes(q.st) || q.foe.q && !q.foe.q.man && q.hp > q.m.hp * .3) return; const T = TRAITS[q.m.trait], mine = B.b.own, all = mine ? B.q.length : this.people(B.b).length, up = B.q.filter(o => o.st !== 'dead' && o.st !== 'leave' && o.st !== 'yield' && (o.st !== 'flee' || mine && o.disarmed)).length, boss = B.q[0]?.i === 0 && B.q[0].st !== 'dead', fear = .78 * (1 - q.hp / q.m.hp) + .55 * (1 - up / all) + (q.ran && this.t - q.ran < 40 ? .1 : 0) - (boss && q.m.trait === 'loyal' ? .15 : 0) - (mine ? .2 : 0); if (fear < T.nerve + (q.brave ??= (random() - .5) * .16)) return;
@@ -461,7 +461,7 @@ export class Bandits {
     return '!bandits, bandits here, bandits friends, bandits enemies, bandits strangers, bandits raid.';
   }
   // the places he knows of, for the map: { x, z, n, k, w: empty, cl: his }
-  marks() { return BANDS.filter(b => !roams(b) && this.s[b.id]?.sn).map(b => ({ x: b.x, z: b.z, k: b.k, w: this.s[b.id].w, cl: this.s[b.id].cl, n: this.s[b.id].cl ? this.s[b.id].cl === 'you' ? 'Your camp' : `Camp of ${this.s[b.id].cl}` : b.k === 'base' ? GANGS[b.g].n.replace(/^t/, 'T') : b.k === 'camp' ? 'Bandit camp' : 'Bandit house', mood: this.mood(b, this.me_) })); }
+  marks() { return BANDS.filter(b => !roams(b) && this.s[b.id]?.sn).map(b => ({ x: b.x, z: b.z, k: b.k, w: this.s[b.id].w, cl: this.s[b.id].cl, n: this.s[b.id].cl ? this.s[b.id].cl === 'you' ? 'Your camp' : `Camp of ${this.s[b.id].cl}` : b.k === 'base' ? GANGS[b.g].n.replace(/^t/, 'T') : b.o ? 'Bandit outpost' : b.k === 'camp' ? 'Bandit camp' : 'Bandit house', mood: this.mood(b, this.me_) })); }
 }
 const ARM = { none: 0, hunter: .12, police: .3, gend: .32, plate: .42 };
 const same = (p, q) => p.me ? !!q.me : p.p ? p.p === q.p : p.q === q.q;

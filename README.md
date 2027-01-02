@@ -18,6 +18,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/bikekit.js` | Bike materials, liveries, decals and the shaping tools (fenders, fairings, seats, pads) |
 | `src/bikeparts.js` | Parts and variants the motorcycles can wear |
 | `src/sport.js`, `src/quad.js` | What only the road bike and the quad have: frame, engine, bodywork, and the quad's four wheels and racks |
+| `src/labour.js` | Building work: the movement, the tool and the sound that belong to each kind of job |
 | `src/rides.js` | How each kind rides: pull, top speed, how much soft ground holds it back, turning, braking, noise |
 | `src/twin.js`, `src/single.js` | Frame, engine, electrics and exhausts of the V-twin and of the Alp X |
 | `src/bike.js` | Puts a bike together, swaps parts live, steering, rider contact points |
@@ -229,10 +230,11 @@ All but the slingshot hang at his shoulders, and every one of them takes two han
 Other survivors live here too, in five gangs: the Dune Dogs near Kilyos, the Quarry Crew near Demirciköy, the Pine Street Lot near Uskumruköy, the Silver Stream Band near Gümüşdere and the Bare Rock Gang near Kısırkaya. The further from the garage, the better armed.
 
 - **Where.** Each gang has one stronghold in the open country away from the houses, with a palisade, watchtowers, huts, tents, a kitchen, vegetable beds, stores and sandbags that look at the gate. A few more of them camp in the woods or have taken over a house, and bands of two to five walk the village streets by day and sit round a fire at night. A place goes on the map once he has seen it, or once somebody has told him about it.
+- **The outpost.** In the woods above Demirciköy, hidden on a levelled yard with a fence, a watchtower and a gap at the back, sit exactly five of the Quarry Crew. They are few but picked people: every one has an army rifle, an automatic or a repeating shotgun, body armour and mostly a helmet, and they shoot straighter than the others. They fire as they like there, as in a stronghold, and the crates hold what they live on: weapons, ammunition, grenades, plate carriers, rations and medicine. One is always up in the tower; at night three of them sleep.
 - **People.** Every one of them has a name, a face, a temper (nervous, hot-headed, careful, steady or greedy) and skills of their own. They keep hours: somebody cooks, mends the car, works in the beds or stacks wood by day, all of them sit by the fire in the evening, and at night most sleep in the tents and huts while the towers and the gate are watched in turn. A noise brings one or two of them to look, and somebody asleep notices very little.
 - **Meeting them.** Whoever comes close is warned, and then warned once more. Walking away is enough. Weapons in the hand make them short of patience. Talking, giving food and sparing somebody who gave up are remembered by the whole gang; so are theft, blows and shots. Friends are let in, and told where the others live.
 - **What they see.** Walls, palisades, floors, closed curtains and hills hide him from them, and a bullet needs a clear line, past their own people too. Whoever loses sight of him goes to where he was last seen, looks round the corners near there, and gives up after a while. From a tower they look over the fence.
-- **Keeping quiet.** Inside their stronghold they fire as they like. Anywhere else a shot fetches the dead, so they come with blades first. How far things must have gone before the guns come out is a matter of temper: the hot-headed hardly wait, the careful ones wait longest. Shots from others, wounds, a gun pointed at them and being few all count; the dead close by count against it. A bow is quiet, so it is used at once.
+- **Keeping quiet.** Inside their stronghold or the outpost they fire as they like. Anywhere else a shot fetches the dead, so they come with blades first. How far things must have gone before the guns come out is a matter of temper: the hot-headed hardly wait, the careful ones wait longest. Shots from others, wounds, a gun pointed at them and being few all count; the dead close by count against it. A bow is quiet, so it is used at once.
 - **The dead come first.** When enough of the dead are upon them they leave him alone and deal with those, and some run. Whoever puts down two of the dead that are after them is let go, unless he turns on them.
 - **An alarm.** In a stronghold somebody beats on a pan, everybody gets up, and they fight from behind the sandbags. Only the hot-headed run out of the gate.
 - **Fighting.** They take cover, move, reload, and help each other. Hurt or outnumbered they run, or put their hands up: then their pockets can be searched, they can be asked where the others are, and they can be let go. Gangs fight each other, and the dead, whether he is there or not.
@@ -367,6 +369,22 @@ B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, A
 The dead walk up his stairs and through a door he left open. With no way in they hammer at the wall between them and him, and one wall lasts a single one of them about two minutes. `src/build.js` lists the pieces and what they cost, `src/pieces.js` draws them, `src/field.js` says where they may stand, what they block and which way leads through them, and `src/estate.js` has the Build screen, the power, the water and what holds up what.
 
 What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench, gun cabinet. A weapon rack he can build from the start. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
+
+### What each job looks and sounds like
+
+Alike jobs share one movement and one sound, and a piece goes through several of them one after another: a door is sawn, nailed together and then gets its hinges screwed on; a vegetable bed is sawn, nailed and dug over.
+
+| Job | Used for |
+|---|---|
+| Saw | cutting the planks, before anything made of wood goes up |
+| Hammer and nails | walls, floors (on his knees), roofs (over his head), stairs, boards on windows |
+| Wrench and screws | sheet metal, hinges, work lights, the burn barrel, most furniture |
+| Shovel | vegetable beds, spikes, posts of barbed wire, the slab of a garage |
+| Pliers | chain-link, barbed wire, tin cans, a lantern |
+| Brush and roller | paint, wallpaper, tiles; on his knees for floor tiles and scrubbing |
+| Crowbar | taking things down: wood creaks and cracks, metal clanks |
+
+The dead hear hammering best, sawing and digging much less. All of it is in `src/labour.js`: `STAGES` says what comes after what.
 
 ### Renovation
 
