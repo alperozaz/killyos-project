@@ -32,7 +32,7 @@ function pluck(c, m, how) {
 }
 // played by audio.js, wherever the sound is: '^' and the note, how it is struck (n, f softly with the thumb, x deadened) and how many thousandths of a second from now
 export function string(s, k) {
-  const { c } = s, [m, how, ms] = k.split(','), v = s.k ?? 1; if (!c || v < .01) return; const e = pluck(c, +m, how), t = c.currentTime + ms / 1000, b = c.createBufferSource(), a = c.createGain(); b.buffer = e.b; b.playbackRate.value = e.hz; a.gain.value = .34 * v; let o = a; if (v < .2) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400 + 9000 * v; a.connect(f); o = f; } b.connect(a); o.connect(s.to); b.start(t);
+  const { c } = s, [m, how, ms] = k.split(','), v = s.k ?? 1; if (!c || v < .01) return; const e = pluck(c, +m, how), t = c.currentTime + ms / 1000, b = c.createBufferSource(), a = c.createGain(); b.buffer = e.b; b.playbackRate.value = e.hz; a.gain.value = .095 * v; let o = a; if (v < .2) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400 + 9000 * v; a.connect(f); o = f; } b.connect(a); o.connect(s.to); b.start(t);
 }
 // ---------- somebody playing ----------
 // say(note, how, loudness, seconds from now). l: how good he is, 0 to 1
@@ -56,7 +56,7 @@ export class Player {
     const across = (L, up, g) => { const S = up ? [...L].reverse() : L; S.forEach((m, j) => { if (m && random() > .16 * e) say(m, 'n', g * (1 - .05 * j) * .62, j * lerp(.022, .009, l)); }); this.go = up ? 1 : -1; };
     if (p === 'D') across(C, 0, v); else if (p === 'U') across(C.slice(2), 1, v * .75); else if (p === 'd') across(C.slice(low, low + 3), 0, v * 1.1);
     else if (p === 'b') { say(C[low], 'f', v * 1.25); this.go = -.5; } else if (p[0] === 's') { const m = C[+p[1]]; if (m) say(m, 'f', v * .9); this.go = .25 * (+p[1] - 3); }
-    else if (p === 'p') { const r = C[low], q = this.i / 3 | 0; say(r, 'n', v * .8); say(r + (l < .2 ? 7 : [7, 9, 10, 9][q]), 'n', v * .6, .006); this.go = this.i % 3 ? .8 : -.8; }
+    else if (p === 'p') { const r = C[low], q = this.i / 3 | 0; say(r, 'n', v * .62); say(r + (l < .2 ? 7 : [7, 9, 10, 9][q]), 'n', v * .47, .006); this.go = this.i % 3 ? .8 : -.8; }
     // the tune on top, and once he is good the little slides and answers that make it his
     if (lead) { const m = +top; if (l > .7 && random() < .22) { say(m - (T.n_ === 7 ? 1 : 2), 'n', .42); say(m, 'n', .74, .055); } else say(m, 'n', lerp(.58, .78, l)); if (l > .8 && on && random() < .3) say(m - 12, 'f', .36, .004); }
     else if (l > .75 && p === '-' && random() < .10) say(C[low] + (random() < .5 ? 2 : -1), 'f', .30);

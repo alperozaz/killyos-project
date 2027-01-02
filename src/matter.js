@@ -52,7 +52,7 @@ function strings(c) {
 const finish = (d, R) => { let m = 0; for (const v of d) m = max(m, abs(v)); const n = .02 * R | 0; for (let i = 0; i < d.length; i++) d[i] *= (i > d.length - n ? (d.length - i) / n : 1) / (m || 1); };
 // played by audio.js, wherever the sound is. soft: it landed in something that swallows the ring
 export function ring(s, m, hz = 1, soft = 0) {
-  const { c } = s, v = s.k ?? 1, T = TONES[m], g = (m === 'strings' ? .42 : T.g) * v; if (!c || g < .002) return; const t = c.currentTime, b = c.createBufferSource(), a = c.createGain(); b.buffer = take(c, m); b.playbackRate.value = hz * (.97 + random() * .06); a.gain.setValueAtTime(g, t); let out = a; if (soft && m !== 'strings') { a.gain.setTargetAtTime(0, t + .012, .07); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3800; a.connect(f); out = f; } else if (v < .55) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 11000 * v; a.connect(f); out = f; } b.connect(a); out.connect(s.to); b.start(t);
+  const { c } = s, v = s.k ?? 1, T = TONES[m], g = (m === 'strings' ? .24 : T.g) * v; if (!c || g < .002) return; const t = c.currentTime, b = c.createBufferSource(), a = c.createGain(); b.buffer = take(c, m); b.playbackRate.value = hz * (.97 + random() * .06); a.gain.setValueAtTime(g, t); let out = a; if (soft && m !== 'strings') { a.gain.setTargetAtTime(0, t + .012, .07); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3800; a.connect(f); out = f; } else if (v < .55) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 11000 * v; a.connect(f); out = f; } b.connect(a); out.connect(s.to); b.start(t);
 }
 export class Matter {
   constructor(a) { this.a = a; }
