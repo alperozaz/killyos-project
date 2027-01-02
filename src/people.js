@@ -24,6 +24,7 @@ const SORT = [['loyal', 3], ['cautious', 3], ['hothead', 2.4], ['greedy', 2.6], 
 const SHARP = ['hknife', 'chef', 'knife', 'machete', 'bayonet'], BLUNT = ['hbat', 'bat', 'pipe', 'crowbar', 'abat', 'hammer', 'wrench', 'hatchet', 'shovel', 'axe', 'spear'];
 // firearms from what a village has to what soldiers left behind
 const GUNS = [['pistol', 'p765', 'shotgun', 'lr22', 'pipegun', 'bow', 'xbow', 'rev38'], ['pistol', 'rev38', 'shotgun', 'rifle', 'pump', 'xbow', 'bow', 'sawn'], ['pistol', 'p45', 'pump', 'rifle', 'mauser', 'shotgun', 'mp5', 'xbow'], ['g3', 'mp5', 'rifle', 'pump', 'ak47', 'p45', 'autosg', 'pistol']];
+const BEST = ['ak47', 'g3', 'rifle', 'autosg', 'mp5'];
 const SHARE = [.42, .5, .58, .7];
 const KINDS = ['outlaw', 'road', 'punk', 'drifter', 'greaser', 'wrench', 'scout', 'mechanic', 'noir', 'rider'], HAIR = { m: ['crop', 'messy', 'buzz', 'slick', 'long', 'mohawk', 'tied', 'curtains', 'quiff'], f: ['shave', 'braid', 'pony', 'bob', 'locs', 'pixie', 'waves', 'bun'] };
 const TOPS = ['cut', 'biker', 'bomber', 'flannel', 'parka', 'coat', 'fleece'], CLOTHS = ['Black', 'Charcoal', 'Umber', 'Olive', 'Tan', 'Slate', 'Stone', 'Rust', 'Indigo'];
@@ -40,6 +41,8 @@ export function roster(b, n = 0) {
     const gun = R() < SHARE[G.tier] + (i ? 0 : .5) ? of(GUNS[G.tier]) : null, blade = of(gun || R() < .4 ? SHARP : BLUNT);
     L.push({ i, name, f, trait, look, skill, gun, blade, hp: round(72 + skill.tough * 46), loot: R() * 1e9 | 0 });
   }
+  // an outpost: picked people, each with a good gun, armour and a helmet
+  if (b.o) { const K = seed(`${b.id}.kit.${n}`), pick = l => l[K() * l.length | 0]; L.forEach((m, i) => { m.gun = BEST[i % BEST.length]; m.blade = pick(['bayonet', 'machete', 'hatchet', 'knife']); m.look = tidy({ ...m.look, vest: i ? pick(['plate', 'plate', 'gend']) : 'plate', hat: i ? 'helm' : pick(['beret', 'helm']), hatCol: 'Olive' }); for (const k in m.skill) m.skill[k] = min(1, round((m.skill[k] + .16) * 100) / 100); if (m.trait === 'coward') m.trait = 'loyal'; m.hp = round(72 + m.skill.tough * 46); }); }
   // whoever has something to shoot with stands guard, and the one who gives the orders stays the first
   const [boss, ...rest] = L; rest.sort((p, q) => !!q.gun - !!p.gun); return [boss, ...rest].map((m, i) => ({ ...m, i }));
 }
