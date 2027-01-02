@@ -25,6 +25,7 @@ import { under } from './aim.js';
 import { Bandits } from './bandits.js';
 import { Settlers } from './settlers.js';
 import { Notes } from './notes.js';
+import { Guard } from './guard.js';
 import { SKILLS, GRADES, skillsPage } from './skills.js';
 import { Boat } from './boat.js';
 import { Gaze } from './gaze.js';
@@ -651,8 +652,14 @@ function camera(dt) {
 }
 // pixels to a metre, at one metre away when looking through his eyes
 const ppm = () => eyes.on ? gfx.rt.height / (2 * Math.tan(eyes.cam.fov * PI / 360)) : gfx.rt.height / view.h;
+// out of whatever he is at, each step by itself since any of them may be the one that fails. The second time the dead around him go too
+function loosen(hard) {
+  const go = f => { try { f(); } catch (e) { guard.write(e); } }; for (const f of [() => choose.close(), () => map.on && map.close(), () => me.mode === 'pass' && hopOff(1), () => me.mode === 'ride' && dismount(), () => me.mode === 'row' && boat.leave(), () => roll.leave(1), () => drive.at && drive.leave(1), () => bed.leave({ quiet: 1 }), closePanel, () => builder.stop(), () => builder.halt(), () => free()]) go(f);
+  if (!me.dead) { me.mode = 'free'; me.act = me.host = null; } clip = null; anim.key = ''; go(() => hero.setRiding(false)); if (hard) { eyes.want = 0; if (!net.on) go(() => horde.clear()); }
+}
+const guard = app.guard = new Guard(app, { loose: loosen, save: () => save(), hush: on => on ? snd.level({ all: 0, fx: 0, amb: 0, eng: 0, mus: 0 }) : prefs.sound(), busy: () => playing && !api.manual, draw: () => { camera(0); cam.updateMatrixWorld(); if (eyes.on) eyes.cam.updateMatrixWorld(); gfx.render(scene, eyes.on ? eyes.cam : cam, null, null, null, 0); } });
 let last = performance.now(), saveT = 0, haze = 90;
-function frame(now) { requestAnimationFrame(frame); if (api.manual || prefs.skip(now)) return; const dt = clamp((now - last) / 1000 || .016, .001, .05); last = now; tick(dt); }
+function frame(now) { requestAnimationFrame(frame); if (api.manual || prefs.skip(now)) return; const dt = clamp((now - last) / 1000 || .016, .001, .05); last = now; guard.frame(dt, tick); }
 // who the title picture is of: the bike, if it stands by him
 const star = () => Math.hypot(b.x - me.p.x, b.z - me.p.z) < 25 ? b : me.p;
 const dusk = h => clamp(h > 12 ? (h - 18.4) / 1.6 : (6.6 - h) / 1.2);
