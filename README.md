@@ -40,6 +40,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/people.js` | Who the bandits are: names, faces, tempers, skills, what they carry and say |
 | `src/bandits.js` | What the bandits do: guard, talk, warn, fight, flee, give up, and raid |
 | `src/rooms.js` | Using what stands in any building: beds, seats, stoves, baths, books, radios, front doors that shut and take boards, which one is his shelter |
+| `src/bath.js` | Washing under a shower, in a tub or at a basin: the movements, clothes off and on again, or soaked; the water |
 | `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
 | `src/season.js` | How long an hour lasts, which season it is, sunrise and sunset, and what the season does to leaves, grass and snow |
 | `src/tracks.js` | Footprints and tyre tracks: which ground takes them, how they look, how long they stay |
@@ -60,6 +61,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/settings.js` | Options: every setting in one list, what it changes, and keys that lie elsewhere |
 | `src/strum.js`, `src/tunes.js` | The guitar: taken along, played anywhere, hung back; the four pieces, how well he plays them, and the strings |
 | `src/moves.js`, `src/stealth.js` | Every blow, kick and punch and which follows which, side-steps; kills from behind and the boot on a head |
+| `src/gore.js` | What the dead can lose: arms, legs and heads, by blade, heavy shot, blast or boot, and the pieces that fly |
 | `src/matter.js` | What things are made of, and how that sounds when they touch |
 | `src/bail.js` | Getting out of something that moves: a step, a run, a roll or a fall, and where the vehicle goes without him |
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
@@ -99,6 +101,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/bed.js` | Riding on the open bed of a pickup or a truck, and fighting from there |
 | `src/restock.js` | Loot that comes back after a game week, and what stays |
 | `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
+| `src/guard.js` | Keeps the picture going: a frame that fails is written down and drawn all the same, he is taken out of whatever has got stuck, and only after that is the page asked to load again |
 | `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
 | `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
 | `src/sim.js` | Needs, health, wounds, inventory, every motorcycle's condition, repair jobs, recipes, start-up faults, save migration |
@@ -143,6 +146,10 @@ Everybody has it at their next start, up to five minutes later. A push without a
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
 The crosshair shows where a shot goes. A single bullet always lands inside its four marks; they move apart when he walks, tires or fires fast, and close up when he stands still, crouches or lies down. It turns red when a shot or a blow would hit somebody. Bodies are as they are drawn that moment, limb by limb, so a shot beside an arm misses and only a shot on the head counts as one. From above it takes the place of the mouse arrow while the weapon is up: point anywhere from the feet to the head of whoever it is for, and without anybody there a gun points at what the cursor covers, and an arrow comes down there.
+
+The part of a body the cursor (or in first person the dot) is on is the part he goes for, with a gun as well as a blade; a small word beside the crosshair says HEAD, LEGS or ARM. Legs shot twice or so give way, and that one crawls from then on. Axes, machetes and swords can take an arm, a leg or the head off, shotguns and rifles too, and a heavy shot or two to four stamps of the boot burst a head. One without an arm grabs worse. People do not come apart, only the dead do.
+
+Showers and tubs offer two ways: undress and wash, and his clothes stay dry; or wash with his clothes on, and he is soaked and cold until they dry.
 
 ## Options
 
@@ -248,7 +255,7 @@ With friends, everybody sees the same people and can give them jobs. In the cons
 
 ## Notes to the developer
 
-N opens a box for what should be fixed or added. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.
+N opens a box for what should be fixed or added. If something went wrong in the game before that, what it was goes along with the note; nothing is sent by itself. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.
 
 ## Noise
 

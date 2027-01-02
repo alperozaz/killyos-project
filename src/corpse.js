@@ -72,12 +72,12 @@ export const buildHis = l => build({ id: 'his', gore: .42, skin: PALE[l.skin] ||
 export const buildKind = i => build(KINDS[i], i);
 function build(kind, i) {
   const l = { ...tidy(kind.whole ? kind.look : { ...base, build: 'solid', ...kind.look }), skin: kind.skin, dead: i + 1 }, A = new Atlas(1024), F = new Fig(), red = A.put(new Px(16, 16, '#4a0d0b').speck(.3, 5)), bone = A.put(new Px(8, 8, '#b9ab84').speck(.1, 2));
-  buildBody(F, A, l); F.bodyEnd = F.n; buildHead(F, A, l, false, {});
+  buildBody(F, A, l); F.bodyEnd = F.n; buildHead(F, A, l, false, {}); let end = F.n;
   if (kind.lost) { // the arm ends at the elbow
     const s = kind.lost, m = s === 'L' ? 1 : -1, off = new Set(['farm', 'hand', 'finA', 'finB', 'thumb'].map(b => IDX[b + s])), keep = []; for (let t = 0; t < F.n; t += 3) { let k = 0; for (let j = 0; j < 3; j++) if (off.has(F.S[(t + j) * 4])) k++; if (k < 3) keep.push(t); }
-    for (const [a, n] of [['P', 3], ['N', 3], ['U', 2], ['S', 4], ['W', 4]]) { const o = []; for (const t of keep) for (let q = t * n; q < (t + 3) * n; q++) o.push(F[a][q]); F[a] = o; } const cut = (F.bodyEnd / 3 + 0) - keep.filter(t => t < F.bodyEnd).length; F.bodyEnd -= cut * 3; F.faceEnd -= cut * 3;
+    for (const [a, n] of [['P', 3], ['N', 3], ['U', 2], ['S', 4], ['W', 4]]) { const o = []; for (const t of keep) for (let q = t * n; q < (t + 3) * n; q++) o.push(F[a][q]); F[a] = o; } const cut = (F.bodyEnd / 3 + 0) - keep.filter(t => t < F.bodyEnd).length; F.bodyEnd -= cut * 3; F.faceEnd -= cut * 3; end = F.n;
     const e = P('farm' + s), d = [ARM_DIR[0] * m, ARM_DIR[1], 0], U = [-d[0], -d[1], 0], at = (t, q) => ring([e[0] + d[0] * t, e[1] + d[1] * t, e[2]], U, [0, 0, 1], q, q, 'uarm' + s, { n: 7, e: 2 }); F.grid([at(-.03, .052), at(.018, .05), at(.045, .028)], red, { bot: 1, flat: .9 }).grid([at(.03, .014), at(.085, .011)], bone, { bot: 1 });
   }
   const [C, g] = canvas(512); g.drawImage(A.c, 0, 0, 512, 512); rot(F, C, kind, i + 1); const t = toTex(C, { repeat: false, nearest: true }); t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2;
-  return { ...kind, geo: F.geometry(), mat: material(t), tris: F.n / 3 };
+  return { ...kind, geo: F.geometry(), mat: material(t), tris: F.n / 3, head0: F.bodyEnd, head1: end, red, bone };
 }

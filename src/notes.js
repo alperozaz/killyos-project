@@ -29,7 +29,7 @@ export class Notes {
   count() { const n = this.a.net.on ? Math.max(this.a.net.notes || 0, this.list.length) : this.list.length, b = this.el.querySelector('[data-n=copy]'); b.hidden = !n; b.textContent = n > 1 ? `Copy all ${n} notes` : 'Copy the note'; }
   keep() { try { localStorage.setItem(KEY, JSON.stringify(this.list.slice(-300))); } catch { } }
   save() {
-    const text = this.text.value.trim().slice(0, MOST); if (!text) return this.text.focus(); const { a } = this, o = { text, ...this.at }; this.text.value = ''; this.close(); a.snd.play('done', .7);
+    const text = this.text.value.trim().slice(0, MOST); if (!text) return this.text.focus(); const { a } = this, o = { text, ...this.at }, errs = a.guard.take(); if (errs) o.errs = errs; this.text.value = ''; this.close(); a.snd.play('done', .7);
     if (a.net.on) { a.net.send({ k: 'note', o }); a.net.notes = (a.net.notes || 0) + 1; return a.toast('Noted. The server keeps it with the place you wrote it at.'); }
     this.list.push(o); this.keep(); if (this.db === null) return a.toast('Noted, and kept in this browser. "Copy all notes" in the box puts them on the clipboard to send on.'); a.toast('Noted, with the place you wrote it at.'); this.store().then(() => this.flush());
   }

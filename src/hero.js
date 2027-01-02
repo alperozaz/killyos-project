@@ -10,7 +10,7 @@ import { snapVertex } from './psx.js';
 import { IDX } from './skeleton.js';
 
 function skinMaterial() {
-  const m = new THREE.MeshLambertMaterial({}), u = m.userData.u = { fr: { value: new THREE.Vector4() }, fo: { value: new THREE.Vector2() }, shut: { value: 0 }, rim: { value: .30 }, own: { value: 0 }, mud: { value: 0 } };
+  const m = new THREE.MeshLambertMaterial({}), u = m.userData.u = { fr: { value: new THREE.Vector4() }, fo: { value: new THREE.Vector2() }, shut: { value: 0 }, rim: { value: .30 }, own: { value: 0 }, mud: { value: 0 }, wet: { value: 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); snapVertex(s);
     // own: seen from inside his own head. The neck folds down into the neckline and collars lie flat, so nothing stands between his eyes and his chest
@@ -19,8 +19,8 @@ function skinMaterial() {
       .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>\nfloat hd=0.;if(own>.5){mat4 nk=getBoneMatrix(${N});${['x', 'y', 'z', 'w'].map(c => `if(abs(skinIndex.${c}-${H})<.5){hd+=skinWeight.${c};boneMat${c.toUpperCase()}=nk;}`).join('')}}`)
       .replace('#include <skinning_vertex>', 'if(own>.5&&position.y>1.54){transformed.xz=mix(transformed.xz,vec2(0.,-.02),hd);transformed.y=1.54+min(.012,(position.y-1.54)*.2);}\n#include <skinning_vertex>');
     // blinking swaps in a second painted face
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 fr;uniform vec2 fo;uniform float shut,rim,mud;varying vec3 vO;float hm(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.5);}float nm(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hm(i),hm(i+vec2(1.,0.)),f.x),mix(hm(i+vec2(0.,1.)),hm(i+1.),f.x),f.y);}')
-      .replace('#include <map_fragment>', 'vec2 q=vMapUv;if(shut>.5&&q.x>fr.x&&q.y>fr.y&&q.x<fr.x+fr.z&&q.y<fr.y+fr.w)q+=fo;vec4 tc=texture2D(map,q);if(tc.a<.5)discard;diffuseColor*=vec4(tc.rgb,1.);\n// mud, from the boots upwards\nif(mud>.01){float n=nm(vO.xy*9.+vO.z*7.)*.6+nm(vO.xy*31.+vO.z*23.)*.4,h=smoothstep(.12+1.9*mud,.0+.7*mud,vO.y),k=smoothstep(0.,.14,n-(1.-mud*.25-.85*h*min(1.,mud*1.6+.2)));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.031,.018),vec3(.125,.084,.051),nm(vO.xy*17.+vO.z*13.)),k*.94);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 fr;uniform vec2 fo;uniform float shut,rim,mud,wet;varying vec3 vO;float hm(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.5);}float nm(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hm(i),hm(i+vec2(1.,0.)),f.x),mix(hm(i+vec2(0.,1.)),hm(i+1.),f.x),f.y);}')
+      .replace('#include <map_fragment>', 'vec2 q=vMapUv;if(shut>.5&&q.x>fr.x&&q.y>fr.y&&q.x<fr.x+fr.z&&q.y<fr.y+fr.w)q+=fo;vec4 tc=texture2D(map,q);if(tc.a<.5)discard;diffuseColor*=vec4(tc.rgb,1.);\n// soaked clothes are darker; his face and hair hardly\nif(wet>.02)diffuseColor.rgb*=1.-min(1.,wet*1.3)*.58*(1.-smoothstep(1.42,1.56,vO.y))*(.8+.4*nm(vO.xy*13.+vO.z*9.));\n// mud, from the boots upwards\nif(mud>.01){float n=nm(vO.xy*9.+vO.z*7.)*.6+nm(vO.xy*31.+vO.z*23.)*.4,h=smoothstep(.12+1.9*mud,.0+.7*mud,vO.y),k=smoothstep(0.,.14,n-(1.-mud*.25-.85*h*min(1.,mud*1.6+.2)));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.031,.018),vec3(.125,.084,.051),nm(vO.xy*17.+vO.z*13.)),k*.94);}')
       .replace('#include <opaque_fragment>', 'float f0=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);outgoingLight+=(diffuseColor.rgb+.03)*f0*rim;\n#include <opaque_fragment>');
   }; return m;
 }

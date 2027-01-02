@@ -108,7 +108,7 @@ export class Arms {
   // h: the one in his hand, chop: the one he works with. Lying or sitting he has them off his back
   // cab: in a car, where nothing taller than he is has room
   show(h, chop, sit, cab) {
-    const q = this.q ??= new THREE.Quaternion(), one = this.one ??= new THREE.Quaternion(); this.hung.forEach((g, n) => { if (!g) return; const here = n !== h && n !== chop && !(n < 2 && (sit || cab && WEAPONS[g.k].top)) && !(g.board && (sit || cab)); if (g.board) g.strap.visible = here; g.m.visible = here; if (g.tube) g.tube.visible = !sit; if (n < 2) g.strap.visible = here; else g.g.quaternion.copy(one).slerp(q.copy(g.side.quaternion), g.board && !this.sat ? .16 : .72).multiply(g.turn); });
+    const q = this.q ??= new THREE.Quaternion(), one = this.one ??= new THREE.Quaternion(); this.hung.forEach((g, n) => { if (!g) return; g.g.visible = !this.a?.me?.bared; const here = g.g.visible && n !== h && n !== chop && !(n < 2 && (sit || cab && WEAPONS[g.k].top)) && !(g.board && (sit || cab)); if (g.board) g.strap.visible = here; g.m.visible = here; if (g.tube) g.tube.visible = !sit; if (n < 2) g.strap.visible = here; else g.g.quaternion.copy(one).slerp(q.copy(g.side.quaternion), g.board && !this.sat ? .16 : .72).multiply(g.turn); });
   }
 
   // ---------- pictures ----------
