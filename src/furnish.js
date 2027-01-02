@@ -4,7 +4,7 @@ import { areaOf } from './floors.js';
 import { sizeOf } from './fitout.js';
 const { min, max, abs, floor, round, ceil, sqrt } = Math, dist = (x, y) => sqrt(x * x + y * y), clamp = (v, a, b) => max(a, min(b, v));
 // length along the wall, depth, height of what the older houses do not have
-const SIZE = { h_vit: [1.25, .42, 1.95], h_sedir: [2.2, .78, .72], h_dry: [1.3, .52, 1.05], h_bench2: [1.1, .36, .46], till: [1.8, .6, 1], tfood: [1.8, .6, 1], bar: [2, .6, 1.05], steel: [1.5, .7, .88], oven: [2.5, 1.35, 2.05], sinks: [1.5, .6, .92], pallet: [2, .8, .5], barric: [1.7, .7, 1.05], upturn: [1.4, .72, .9], reception: [2.2, .7, 1.02], h_shower: [.86, .86, 2.02], h_basin: [.5, .38, .95], tables: [1.1, .74, .78], kitchen: [2.2, .7, .92] };
+const SIZE = { h_boil: [1.5, .95, 1.75], h_jars: [1.5, .42, 1.95], h_coal: [1.9, 1.05, .8], h_cover: [1.95, 4.2, 1.4], h_vit: [1.25, .42, 1.95], h_sedir: [2.2, .78, .72], h_dry: [1.3, .52, 1.05], h_bench2: [1.1, .36, .46], till: [1.8, .6, 1], tfood: [1.8, .6, 1], bar: [2, .6, 1.05], steel: [1.5, .7, .88], oven: [2.5, 1.35, 2.05], sinks: [1.5, .6, .92], pallet: [2, .8, .5], barric: [1.7, .7, 1.05], upturn: [1.4, .72, .9], reception: [2.2, .7, 1.02], h_shower: [.86, .86, 2.02], h_basin: [.5, .38, .95], tables: [1.1, .74, .78], kitchen: [2.2, .7, .92] };
 const size = t => SIZE[t] || sizeOf(t);
 const FACE = { u0: 1, u1: -1, v1: 2, v0: 4 }, HEAD = { u0: 2, u1: 4, v1: -1, v0: 1 }, BACK = { u0: 'u1', u1: 'u0', v0: 'v1', v1: 'v0' }, SIDES = ['u0', 'u1', 'v0', 'v1'];
 const over = (a, b, m = 0) => a.u0 < b.u1 + m && a.u1 > b.u0 - m && a.v0 < b.v1 + m && a.v1 > b.v0 - m;
@@ -54,6 +54,8 @@ export function furnish(g, f, wins, lv, r, S) {
     const door = { u: at[0]?.[0] ?? mid[0], v: at[0]?.[1] ?? mid[1] };
     // where people heat with a stove there is one in the room they sit in, elsewhere there are radiators under the windows
     const warm = () => { if (home && village) wall('h_soba', { want: 'mid' }); };
+    // what the house lives by runs along under the ceiling down there
+    const pipes = n => { for (const side of [...SIDES].sort((p, q) => len(q) - len(p)).slice(0, n)) { const o = side[0], a = along(side), c = side[1] === '0' ? rm[side] + .06 : rm[side] - .06, p = (rm[a + '0'] + rm[a + '1']) / 2; trim('pipes', o === 'u' ? c : p, o === 'u' ? p : c, rm[a + '1'] - rm[a + '0'] - .1, .5, { side: FACE[side] }); } };
     // a narrow room that people walk through stays empty
     switch (at.length > 1 && min(W, D) < 1.4 && /closet|dress|pantry|store|wc/.test(T) ? 'through' : T) {
       case 'hall': case 'land': case 'way': {
@@ -82,6 +84,19 @@ export function furnish(g, f, wins, lv, r, S) {
       case 'balcony': tile(2); wall('h_ktable', { l: .8, want: 'mid', free: 1 }); wall('h_dry', { want: 'end', free: 1 }); for (let i = 0; i < 2; i++) wall('h_plant', { want: 'end', free: 1 }); break;
       case 'work': wall('h_bench', { want: 'mid' }); racks(['h_shelf', 'h_shelf', 'bags'], 3); chance(.4, 'h_soba'); break;
       case 'store': racks(home ? ['h_shelf', 'h_ward', 'h_shelf', 'linen'] : ['linen', 'files', 'h_shelf', 'folders'], 2 + floor(A / (home ? 6 : 9))); chance(.4, 'bags', { want: 'end' }); break;
+      // ---------- below ground ----------
+      case 'under': pipes(1); some(1, ['h_shelf', 'bags', 'h_bench2']); spare('ext', .2, { up: 0 }); break;
+      case 'boiler': pipes(3); wall('h_boil', { want: 'mid' }) || wall('h_boil', { l: 1, free: 1 }); wall('h_coal', { want: 'end' }) || wall('h_coal', { l: 1 }); if (A > 7) wall('h_shelf'); if (A > 11) wall('h_bench'); chance(.4, 'h_dry'); break;
+      case 'jars': racks(['h_jars', 'h_jars', 'h_shelf', 'h_jars'], 2 + floor(A / 6)); chance(.7, 'fruit', { l: 1.1 }); break;
+      case 'coal': wall('h_coal', { want: 'end' }) || wall('h_coal', { l: 1 }); if (A > 7) wall('h_coal'); chance(.6, 'tools', { l: 1 }); chance(.5, 'h_shelf'); break;
+      case 'laundry': pipes(2); wall('h_wash'); wall('h_wash'); if (A > 8) wall('sinks') || wall('h_basin'); wall('h_dry'); if (A > 9) wall('h_dry'); wall('linen'); break;
+      case 'lock': racks(['bric', 'h_shelf', 'h_ward', 'tyre', 'linen', 'sports'].slice(floor(r() * 3)), 2 + floor(A / 7)); chance(.5, 'bags', { want: 'end' }); break;
+      case 'cellar': pipes(1); racks([['bric', 'h_jars', 'h_shelf'], ['h_shelf', 'h_ward', 'bric'], ['tools', 'h_shelf', 'h_jars']][floor(r() * 3)], 2 + floor(A / 9)); chance(.5, 'h_bench'); chance(.5, 'pallet'); chance(.35, 'h_arm'); if (A > 24 && min(W, D) > 3.6) free('pallet', mid[0], mid[1], long === 'u' ? 1.8 : 1, long === 'u' ? 1 : 1.8, long === 'u' ? 2 : 1); break;
+      case 'hobby': wall('h_bench', { want: 'mid' }); wall('tools', { l: 1.4 }); racks(['h_shelf', 'bric'], 2); chance(.6, 'h_sofa'); chance(.5, 'h_radio'); chance(.3, 'h_guitar', { want: 'end', free: 1 }); spare('poster', .6, { up: .05 }); break;
+      case 'bikes': racks(['sports', 'tyre', 'bric', 'sports'], 3 + floor(A / 12)); chance(.5, 'h_bench'); break;
+      // people meant to sit it out in there
+      case 'shelter': pipes(1); wall('bunks', { want: 'end' }); wall('bunks'); if (A > 20) wall('bunks'); wall('rations', { l: 1.5 }); wall('h_jars'); if (A > 16) wall('field', { l: 1.5 }); { const t = A > 17 && min(W, D) > 3.2 ? table('h_table', ...mid) : null; if (!t) wall('h_ktable'); } wall('h_radio'); chance(.6, 'bags', { want: 'end' }); spare('map', .9, { up: .05 }); spare('notice', .9, { up: .05 }); break;
+      case 'parking': { pipes(2); const a = long === 'u' ? 'v' : 'u', X = B[long + '1'] - B[long + '0'], Y = B[a + '1'] - B[a + '0'], n = min(4, floor((X - 1.4) / 3)), deep = min(4.2, Y - 1.3); for (let i = 0; i < n; i++) { if (r() < .3) continue; const p = B[long + '0'] + .7 + (X - 1.4) * (i + .5) / n, far = B[a + '1'] - deep / 2 - .15; long === 'u' ? free('h_cover', p, far, 1.95, deep, 4) : free('h_cover', far, p, deep, 1.95, -1); } wall('tyre'); wall('tools', { l: 1.4 }); chance(.6, 'spares'); chance(.5, 'heap'); spare('ext', .2, { up: 0 }); spare('notice', 1, { up: .05 }); trim('stain', ...mid, 1.4, 1.1); break; }
       // ---------- behind the shops ----------
       case 'stock': { const L = [...(S?.[0] || ['bric']), ...(S?.[2] || []), 'linen'].filter(t => !/engine|guest|cold|beers|kitchen|bunks|sickbed/.test(t)); racks(L, 3 + floor(A / 10)); if (A > 18) wall('pallet'); if (A > 28) wall('pallet'); if (W > 3.4 && D > 3.4) free('pallet', mid[0], mid[1], long === 'u' ? 1.8 : 1, long === 'u' ? 1 : 1.8, long === 'u' ? 2 : 1); break; }
       case 'coldroom': run(len('v0') > len('u0') ? 'v1' : 'u0', ['cold'], .02, 1e9, 1.6); chance(.8, 'steel'); racks(['pantry', 'h_shelf'], 2); break;

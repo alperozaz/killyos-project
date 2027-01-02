@@ -21,7 +21,7 @@ export class Household {
   get s() { return this.a.sim.s; }
   // ---------- what there is ----------
   // the floors of the house the board hangs in
-  floors(t) { const s = this.a.city.room(t.x, t.z, 0, t.y); if (!s?.fit) return []; const r = root(s); if (r.base || !(r.nf > 1)) return [s]; return Array.from({ length: r.nf }, (_, i) => up(r, i)).filter(f => f?.fit); }
+  floors(t) { const s = this.a.city.room(t.x, t.z, 0, t.y); if (!s?.fit) return []; const r = root(s); if (r.base || !(r.nf > 1)) return [s]; const lo = r.lo || 0; return Array.from({ length: r.nf + lo }, (_, i) => up(r, i - lo)).filter(f => f?.fit); }
   // everything that can be used, for a few seconds at a time. k: what it is, x, y, z, a: where exactly he is then, X, Z: where he stands before it
   all(t) {
     const now = this.a.bandits.t; let c = this.seen.get(t.id); if (c && now - c.t < 6 && now >= c.t) return c.L; const L = [], { a } = this, { rooms, city } = a; if (!c) this.seen.set(t.id, c = {}); c.t = now; c.L = L;

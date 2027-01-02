@@ -41,7 +41,7 @@ export class Rooms {
     for (const r of s.rects) for (let j = row(r.v0, 0), J = row(r.v1, 0), i0 = col(r.u0, 0), i1 = col(r.u1, 0); j < J; j++) b.fill(0, j * nu + i0, j * nu + i1); const shut = (u0, u1, v0, v1, R) => { for (let j = row(v0 - R, 0), J = row(v1 + R, 0), i0 = col(u0 - R, 0), i1 = col(u1 + R, 0); j < J; j++) { const v = (j + .5) * C, y = max(0, v0 - v, v - v1); for (let i = i0; i < i1; i++) { const u = (i + .5) * C - hw, x = max(0, u0 - u, u - u1); if (x * x + y * y < R * R) b[j * nu + i] = 1; } } };
     for (const F of s.faces) F.a === 'u' ? shut(F.lo, F.hi, F.c, F.c, R + .1) : shut(F.c, F.c, F.lo, F.hi, R + .1); for (const f of solids(s)) shut(f.u - f.w / 2, f.u + f.w / 2, f.v - f.d / 2, f.v + f.d / 2, R);
     // a flight that goes on up from a floor in the middle is no way across it
-    const t = s.stair; if (t && s.lv && s.lv < s.nf - 1) { const q = t.run * .35; t.ax === 'u' ? shut(t.u0 + q, t.u1 - q, t.v0, t.v1, .01) : shut(t.u0, t.u1, t.v0 + q, t.v1 - q, .01); } return s.grid = { fit: s.fit, C, nu, nv, b, to: -1, f: new Float32Array(nu * nv) };
+    const t = s.stair; if (t && (s.lv || 0) > -(s.lo || 0) && (s.lv || 0) < s.nf - 1) { const q = t.run * .35; t.ax === 'u' ? shut(t.u0 + q, t.u1 - q, t.v0, t.v1, .01) : shut(t.u0, t.u1, t.v0 + q, t.v1 - q, .01); } return s.grid = { fit: s.fit, C, nu, nv, b, to: -1, f: new Float32Array(nu * nv) };
   }
   // the middle of square k
   mid(s, G, k) { return [(k % G.nu + .5) * G.C - s.w / 2, ((k / G.nu | 0) + .5) * G.C]; }
@@ -166,7 +166,7 @@ export class Rooms {
   glow(s, draw) { const L = {}; for (const f of s.fit || []) { const T = aisle(f).t; if (T === 'soba' && this.fire(s) > 0 || T === 'set' && this.on(s, f)) L[f.i] = 1; } s.lit = L; s.leaf = this.hinged(s) || this.door(s).b ? this.door(s) : null; if (draw) this.a.shops.redraw(s); }
   // sitting by a lit stove
   near(p) { const s = this.a.shops.in; if (!s || !(this.fire(s) > 0)) return 0; const f = this.has(s, 'soba'); if (!f) return 0; const [u, v] = toLocal(s, p.x, p.z); return hypot(u - f.u, v - f.v) < 3.2 ? 1 : 0; }
-  get warm() { const s = this.a.shops.in, b = s && root(s); if (!s) return 0; for (let i = 0; i < (b.nf || 1); i++) if (this.st[i ? `${b.id}^${i}` : b.id]?.f > 0) return 1; return 0; }
+  get warm() { const s = this.a.shops.in, b = s && root(s); if (!s) return 0; for (let i = -(b.lo || 0); i < (b.nf || 1); i++) if (this.st[i ? `${b.id}^${i}` : b.id]?.f > 0) return 1; return 0; }
   tick(h) { for (const id in this.st) { const r = this.st[id]; if (r.f > 0 && (r.f -= h) <= 0) { delete r.f; for (const t of this.a.shops.mesh.keys()) if (t.id === id) this.glow(t, 1); } } }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = .3; const { a } = this, s = a.shops.in, S = a.sim.s, L = []; if (this.lent && a.me.mode !== 'goto') { this.lent(); this.lent = null; }

@@ -12,6 +12,7 @@ import { coat, behind, painted } from './decor.js';
 import { old } from './plans.js';
 import { gape, hang, glaze } from './windows.js';
 import { toWorld, toLocal, wallAt, outOf, plan, settle, up, upAt, root, against, within, roomAt, flight, area, solids, bumps, boxOf, FH } from './inside.js';
+import { gloom } from './cellar.js';
 const { sin, cos, min, max, abs, hypot, floor, round, random, atan2, PI } = Math, H = (a, b = 0, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); }, lin = s => new THREE.Color(s).toArray();
 // how likely each trade got its shutter down in time, and where more people were caught inside
 const FORCE = { police: 10, gendarme: 11, army: 11 }, MORE = { army: 2.2, gendarme: 2, police: 2, clinic: 2, hotel: 1.7, school: 1.7, fire: 1.4, home: .85 }, CLOSED = { jewel: .8, pharmacy: .35, police: .5, gendarme: .5, army: 1, furniture: .6, fire: 0, clinic: .3, school: .3, hotel: .3, office: .3, coast: .2 };
@@ -59,7 +60,7 @@ function interior(s, gone, mat) {
   const slab = (r, h, up, lay, col) => { const [a, b, c, e] = [P(r.u0, r.v0), P(r.u1, r.v0), P(r.u1, r.v1), P(r.u0, r.v1)]; q.quad([a[0], h, a[1]], [b[0], h, b[1]], [c[0], h, c[1]], [e[0], h, e[1]], [0, up, 0], [r.u0 / 2, r.v0 / 2, r.u1 / 2, r.v1 / 2], col, lay); const n = q.i, o = n.slice(-6), p = q.p, A = o[0] * 3, B = o[1] * 3, C = o[2] * 3, ny = (p[B + 2] - p[A + 2]) * (p[C] - p[A]) - (p[B] - p[A]) * (p[C + 2] - p[A + 2]); if (ny * up < 0) { n.splice(-6); n.push(o[0], o[2], o[1], o[3], o[5], o[4]); } };
   // each wall carries its own number, so that it can fall on its own: left, right, back, front. -29 is never seen from above
   const wid = i => { q.id = i < 0 ? -20 : -21 - i; };
-  for (const r of s.rooms) { q.id = -20; const [lay, tint] = coat(s, r).floor; for (const p of less(r, lv ? st : null)) slab(p, y, 1, lay, tint); q.id = -29; for (const p of less(r, lv < s.nf - 1 ? st : null)) slab(p, y + HH, -1, L.plain, [.82, .81, .78]); }
+  for (const r of s.rooms) { q.id = -20; const [lay, tint] = coat(s, r).floor; for (const p of less(r, lv > -(s.lo || 0) ? st : null)) slab(p, y, 1, lay, tint); q.id = -29; for (const p of less(r, lv < s.nf - 1 ? st : null)) slab(p, y + HH, -1, L.plain, [.82, .81, .78]); }
   q.id = -20; for (const v of s.voids) if (v.shut) { const [x, z] = P(v.u, v.v); q.box(x, y, z, v.w, .2, v.d, s.a, [.09, .085, .08], L.white, L.white); }
   // faces look into the room, so whichever side the camera is on is open
   const skirt = (a, x0, x1, c, o, col) => { const [x, z] = a === 'u' ? P((x0 + x1) / 2, c + o * .012) : P(c + o * .012, (x0 + x1) / 2); q.box(x, y, z, a === 'u' ? x1 - x0 : .024, .1, a === 'u' ? .024 : x1 - x0, s.a, lin(col), L.white, L.white); };
@@ -157,8 +158,10 @@ export class Shops {
     this.fell(dt, a.eyes.on ? null : s, dark);
     // the ground gives way where a floor lies lower than the slope outside
     const dig = [...this.mesh].filter(([t, m]) => !t.base && (t === b || m.g.visible && m.dig)).sort((p, q) => (q[0] === b) - (p[0] === b) || gap(p[0]) - gap(q[0])).flatMap(([t]) => t.rects.map(r => [t, r])).slice(0, 10); CUT.holes.value = dig.length; dig.forEach(([t, r], i) => { const [x, z] = toWorld(t, (r.u0 + r.u1) / 2, r.v0); CUT.hole.value[i].set(x, z, sin(t.a), cos(t.a)); CUT.holeR.value[i].set((r.u1 - r.u0) / 2, r.v1 - r.v0); });
-    if (s && !a.eyes.on && !s.base) { const [x, z] = toWorld(s, 0, s.d / 2); CUT.pit.value.set(x, z, sin(s.a), cos(s.a)); CUT.pitR.value.set(s.w / 2, s.d / 2, s.y, 0); } else CUT.pitR.value.x = 0;
-    CUT.glow.value = .34 - dark * .30; if (this.fl > 0) this.fl -= dt; else { const L = this.light.position; if (s) { L.y = this.lamp[1]; const k = L.distanceTo(TMP.set(...this.lamp)) > 12 ? 1 : 1 - Math.exp(-7 * dt); L.lerp(TMP, k); } const F = s && dark > .2 && a.rooms.fire(s) > 0 && a.rooms.has(s, 'soba'); this.light.color.setHex(F ? 0xffb070 : 0xfff0d8); this.light.intensity = s ? 6.5 * (1 - dark * .82) + (F ? dark * (3.2 + .5 * sin(a.clock() * 9) * sin(a.clock() * 5.3)) : 0) : 0; if (F) { const [x, z] = toWorld(s, F.u * .6, F.v - .8); this.light.position.set(x, s.y + 1.3, z); } }
+    if (s && !a.eyes.on && (!s.base || s.lv < 0)) { const [x, z] = toWorld(s, 0, s.d / 2); CUT.pit.value.set(x, z, sin(s.a), cos(s.a)); CUT.pitR.value.set(s.w / 2, s.d / 2, s.y, 0); } else CUT.pitR.value.x = 0;
+    // below ground it is night at any hour, but for what comes in by a window on the low side
+    { const w = s?.lv < 0 ? gloom(s.wins.filter(p => s.panes?.find(q => q.i === p.i)?.W.b !== 2).length, area(s)) : 0, W = a.world; W.gloom = abs((W.gloom || 0) - w) < .01 ? w : W.gloom + (w - (W.gloom || 0)) * (1 - Math.exp(-3 * dt)); }
+    CUT.glow.value = (.34 - dark * .30) * (1 - (a.world.gloom || 0)); if (this.fl > 0) this.fl -= dt; else { const L = this.light.position; if (s) { L.y = this.lamp[1]; const k = L.distanceTo(TMP.set(...this.lamp)) > 12 ? 1 : 1 - Math.exp(-7 * dt); L.lerp(TMP, k); } const F = s && dark > .2 && a.rooms.fire(s) > 0 && a.rooms.has(s, 'soba'); this.light.color.setHex(F ? 0xffb070 : 0xfff0d8); this.light.intensity = s ? 6.5 * (1 - max(dark * .82, .88 * (a.world.gloom || 0))) + (F ? dark * (3.2 + .5 * sin(a.clock() * 9) * sin(a.clock() * 5.3)) : 0) : 0; if (F) { const [x, z] = toWorld(s, F.u * .6, F.v - .8); this.light.position.set(x, s.y + 1.3, z); } }
   }
   // from above, the building over his head comes down to the floor he is on, and the walls between him and the camera drop to a stub, like the garage's. From inside his head it all stays up
   fell(dt, s, dark) {
