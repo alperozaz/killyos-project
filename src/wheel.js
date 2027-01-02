@@ -14,7 +14,7 @@ export class Wheel {
     }, true); addEventListener('blur', () => this.off());
   }
   // everything he could throw now. A stone can always be picked up outside
-  list() { const { toss } = this.a, L = toss.list(); if (!L.includes('stone') && toss.outside) L.push('stone'); return L; }
+  list() { const { toss } = this.a, L = toss.list(); if (!L.includes('stone') && toss.outside) L.push('stone'); if (!L.includes('stick') && toss.wood) L.push('stick'); return L; }
   get able() { const { a } = this, { me } = a; return me.mode === 'free' && !me.dead && !me.swim && !a.carry.lug && !a.busy(); }
   // pressed: just now. held: still down. A tap does what it always did, once the key is up again
   update(dt, pressed, held) {
@@ -40,6 +40,6 @@ export class Wheel {
     if (n === this.i) return; const { a } = this, k = this.L[this.i = n]; for (const e of this.el.querySelectorAll('[data-i]')) e.classList.toggle('on', +e.dataset.i === n); const has = a.toss.has(k);
     this.el.querySelector('p').innerHTML = `<b>${ITEMS[k][0]}</b><small>${has ? a.toss.say(k) : 'Pick one up off the ground'}</small>${this.stay ? '<small>Tap here to close</small>' : ''}`; a.snd.play('ui', .25);
   }
-  take() { const k = this.L[this.i], { toss } = this.a; this.off(); if (!k) return; if (toss.has(k)) { if (!toss.on || toss.k !== k) toss.ready(k); } else { toss.off(1); toss.gather(() => toss.ready(k)); } }
+  take() { const k = this.L[this.i], { toss } = this.a; this.off(); if (!k) return; if (toss.has(k)) { if (!toss.on || toss.k !== k) toss.ready(k); } else { toss.off(1); toss.gather(() => toss.ready(k), k); } }
   off() { this.t = -1; if (!this.on) return; this.on = 0; this.stay = 0; this.el.hidden = true; }
 }

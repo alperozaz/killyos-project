@@ -97,6 +97,7 @@ import { Ears } from './ears.js';
 import { Air } from './air.js';
 import { Life } from './life.js';
 import { Pets } from './pets.js';
+import { Fetch } from './fetch.js';
 import { Settings } from './settings.js';
 import { Panes } from './panes.js';
 import { Net, door, stranger } from './net.js';
@@ -189,7 +190,7 @@ const loot = app.loot = new Loot(app), restock = app.restock = new Restock(app),
 const bows = app.bows = new Bows(app, scene), bench = app.bench = new Bench(app), kitchen = app.kitchen = new Kitchen(app);
 const prone = app.prone = new Prone(app), eyes = app.eyes = new Eyes(app, $('view')), guns = app.guns = new Guns(app), fight = app.fight = new Fight(app), stealth = app.stealth = new Stealth(app), matter = app.matter = new Matter(app), builder = app.builder = new Builder(app), yard = app.yard = new Yard(app), arms = app.arms = new Arms(app), carry = app.carry = new Carry(app), notes = app.notes = new Notes(app), leap = app.leap = new Leap(app), swim = app.swim = new Swim(app, scene), boat = app.boat = new Boat(app, scene), gaze = app.gaze = new Gaze(app), roll = app.roll = new Roll(app), con = app.con = new Console(app), death = app.death = new Death(app);
 // how things sound from where he is, light in the air, and the animals and voices of the town
-const ears = app.ears = new Ears(app), air = app.air = new Air(app, gfx), pets = app.pets = new Pets(app), life = app.life = new Life(app);
+const ears = app.ears = new Ears(app), air = app.air = new Air(app, gfx), pets = app.pets = new Pets(app), fetch_ = app.fetch = new Fetch(app), life = app.life = new Life(app);
 const panes = app.panes = new Panes(app);
 const prefs = app.prefs = new Settings(app, { gfx, save: keepOpts, draw: () => { if (panel === 'opts') draw(); }, size: () => size(), open: () => panel === 'opts', shut: () => closePanel() }); words = t => prefs.say(t);
 // a weapon he has no place for goes on the wall at home and to the ground anywhere else

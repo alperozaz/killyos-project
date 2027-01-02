@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { KIN, FEELS, TRUSTS, grade, figure } from './life.js';
 import { DOGS, STANCES } from './dogs.js';
 import { COATS } from './critters.js';
+import { TOYS } from './fetch.js';
 import { HOLD } from './seats.js';
 import { seatsOf } from './others.js';
 import { body } from './cars.js';
@@ -54,13 +55,13 @@ export class Pets {
   }
   // ---------- what he can do with one ----------
   menu(c, add) {
-    const { a } = this, { me, life } = a, { p } = c, g = x => ({ g: '', ...x }), in_ = p.v && this.car(p.v), car = in_ ? null : this.near(c.x, c.z), lug = a.sim.s.lug; if (!in_) life.care(c, add);
+    const { a } = this, { me, life } = a, { p } = c, g = x => ({ g: '', ...x }), in_ = p.v && this.car(p.v), car = in_ ? null : this.near(c.x, c.z), lug = a.sim.s.lug; if (!in_) { life.care(c, add); a.fetch.offer(c, add); }
     if (in_) { add(`Let ${p.n} out`, () => { p.m = 'follow'; this.out(p); }, g({ no: abs(in_.v || 0) > 1 ? 'It is moving' : '' })); return this.word(p); }
     if (p.m === 'follow') add('Stay here', () => this.tell(p, 'stay'), g({ sub: 'It waits until he says otherwise' })); else add('Come along', () => this.tell(p, 'follow'), g({ sub: p.m === 'home' ? 'Until it is sent home' : '' }));
     add('Pick it up', () => this.lift(c), g({ sub: 'In both arms', no: !this.small(p) ? 'Too big to carry' : lug ? 'His hands are full' : '' })); add(`Into the ${car ? a.drive.name(car) : 'car'}`, () => this.send(p, car), g({ sub: 'It rides along until he lets it out', no: this.why(car) }));
     const beds = this.beds(c.x, c.z).filter(t => !t.pet || t.pet.i === p.i), b = beds[0]; if (!p.b) add('Give it the pet bed here', () => this.give(b, p), g({ sub: 'Then it lives here', no: b ? '' : 'Needs a pet bed close by. He can build one' })); else if (p.m !== 'home') add('Send it home', () => this.tell(p, 'home'), g({ sub: 'Back to its own bed' })); return this.word(p);
   }
-  word(p) { const c = p.v && this.car(p.v); return `${FEELS[grade(p.q)]}. Trust ${p.q} of 100. ${c ? `In the ${this.a.drive.name(c)}` : { follow: 'Comes along with him', stay: 'Stays where he told it to', wait: 'Waits for him here', home: 'Lives here' }[p.m]}`; }
+  word(p) { const c = p.v && this.car(p.v); return `${FEELS[grade(p.q)]}. Trust ${p.q | 0} of 100. ${c ? `In the ${this.a.drive.name(c)}` : { follow: 'Comes along with him', stay: 'Stays where he told it to', wait: 'Waits for him here', home: 'Lives here' }[p.m]}`; }
   // on a vehicle: who can get in, who is in it
   cars(c, add) {
     const { a } = this, { me } = a, lug = a.sim.s.lug; for (const p of this.L) { if (p.v === c.id) add(`Let ${p.n} out`, () => { p.m = 'follow'; this.out(p); }, { g: 'Animals', no: abs(c.v || 0) > 1 ? 'It is moving' : '' }); else if (lug?.k === 'pet' && lug.i === p.i) add(`Put ${p.n} in`, () => { this.down(lug); this.board(p, c, 1); a.toast(`${p.n} settles in.`); }, { g: 'Animals', no: this.why(c) }); else if (!p.v && p.m === 'follow' && hypot(p.x - me.p.x, p.z - me.p.z) < 9) add(`Let ${p.n} jump in`, () => this.send(p, c), { g: 'Animals', sub: 'It rides along until he lets it out', no: this.why(c) }); }
@@ -71,7 +72,7 @@ export class Pets {
   send(p, c) { const L = this.live.get(p.i); if (!L || this.why(c)) return; L.st = 'board'; L.car = c.id; L.t = 9; L.still_ = 1; this.a.toast(`In you go, ${p.n}.`); }
   // ---------- in his arms ----------
   lift(c) {
-    const { a } = this, { me, carry } = a, { p } = c, s = a.sim.s, go = () => { carry.reach(c.x, c.y + .12, c.z, 'L', .15); let got = 0; c.st = 'wait'; c.t = 3; c.pose = 'sit'; a.perform('lift', { tick: () => { if (got || me.act.t < LIFT) return; got = 1; s.lug = { k: 'pet', i: p.i, c: p.c }; this.drop(p.i); p.arm = 1; carry.took(); }, end: () => { a.free(); a.draw(); a.save(); } }); };
+    const { a } = this, { me, carry } = a, { p } = c, s = a.sim.s, go = () => { carry.reach(c.x, c.y + .12, c.z, 'L', .15); let got = 0; c.st = 'wait'; c.t = 3; c.pose = 'sit'; a.perform('lift', { tick: () => { if (got || me.act.t < LIFT) return; got = 1; if (p.t) { a.sim.keep(p.t, 1); delete p.t; } s.lug = { k: 'pet', i: p.i, c: p.c }; this.drop(p.i); p.arm = 1; carry.took(); }, end: () => { a.free(); a.draw(); a.save(); } }); };
     if (me.mode !== 'free' || s.lug) return; const dx = c.x - me.p.x, dz = c.z - me.p.z, d = hypot(dx, dz) || 1; c.st = 'wait'; c.t = 8; c.pose = 'sit'; a.go(d < .7 && d > .34 ? [me.p.x, me.p.z, atan2(dx, dz)] : [c.x - dx / d * .52, c.z - dz / d * .52, atan2(dx, dz)], go, { near: d < .7 ? 1 : 0 });
   }
   // put down again, from carry.js: t is what he had in his arms, q where
@@ -99,7 +100,7 @@ export class Pets {
       const c = p.v ? this.car(p.v) : null; if (p.v && !c) { delete p.v; delete p.s; } if (c) { p.x = r2(c.x); p.z = r2(c.z); p.y = r2(c.y); } const d = hypot(p.x - x, p.z - z); let L = this.live.get(p.i); if (d > SEEN) { if (L) this.drop(p.i); if (p.m === 'home' && p.B && !p.v) [p.x, p.y, p.z] = p.B; if (p.m === 'follow' && !p.v) p.m = 'wait'; continue; }
       if (!L) L = this.make(p); if (c) this.sit(L, c, dt); else { L.n = p.m === 'follow' ? n++ : 0; this.live_(L, dt, ride); if (abs(p.x - L.x) + abs(p.z - L.z) > .02) { p.x = r2(L.x); p.y = r2(L.y); p.z = r2(L.z); } } if (L.k === 'dog') this.guard(L, dt);
     }
-    for (const i of [...this.live.keys()]) if (!this.get(i) || this.get(i).arm) this.drop(i); this.draw(dt); this.share(dt);
+    for (const i of [...this.live.keys()]) if (!this.get(i) || this.get(i).arm) this.drop(i); a.fetch.update(dt); this.draw(dt); this.share(dt);
   }
   // in a vehicle: it sits, looks about, and lies down on a long way
   sit(L, c, dt) {
@@ -108,8 +109,10 @@ export class Pets {
   // on its own feet
   live_(L, dt, ride) {
     const { a } = this, { me, life, city } = a, { p } = L, dx = me.p.x - L.x, dz = me.p.z - L.z, d = hypot(dx, dz), o = { d, dx, dz, t: 3, want: 0, step: (c, X, Z) => this.step(c, X, Z) }, run = L.k === 'dog' ? 7.4 : 6.2, go = (x, z, top) => { o.want = [x, z]; o.top = top; }; L.t -= dt; L.sw += dt * (L.v > .1 ? 3 : 1.1); L.hop = max(0, (L.hop || 0) - dt * 1.6); L.ghost = 0; if (L.in_) { L.in_ = 0; a.scene.add(L.g); } if (L.glee > 0) L.glee -= dt;
-    const busy = L.st === 'petted' || L.st === 'eat' || L.st === 'wait';
-    if (L.st === 'petted') { L.pose = L.k === 'dog' ? 'sit' : 'proud'; o.face = L.k === 'dog' ? atan2(dx, dz) + .5 : L.yaw_; if (L.t < 0) L.st = 'rest'; }
+    const busy = L.st === 'petted' || L.st === 'eat' || L.st === 'wait' || L.st === 'fetch';
+    if (p.t && L.st === 'rest') { L.st = 'fetch'; L.toy = null; } a.fetch.bite(L, p.t);
+    if (L.st === 'fetch') a.fetch.step(L, dt, d, dx, dz, ride, o, go, run);
+    else if (L.st === 'petted') { L.pose = L.k === 'dog' ? 'sit' : 'proud'; o.face = L.k === 'dog' ? atan2(dx, dz) + .5 : L.yaw_; if (L.t < 0) L.st = 'rest'; }
     else if (L.st === 'wait') { o.face = atan2(dx, dz); if (L.t < 0) L.st = 'rest'; }
     else if (L.st === 'eat') { const e = hypot(L.fx - L.x, L.fz - L.z), far = L.k === 'dog' ? .34 * DOGS[L.coat].size + .06 : .24; if (e > far + .04) go(L.fx, L.fz, .9); else { L.pose = 'eat'; o.face = atan2(L.fx - L.x, L.fz - L.z); if ((L.lap = (L.lap || 0) - dt) < 0) { L.lap = .34; a.near(L.x, L.z, 7, v => a.snd.play('eat', v * .12, L.k === 'dog' ? 1.1 : 1.7)); } } if (L.t < 0) { L.st = 'rest'; L.pose = 'sit'; L.t = 3; } }
     // into a vehicle: because he said so, or because he is in it and it comes along
@@ -120,7 +123,7 @@ export class Pets {
     else { // told to stay, or left behind: it looks out for him
       if (p.m === 'wait' && d < 13 && me.mode === 'free' && abs(me.p.y - L.y) < 2.5) { p.m = 'follow'; L.glee = 2.5; life.says(L); a.toast(`${p.n} has waited for him.`); } if (L.t < 0) { L.pose = d < 5 ? 'sit' : ['sit', 'loaf', 'loaf', 'nap', 'groom'][random() * 5 | 0]; L.t = L.pose === 'groom' ? 3 : any(7, 20); }
     }
-    o.tail = L.glee > 0 || L.k === 'cat' && p.m === 'follow' && d < 4; life.body(L, dt, o); if ((L.meow -= dt) < 0) { L.meow = any(30, 90); if (d < 7 && !busy && L.pose !== 'nap' && !(me.crouch > .5)) { if (L.k === 'cat') life.mew(L, 1); else if (random() < .3) life.whine(L, .4); } }
+    o.tail ||= L.glee > 0 || L.k === 'cat' && p.m === 'follow' && d < 4; life.body(L, dt, o); if ((L.meow -= dt) < 0) { L.meow = any(30, 90); if (d < 7 && !busy && L.pose !== 'nap' && !(me.crouch > .5)) { if (L.k === 'cat') life.mew(L, 1); else if (random() < .3) life.whine(L, .4); } }
   }
   // along with him: straight if the way is open, otherwise the way he went himself, through the same doors and up the same stairs
   follow(L, d, dx, dz, ride, o, go, run) {
@@ -167,16 +170,16 @@ export class Pets {
   }
   // ---------- friends' animals ----------
   share(dt) {
-    const { a } = this, { net, me } = a; if (!net.on || (this.sendT -= dt) > 0) return; this.sendT = .2; if (!this.live.size && !this.sent || !net.close(me.p.x, me.p.z, 110)) return; this.sent = this.live.size; net.ev({ t: 'pets', L: [...this.live.values()].map(c => [c.p.i, c.k, c.coat, r2(c.x), r2(c.y + (c.hop || 0)), r2(c.z), r2(wrap(c.yaw)), r2(c.v), POSE.indexOf(c.v > .12 ? 'stand' : c.pose), c.p.v || 0, c.p.s || 0]) }, me.p.x, me.p.z, 120);
+    const { a } = this, { net, me } = a; if (!net.on || (this.sendT -= dt) > 0) return; this.sendT = .2; if (!this.live.size && !this.sent || !net.close(me.p.x, me.p.z, 110)) return; this.sent = this.live.size; net.ev({ t: 'pets', L: [...this.live.values()].map(c => [c.p.i, c.k, c.coat, r2(c.x), r2(c.y + (c.hop || 0)), r2(c.z), r2(wrap(c.yaw)), r2(c.v), POSE.indexOf(c.v > .12 ? 'stand' : c.pose), c.p.v || 0, c.p.s || 0, c.p.t || 0]) }, me.p.x, me.p.z, 120);
   }
   event(by, o) {
     const { life } = this.a; if (o.t === 'pv') { if (!DOGS[o.c] || !Number.isFinite(o.x + o.z)) return 1; const c = { k: 'dog', coat: o.c, x: o.x, z: o.z }; o.n > 0 ? life.bark(c, min(6, o.n | 0)) : life.growl(c); return 1; } if (o.t !== 'pets') return 0; if (!Array.isArray(o.L)) return 1; const seen = new Set();
-    for (const q of o.L.slice(0, MOST)) { if (!Array.isArray(q)) continue; const [i, k, coat, x, y, z, yaw, v, pose, car, seat] = q, id = by.id + '|' + String(i).slice(0, 12); if (!(k === 'dog' ? DOGS : COATS)[coat] || ![x, y, z, yaw, v].every(Number.isFinite)) continue; seen.add(id); let g = this.guests.get(id); if (!g) { g = Object.assign(figure(k, coat), { by: by.id, x, y, z, yaw, v: 0, u: 0, blink: 0, hY: 0, bt: 2, sw: any(0, 9), pose: 'sit', st: 'rest' }); if (g.collar) g.collar.visible = true; this.a.scene.add(g.g); this.guests.set(id, g); } Object.assign(g, { nx: x, ny: y, nz: z, nyaw: yaw, nv: clamp(v, 0, 9), pose: POSE[pose] || 'sit', car, seat, at: this.t }); }
+    for (const q of o.L.slice(0, MOST)) { if (!Array.isArray(q)) continue; const [i, k, coat, x, y, z, yaw, v, pose, car, seat, toy] = q, id = by.id + '|' + String(i).slice(0, 12); if (!(k === 'dog' ? DOGS : COATS)[coat] || ![x, y, z, yaw, v].every(Number.isFinite)) continue; seen.add(id); let g = this.guests.get(id); if (!g) { g = Object.assign(figure(k, coat), { by: by.id, x, y, z, yaw, v: 0, u: 0, blink: 0, hY: 0, bt: 2, sw: any(0, 9), pose: 'sit', st: 'rest' }); if (g.collar) g.collar.visible = true; this.a.scene.add(g.g); this.guests.set(id, g); } Object.assign(g, { nx: x, ny: y, nz: z, nyaw: yaw, nv: clamp(v, 0, 9), pose: POSE[pose] || 'sit', car, seat, toy: TOYS.has(toy) ? toy : '', at: this.t }); }
     for (const [id, g] of this.guests) if (g.by === by.id && !seen.has(id)) { g.g.removeFromParent(); this.guests.delete(id); } return 1;
   }
   draw(dt) {
     const { a } = this, { me, life, scene } = a; for (const [id, g] of this.guests) {
-      if (this.t - g.at > 4) { g.g.removeFromParent(); this.guests.delete(id); continue; } const c = g.car ? this.car(g.car) : null; g.sw += dt * (g.v > .1 ? 3 : 1.1); if (c) { const G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === g.seat) || this.places(c)[0]; if (g.g.parent !== G) G.add(g.g); g.x = c.x; g.y = c.y; g.z = c.z; g.v = 0; g.g.position.set(q[0], q[1], q[2]); g.g.rotation.y = 0; life.body(g, dt, { still: 1, t: 3 }); continue; } if (g.g.parent !== scene) { scene.add(g.g); g.x = g.nx; g.y = g.ny; g.z = g.nz; }
+      if (this.t - g.at > 4) { g.g.removeFromParent(); this.guests.delete(id); continue; } const c = g.car ? this.car(g.car) : null; g.sw += dt * (g.v > .1 ? 3 : 1.1); a.fetch.bite(g, g.toy); if (c) { const G = a.cars.make(c).g, q = this.places(c).find(q => q[3] === g.seat) || this.places(c)[0]; if (g.g.parent !== G) G.add(g.g); g.x = c.x; g.y = c.y; g.z = c.z; g.v = 0; g.g.position.set(q[0], q[1], q[2]); g.g.rotation.y = 0; life.body(g, dt, { still: 1, t: 3 }); continue; } if (g.g.parent !== scene) { scene.add(g.g); g.x = g.nx; g.y = g.ny; g.z = g.nz; }
       const k = 1 - Math.exp(-9 * dt); if (hypot(g.nx - g.x, g.nz - g.z) > 5) { g.x = g.nx; g.z = g.nz; } g.x += (g.nx - g.x) * k; g.y += (g.ny - g.y) * k; g.z += (g.nz - g.z) * k; g.yaw += wrap(g.nyaw - g.yaw) * k; g.v = g.nv; g.g.position.set(g.x, g.y, g.z); g.g.rotation.y = g.yaw; const dx = me.p.x - g.x, dz = me.p.z - g.z; life.body(g, dt, { still: 1, t: 3, d: hypot(dx, dz), dx, dz });
       // body() slows down what has nowhere to go, so the stride is kept going here
       g.v = g.nv;
