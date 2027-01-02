@@ -95,7 +95,7 @@ export function tankTex(cfg) {
     g.setTransform(0, u, s * u, 0, s > 0 ? 0 : N, 0); g.save(); g.beginPath(); g.rect(-2, 0, 104, 50); g.clip(); ART[cfg.livery](g, b, t, 1);
     // light along the shoulder, shade under the belly
     g.globalAlpha = .16; g.fillStyle = '#ffffff'; g.fillRect(-2, 9, 104, 3); g.globalAlpha = .28; g.fillStyle = '#000000'; g.fillRect(-2, 38, 104, 12); g.globalAlpha = 1; g.restore();
-    g.setTransform(0, s * u, s * u, 0, s > 0 ? 0 : N, s > 0 ? 0 : N); const X = v => s > 0 ? v : 100 - v, big = (y, h, w, x) => { lettering(g, cfg.badge, X(x) + .7, y + .9, h, w, '#141113'); lettering(g, cfg.badge, X(x), y, h, w, '#f0e8d2', '#141113'); }; if (cfg.livery === 'number') lettering(g, '13', X(44), 25, 27, 30, '#17171a'); else if (cfg.badge && cfg.livery !== 'shark') big(24, 15, 50, 41); else if (cfg.badge) big(26, 9, 32, 67);
+    g.setTransform(0, s * u, s * u, 0, s > 0 ? 0 : N, s > 0 ? 0 : N); const X = v => s > 0 ? v : 100 - v, big = (y, h, w, x) => { lettering(g, cfg.badge, X(x) + .7, y + .9, h, w, '#141113'); lettering(g, cfg.badge, X(x), y, h, w, '#f0e8d2', '#141113'); }; if (cfg.livery === 'number') lettering(g, '13', X(44), 25, 27, 30, '#17171a'); else if (cfg.tank === 'blade' || cfg.model === 'quad') { /* the name is on the wings */ } else if (cfg.badge && cfg.livery !== 'shark') big(24, 15, 50, 41); else if (cfg.badge) big(26, 9, 32, 67);
   } g.setTransform(1, 0, 0, 1, 0, 0); finish(c, g, cfg); return T.toTex(c, { nearest: true });
 }
 export function fenderTex(cfg) {
@@ -108,6 +108,15 @@ export function sideTex(cfg) {
   const W = 512, H = 192, [c, g] = T.canvas(W, H * 2), b = PAINTS[cfg.paint], t = PAINTS[cfg.trim], ink = lum(b) > .16 ? '#141416' : '#e6e1d2', px = z => (SV.z1 - z) / (SV.z1 - SV.z0) * W, py = y => (SV.y1 - y) / (SV.y1 - SV.y0) * H; g.fillStyle = b; g.fillRect(0, 0, W, H * 2);
   for (const s of S2) {
     const o = s > 0 ? 0 : H; g.save(); g.beginPath(); g.rect(0, o, W, H); g.clip(); g.setTransform(s, 0, 0, 1, s > 0 ? 0 : W, o); g.save(); g.scale(px(-.2) / 100, py(.82) / 50); g.beginPath(); g.rect(-2, -2, 104, 54); g.clip(); ART[cfg.livery](g, b, t, .62); g.restore();
+    if (cfg.model === 'quad') {
+      poly(g, tone(b, -.34), px(.50), py(.70), px(.30), py(.72), px(.06), py(.75), px(-.10), py(.84), px(-.10), py(.66), px(.50), py(.66)); poly(g, t, px(.46), py(.752), px(.26), py(.765), px(.05), py(.80), px(.26), py(.785));
+      g.setTransform(1, 0, 0, 1, 0, o); const X = z => s > 0 ? px(z) : W - px(z); lettering(g, cfg.livery === 'number' ? '13' : cfg.badge || '', X(.19), py(.895), cfg.livery === 'number' ? 52 : 40, cfg.livery === 'number' ? 54 : 104, ink, lum(b) > .16 ? null : '#17171a'); g.restore(); continue;
+    }
+    if (cfg.model === 'sport') {
+      // a bright edge under the shoulder, the name on the wing and the size on the tail
+      poly(g, tone(b, -.38), px(.52), py(.812), px(.40), py(.69), px(.33), py(.70), px(.20), py(.80), px(.06), py(.85), px(.24), py(.835)); poly(g, t, px(.50), py(.828), px(.26), py(.848), px(.02), py(.872), px(.26), py(.862)); poly(g, tone(b, -.34), px(-.31), py(.77), px(-.46), py(.752), px(-.64), py(.806), px(-.83), py(.886), px(-.62), py(.836));
+      g.setTransform(1, 0, 0, 1, 0, o); const X = z => s > 0 ? px(z) : W - px(z), ol = lum(b) > .16 ? null : '#17171a'; lettering(g, cfg.livery === 'number' ? '13' : cfg.badge || '', X(.232), py(.914), cfg.livery === 'number' ? 38 : 27, cfg.livery === 'number' ? 44 : 104, ink, ol); g.font = FONT(26, 800, 'italic'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.fillText('800', X(-.60), py(.852)); g.restore(); continue;
+    }
     // factory shading: dark inlay hooked around the lower front, light upper edge
     poly(g, '#17171a', px(.46), py(.875), px(.36), py(.884), px(.20), py(.872), px(.04), py(.856), px(-.06), py(.853), px(-.21), py(.835), px(-.21), py(.81), px(.46), py(.82)); poly(g, '#17171a', px(.45), py(.905), px(.395), py(.925), px(.330), py(.912), px(.300), py(.882), px(.45), py(.86)); g.strokeStyle = tone(b, .55); g.lineWidth = 2.5; g.beginPath(); for (const [z, y] of [[.40, .925], [.24, .992], [.10, 1.002], [.02, .963], [-.06, .893]]) g.lineTo(px(z), py(y)); g.stroke();
     poly(g, tone(b, -.32), px(-.30), py(.735), px(-.44), py(.72), px(-.60), py(.775), px(-.84), py(.86), px(-.84), py(.80), px(-.30), py(.66));

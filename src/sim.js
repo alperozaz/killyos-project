@@ -5,6 +5,7 @@ import { SKILLS, level as skilled, grade as gradeOf, learnt } from './skills.js'
 import { PIECES, PIECEKG } from './garb.js';
 import { MORE, ALSO, GOODS, BULK, MADE } from './armoury.js';
 import { strays, CANS, WILD } from './wild.js';
+import { RIDES, ride } from './rides.js';
 import { CARGO } from './tuning.js';
 import { CRAFTS } from './crude.js';
 import { LARDER, DISH, mealName, clocked } from './meals.js';
@@ -57,7 +58,12 @@ const JOBS_ALP = {
   frontWheel: { fault: 'Soft tyre, slow leak.', steps: [S('levers', 'Lever the bead over the rim', 5), S('hands', 'Patch the tube', 4, { patch: 1 }), S('pump', 'Pump to 26 psi', 4)] },
   shocks: { fault: 'Linkage is dry.', steps: clean('monoshock linkage', 'spanner') }, tank: { fault: 'Scuffed shrouds.' }, fenders: { fault: 'Scratched plastics.' }, headlight: { fault: 'Corroded connector.' }, battery: { fault: 'Barely holds a charge.' },
 };
-export const NAMES = { alpx: 'Alp X', vtwin: 'V-twin' };
+// what the other two need that the Alp X does not
+const JOBS_OWN = {
+  sport: { plugs: { fault: 'Worn electrodes. Hard to start.', steps: [S('hands', 'Lift the coils off the plugs', 2), S('plugsocket', 'Wind out both plugs', 4), S('gauge', 'Gap the new ones to 0.8 mm', 3, { plug: 2 }), S('plugsocket', 'Start by hand, then nip up', 3)] }, tank: { fault: 'Scuffed tank covers.' } },
+  quad: { shocks: { fault: 'Pivots are dry.', steps: clean('swingarm pivots', 'spanner') }, tank: { fault: 'Scuffed side covers.' }, fenders: { fault: 'Cracked mudguards.' } },
+};
+export const NAMES = Object.fromEntries(Object.entries(RIDES).map(([k, r]) => [k, r.n]));
 // damage, reach in metres, chance to put one down, how fast it wears, how tiring it is. long: slung at a shoulder and used with both hands; the rest hang at his side
 // what a small weapon weighs in the bag, in kg
 export const heft = k => { const W = WEAPONS[k]; return W.both ? 1.8 : W.gun ? 1 : W.cut ? .35 : 1.1; };
@@ -76,7 +82,7 @@ export const WOUNDS = { scratch: { name: 'Scratch', hp: .04, bleed: .02, germs: 
 export const called = r => r.n || NAMES[r.model];
 // what he is told of a part that is not in it
 export const GONE = { plugs: 'There is no spark plug in her.', battery: 'The battery is out.', chain: 'There is no chain on her.', carb: 'It is out. Nothing feeds the engine.', brakes: 'No pads in the caliper.', headlight: 'No bulb in it.', frontWheel: 'The wheel is off. She stands on a block.', rearWheel: 'The wheel is off. She stands on a block.' };
-export const PARK = { alpx: [-.35, .35, 0], vtwin: [1.38, .10, 0] };
+export const PARK = Object.fromEntries(Object.entries(RIDES).map(([k, r]) => [k, r.park]));
 export const RECIPES = [
   { id: 'patch', name: 'Tube patch', need: { rubber: 1, glue: 1 }, tool: 'Shears', t: 4, note: 'Fixes a punctured inner tube' }, { id: 'gasket', name: 'Head gasket', need: { card: 1 }, tool: 'Hollow punch', t: 6, note: 'Cut from sheet, traced off the barrel' },
   { id: 'loom', name: 'Wiring loom', need: { wire: 2, tape: 1 }, tool: 'Soldering iron', t: 6, note: 'For the headlight' }, { id: 'link', name: 'Master link', need: { nails: 2 }, tool: 'Bench vise', t: 5, note: 'Filed from nail stock. It will hold.' }, { id: 'bat', name: 'Nail bat', need: { plank: 1, nails: 6 }, tool: 'Claw hammer', t: 6, note: 'Longer reach than the wrench' },
@@ -108,7 +114,7 @@ function pack(s) {
   if (s.bag) return; const bag = s.bag = {}, all = ['aid', 'ammo']; s.box = {}; s.piles = []; for (const k in s.loot) if (k[0] === 'c' && s.loot[k][1]) s.loot[k][1] = 3; let food = 3.6;
   for (const k in s.inv) { const t = ITEMS[k]?.[1]; let n = all.includes(t) ? s.inv[k] : t === 'food' ? Math.min(s.inv[k], 2, Math.floor(food / (KG[k] || .3))) : 0; if (n > 0) { bag[k] = n; s.inv[k] -= n; if (t === 'food') food -= n * KG[k]; } if (!s.inv[k]) delete s.inv[k]; }
 }
-const base = m => m === 'alpx' ? alpx() : vtwin();
+const base = m => m === 'vtwin' ? vtwin() : { ...alpx(), model: m };
 const alpx = () => ({ model: 'alpx', cfg: null, prog: {}, fuel: 6.2, pos: null, cond: { frame: .93, engine: .82, plugs: .78, carb: .84, battery: .80, chain: .58, exhaust: .84, tank: .90, seat: .90, shocks: .86, rearWheel: .84, frontWheel: .80, forks: .84, bars: .92, headlight: .92, brakes: .62, fenders: .86, taillight: .94 } });
 const vtwin = () => ({ model: 'vtwin', cfg: null, prog: {}, fuel: 1.6, pos: null, cond: { frame: .62, engine: .42, plugs: .1, carb: .15, battery: .1, chain: .12, exhaust: .55, tank: .55, seat: .6, shocks: .5, rearWheel: .55, frontWheel: .06, forks: .55, bars: .6, headlight: .1, brakes: .35, fenders: .5, taillight: .5 } });
 export const fresh = () => equip({ plans: NEWLY(),
@@ -134,7 +140,9 @@ export class Sim {
   did(k, n) { const S = this.s.skills, a = gradeOf(this.skill(k)); S[k] = Math.min(SKILLS[k].full, (S[k] || 0) + n); const b = gradeOf(this.skill(k)); if (b > a) this.grew?.(k, b); }
   rate(k) { const n = this.s.needs; return 1 / (1 + n.sad * .5 + Math.max(0, n.tired - .4) + n.pain * .4) * (1 + (k ? this.skill(k) : 0) * .7); }
   get bk() { return this.s.bikes[this.s.cur]; }
-  get alp() { return this.bk.model === 'alpx'; }
+  // how she rides, and whether she has a starter motor
+  get make() { return ride(this.bk.model); }
+  get alp() { return !!this.make.elec; }
   // in the yard he can reach everything on the garage shelves, anywhere else only what he has on him
   has(u) { return Object.entries(u || {}).every(([k, n]) => this.n(k) >= n); }
   // the cupboards he has put things in count too, while he is in the same place. shelves: what is in them (rooms.js)
@@ -223,18 +231,18 @@ export class Sim {
   soak(w) { this.s.wet = Math.max(this.s.wet || 0, w); }
   exert(d) { this.add('exertion', d > 0 ? d * .82 * (this.heavy || 1) * (1 + this.s.needs.thirst * .8 + this.s.needs.tired * .5) : d * (1 - this.s.needs.hunger * .5)); }
   get slip() { const n = this.s.needs; return clamp(Math.max(0, n.stress - .4) * .28 + Math.max(0, n.tired - .5) * .25 - this.skill('mech') * .16, 0, .3); }
-  job(id) { if (this.bk.cond[id] < 0) return { pos: JOBS[id].pos, low: JOBS[id].low, to: 1, steps: [], p: 0, done: 0, out: 1, fault: GONE[id] }; const j = { ...JOBS[id], ...(this.alp ? JOBS_ALP[id] : 0) }, k = this.bk, p = k.prog[id] || 0, c = k.cond[id]; return { ...j, p, step: j.steps[p], done: c >= j.to - .02, fault: c > .7 ? 'Works. Due a service.' : j.fault }; }
+  job(id) { if (this.bk.cond[id] < 0) return { pos: JOBS[id].pos, low: JOBS[id].low, to: 1, steps: [], p: 0, done: 0, out: 1, fault: GONE[id] }; const j = { ...JOBS[id], ...(this.alp ? JOBS_ALP[id] : 0), ...JOBS_OWN[this.bk.model]?.[id] }, k = this.bk, p = k.prog[id] || 0, c = k.cond[id]; return { ...j, p, step: j.steps[p], done: c >= j.to - .02, fault: c > .7 ? 'Works. Due a service.' : j.fault }; }
   finishStep(id) {
     const k = this.bk, j = this.job(id), p = j.p, st = j.step; if (Math.random() < this.slip) { this.add('stress', .05); this.add('pain', .12); return { slip: 1, msg: 'Slipped. Skinned a knuckle. Do that step again.' }; }
     this.take(st.use); const last = p + 1 >= j.steps.length; if (last) { k.cond[id] = j.to; delete k.prog[id]; this.did('mech', 6); this.add('sad', -.08); this.add('boredom', -.1); return { done: 1 }; } k.prog[id] = p + 1; return {};
   }
   // walk the fault tree the way a mechanic would
   start() {
-    const c = this.bk.cond, a = this.alp; if (this.bk.fuel <= .02) return 'Bone dry. Pour some in from a jerrycan.'; if (c.frontWheel < 0 || c.rearWheel < 0) return 'She stands on a block. A wheel is missing.'; if (a && c.battery < 0) return 'Not even a click. There is no battery in her.'; if (a && c.battery < .3) return 'One click, then nothing. The battery is flat.'; if (c.plugs < 0) return `Turns over with no spark. The plug${a ? ' is' : 's are'} out.`; if (c.carb < 0) return `Spark is good, but the ${a ? 'throttle body' : 'carburettor'} is gone.`;
-    if (c.plugs < .3) return a ? 'Cranks over with no spark. Look at the plug.' : 'Kicks over with no spark. Look at the plugs.'; if (c.carb < .3) return `Spark is good but it is starving. Look at the ${a ? 'throttle body' : 'carburettor'}.`; return null;
+    const c = this.bk.cond, a = this.alp; if (this.bk.fuel <= .02) return 'Bone dry. Pour some in from a jerrycan.'; if (c.frontWheel < 0 || c.rearWheel < 0) return 'She stands on a block. A wheel is missing.'; if (a && c.battery < 0) return 'Not even a click. There is no battery in her.'; if (a && c.battery < .3) return 'One click, then nothing. The battery is flat.'; if (c.plugs < 0) return `Turns over with no spark. The plug${this.make.plugs === 1 ? ' is' : 's are'} out.`; if (c.carb < 0) return `Spark is good, but the ${a ? 'throttle body' : 'carburettor'} is gone.`;
+    if (c.plugs < .3) return `${a ? 'Cranks' : 'Kicks'} over with no spark. Look at the plug${this.make.plugs === 1 ? '' : 's'}.`; if (c.carb < .3) return `Spark is good but it is starving. Look at the ${a ? 'throttle body' : 'carburettor'}.`; return null;
   }
   get canMove() { const c = this.bk.cond; return c.chain < 0 ? 'Engine runs, wheel does not turn. There is no chain on her.' : c.chain < .3 ? 'Engine runs, wheel does not turn. Look at the chain.' : null; }
-  get top() { const c = this.bk.cond; return this.alp ? (c.frontWheel < .3 ? 3.2 : 50.5) * (.8 + .2 * clamp(c.engine)) : (c.frontWheel < .3 ? 3.2 : 25) * (.55 + .45 * clamp(c.engine)); }
+  get top() { const c = this.bk.cond, { top, low } = this.make; return (c.frontWheel < .3 ? 3.2 : top) * (low + (1 - low) * clamp(c.engine)); }
 }
 // ---------- finds ----------
 export const isDrink = k => /^(beer|coffee|wbot|cola|raki|milk|juice|gbot|wjar)$/.test(k) || k.startsWith('meal.') && !!DISH[k.split('.')[1]]?.drink;
