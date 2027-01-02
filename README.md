@@ -56,6 +56,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/horde.js`, `src/nav.js` | Hearing, sight, states, and who a noise fetches; path fields that weigh walls by strength |
 | `src/eyes.js` | First-person view: where the eyes are, mouse look, sky, haze |
 | `src/guns.js`, `src/aim.js` | Pistol, shotgun, hunting rifle and army rifle: aim, spread, loading, jams; what the crosshair is really on |
+| `src/settings.js` | Options: every setting in one list, what it changes, and keys that lie elsewhere |
 | `src/strum.js`, `src/tunes.js` | The guitar: taken along, played anywhere, hung back; the four pieces, how well he plays them, and the strings |
 | `src/moves.js`, `src/stealth.js` | Every blow, kick and punch and which follows which, side-steps; kills from behind and the boot on a head |
 | `src/matter.js` | What things are made of, and how that sounds when they touch |
@@ -140,6 +141,20 @@ Everybody has it at their next start, up to five minutes later. A push without a
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
 The crosshair shows where a shot goes. A single bullet always lands inside its four marks; they move apart when he walks, tires or fires fast, and close up when he stands still, crouches or lies down. It turns red when a shot or a blow would hit somebody. Bodies are as they are drawn that moment, limb by limb, so a shot beside an arm misses and only a shot on the head counts as one. From above it takes the place of the mouse arrow while the weapon is up: point anywhere from the feet to the head of whoever it is for, and without anybody there a gun points at what the cursor covers, and an arrow comes down there.
+
+## Options
+
+O opens them, and so does Esc once nothing else is open; the start screen has a button too. Playing alone, the game waits meanwhile. Settings stay in the browser, apart from the save, and each page can be put back to normal by itself.
+
+| Page | What can be set |
+|---|---|
+| Picture | Full screen, sharpness, brightness, shadows, beams of light, field of view in first person, camera shake, a limit on frames, a frame counter |
+| Sound | Everything together, and apart: steps, blows and voices, engines, weather, guitar and radio. Mute, and silence while another window is in front |
+| Controls | Mouse speed and direction in first person, camera and zoom speed, run by holding or by tapping, the size of what is on the screen, and whether key hints, street sign and buttons show |
+| Keys | Any key for any action. A key that is in use changes places with the old one, and hints and messages name the new key |
+| Game | How badly he gets hurt, how fast hunger, thirst and tiredness grow, the length of a day, how many dead there are, the console, the save |
+
+On a server hurt, hunger and the day are the same for everybody, so those three are offered only alone.
 
 ## Console
 For trying things out. The key left of 1 opens it, and so does Options. Playing alone you always have it; on a server only its owner does.
