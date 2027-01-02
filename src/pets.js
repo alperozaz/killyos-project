@@ -16,6 +16,8 @@ const { sin, cos, PI, min, max, abs, hypot, atan2, random, round } = Math, lerp 
 const MOST = 12, SEEN = 70, TRAIL = 140, YARD = 6.5, POSE = Object.keys(STANCES);
 // how far off a dog notices: somebody on the move, one of the dead standing still, strangers. Nearer than BARK it barks unless he is sneaking
 const NOSE = { walk: 25, still: 12, man: 30 }, BARK = 11, LOUD = 15;
+// lying in his arms: what differs from lying on the ground (see POSES in critters.js), how far it is rolled over and tipped up, and where that is from between his hands
+const LAP = { cat: { 4: .030, 5: .020, 6: .075, 7: .030, 8: .008, 9: .060, 11: -.005, 12: .0, 14: .005, 15: -.02, 16: -.30, 17: 1.65, 18: 0, 19: 0, 20: -.5, 21: -.2, 22: .3 }, dog: { 5: .03, 8: .01, 11: .0, 14: .01, 16: -.30, 17: 1.45, 18: 0, 20: -.4, 21: -.2, 22: .2 }, roll: 2.1, tip: .30, at: [-.025, .080, -.085] };
 export class Pets {
   constructor(a) { Object.assign(this, { a, live: new Map(), guests: new Map(), trail: [], t: 0, sendT: 0, told: new Map(), toastT: -99, was: '' }); }
   get L() { return this.a.sim.s.pets ??= []; }
@@ -76,8 +78,9 @@ export class Pets {
   down(t, q) {
     const { a } = this, s = a.sim.s, p = this.get(t.i); if (s.lug === t) s.lug = null; if (!p) return; delete p.arm; const { me } = a; Object.assign(p, { x: r2(q?.x ?? me.p.x), y: r2(q?.y ?? me.p.y), z: r2(q?.z ?? me.p.z) }); if (p.b && p.B && hypot(p.B[0] - p.x, p.B[2] - p.z) < YARD) p.m = 'home'; else if (p.m !== 'stay') p.m = 'follow'; const L = this.make(p); L.yaw = me.yaw; L.pose = 'stand'; L.t = 1.5; if (L.k === 'cat' && random() < .5) a.life.mew(L, 1); a.save();
   }
-  // what carry.js and the others draw in his arms: it lies across them, head on the left
-  held(coat) { if (!COATS[coat] && !DOGS[coat]) coat = 'tekir'; const k = COATS[coat] ? 'cat' : 'dog', c = figure(k, coat), g = c.g; if (c.collar) c.collar.visible = true; const P = KIN[k].P.loaf.slice(); P[18] = -.5; P[22] = -.9; for (const i of [6, 9]) P[i] *= .8; c.set(P, {}); const o = new THREE.Group(); g.rotation.y = PI / 2; o.add(g); return o; }
+  // what carry.js and the others draw in his arms, from between his two hands: it lies on its back along his left forearm, its head in the crook of it, its paws on its chest, and looks up at him
+  held(coat) { if (!COATS[coat] && !DOGS[coat]) coat = 'tekir'; const k = COATS[coat] ? 'cat' : 'dog', c = figure(k, coat), g = c.g; if (c.collar) c.collar.visible = true; const P = KIN[k].P.loaf.slice(), u = k === 'dog' ? DOGS[coat].size : 1; Object.assign(P, LAP[k]); const o = new THREE.Group(), tip = new THREE.Group(); g.rotation.set(0, 0, LAP.roll); g.position.set(0, 0, 0); g.updateMatrix(); const m = new THREE.Vector3(0, P[0] * u, P[2] * .5 * u).applyMatrix4(g.matrix); g.position.copy(m).negate(); tip.rotation.set(0, PI / 2, LAP.tip, 'ZYX'); tip.position.set(...LAP.at); tip.add(g); o.add(tip);
+    const live = o.userData.live = t => c.set(P, { blink: (t + P[0] * 50) % 4.3 < .14 ? 1 : .25 + .2 * sin(t * .5), sway: k === 'dog' ? sin(t * 7) * .22 : sin(t * .9) * .16, breath: sin(t * 2) * .004 }); live(0); return o; }
   // ---------- its bed ----------
   beds(x, z, r = 26) { return this.a.sim.s.things.filter(t => t.k === 'fpbed' && hypot(t.x - x, t.z - z) < r).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z)); }
   give(t, p) { const { a } = this; if (!t || !p) return; for (const o of a.sim.s.things) if (o.k === 'fpbed' && o.pet?.i === p.i) delete o.pet; t.pet = { i: p.i, n: p.n }; p.b = a.joiner.id(t); p.B = [t.x, t.y, t.z, t.a || 0]; p.m = 'home'; const L = this.live.get(p.i); if (L) { L.goal = [t.x, t.z]; L.st = 'tobed'; L.t = 14; } a.toast(`${p.n} has a bed of its own, and lives here now.`); a.snd.play('done', .7); a.save(); }
