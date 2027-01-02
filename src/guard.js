@@ -10,7 +10,7 @@ export class Guard {
   // the same thing again only counts up
   write(e, at = this.where()) {
     const t = (e?.stack ? `${e.message} @ ${[...String(e.stack).matchAll(/([\w.-]+\.js)[^:\s]*:(\d+):(\d+)/g)].slice(0, 5).map(m => `${m[1]}:${m[2]}:${m[3]}`).join(' < ')}` : String(e)).slice(0, 420), had = this.list.find(o => o.t === t);
-    if (had) { had.n++; if (had.n > 3 && had.n % 200) return; had.at = at; } else { this.list.push({ t, n: 1, at, on: new Date().toISOString().slice(0, 16) }); this.list = this.list.slice(-12); console.error(e); } try { localStorage.setItem(KEY, JSON.stringify(this.list)); } catch { }
+    if (had) { had.n++; if (had.n > 3 && had.n % 200) return; had.at = at; } else { this.list.push({ t, n: 1, at, on: new Date().toISOString().slice(0, 16) }); this.list = this.list.slice(-12); console[e?.stack ? 'error' : 'warn'](e); } try { localStorage.setItem(KEY, JSON.stringify(this.list)); } catch { }
   }
   // for a note: short, and once only
   take() { const L = this.list.filter(o => !o.up).slice(-4); L.forEach(o => { o.up = 1; }); try { localStorage.setItem(KEY, JSON.stringify(this.list)); } catch { } return L.map(o => `${o.t} (${o.n} times, ${o.at}, ${o.on})`).join('\n').slice(0, 1500); }
