@@ -25,7 +25,7 @@ export class Seats {
   // nobody outside can see him in there
   get hid() { const c = this.car; return !!c && !!HOLD[c.k].blind && !this.open(c); }
   // rain and wind stay out: behind glass, or behind the doors of a van
-  get dry() { const { a } = this, c = this.in ? this.car : a.cabin.car; return !!c && (this.in && HOLD[c.k].blind ? !this.open(c) : !a.cabin.gone(c) && !a.cabin.out); }
+  get dry() { const { a } = this, c = this.in ? this.car : a.cabin.car; return !!c && (this.in && HOLD[c.k].blind ? !this.open(c) : !((c.auto?.broke || 0) & 3) && !a.cabin.out); }
   swing(c, to, quiet) { const { a } = this, D = this.doors(c); if (!D.some(d => !d.to === !!to)) return; for (const d of D) d.to = to ? 1 : 0; this.push = 0; if (!quiet) { a.snd.play(c.k === 'van' ? 'boot' : 'door'); a.horde.noise(c.x, c.z, 5, 0, 'car door'); } }
   toggle() { const c = this.car; if (!c || this.a.me.act) return; const o = this.open(c); if (!o && abs(c.v || 0) > 1.6) return this.a.toast('Not at this speed.', 1); this.swing(c, !o); if (o && HOLD[c.k].blind) this.a.toast('Shut. Nobody can see him in here.'); }
   // ---------- which seat ----------

@@ -32,6 +32,8 @@ const ARMS = map({ strings: 'guit', pan: 'skillet', ping: 'abat', tube: 'pipe cr
 const THINGS = map({ tin: 'beans peaches tuna coffee cola corn chick dolma soup tin polish paint cleaner lighter gbot', glass: 'beer raki olives jam honey wjar ebot ejar bomb tiles pane bulb acid disinfect foul', brass: 'rounds cart shells r765 r38 r45 r22 r556 r39 nails screw link needle opener', iron: 'plug scrap gren stun smoke pads mchain carbv carba gunkit driver scissors pistol p765 rev38 p45', tube: 'funnel', stone: 'stone', board: 'plank log', stick: 'stick roller arrow arrowm arrowf bolt boltm boltf', hard: 'wbot milk juice oil lube pbot fuel pills asp mbatt halva drag', sheet: 'sheet', pan: 'pot frying' });
 const BIG = map({ hard: 'water pail batt flow farm', sheet: 'jerry rad gasb ffridge ftank ffire fsolar', hollow: 'crate fshelf fcrate fward fchest fbed fbench fwrack fcab ftable fboard x_rbox', board: 'skate fchair', rubber: 'tyre', tube: 'cycle fbunk', pan: 'fstove', wheel: 'wheel mwheel' });
 const DOORS = map({ coin: 'till', sheet: 'locker truck depot oven wash', hollow: 'drawer cab desk ward chest kitch night basin pallet', fridge: 'fridge' });
+// what sounds alike in a hand or a bag, and the one sound each sort has
+const SORT = map({ metal: 'tin iron tube pan sheet blade sword spade ping brass coin', glass: 'glass', wood: 'board stick bat hollow', hard: 'hard stone rubber', strings: 'strings' }), LIKE = { metal: 'tin', glass: 'glass', wood: 'stick', hard: 'hard', strings: 'strings' };
 const bank = {}, mine = (c, dur) => c.createBuffer(1, c.sampleRate * dur | 0, c.sampleRate);
 // one of a few takes of a material, each a little different
 function take(c, m) {
@@ -52,10 +54,10 @@ function strings(c) {
 const finish = (d, R) => { let m = 0; for (const v of d) m = max(m, abs(v)); const n = .02 * R | 0; for (let i = 0; i < d.length; i++) d[i] *= (i > d.length - n ? (d.length - i) / n : 1) / (m || 1); };
 // played by audio.js, wherever the sound is. soft: it landed in something that swallows the ring
 export function ring(s, m, hz = 1, soft = 0) {
-  const { c } = s, v = s.k ?? 1, T = TONES[m], g = (m === 'strings' ? .42 : T.g) * v; if (!c || g < .002) return; const t = c.currentTime, b = c.createBufferSource(), a = c.createGain(); b.buffer = take(c, m); b.playbackRate.value = hz * (.97 + random() * .06); a.gain.setValueAtTime(g, t); let out = a; if (soft && m !== 'strings') { a.gain.setTargetAtTime(0, t + .012, .07); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3800; a.connect(f); out = f; } else if (v < .55) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 11000 * v; a.connect(f); out = f; } b.connect(a); out.connect(s.to); b.start(t);
+  const { c } = s, v = s.k ?? 1, T = TONES[m], g = (m === 'strings' ? .24 : T.g) * v; if (!c || g < .002) return; const t = c.currentTime, b = c.createBufferSource(), a = c.createGain(); b.buffer = take(c, m); b.playbackRate.value = hz * (.97 + random() * .06); a.gain.setValueAtTime(g, t); let out = a; if (soft && m !== 'strings') { a.gain.setTargetAtTime(0, t + .012, .07); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3800; a.connect(f); out = f; } else if (v < .55) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 11000 * v; a.connect(f); out = f; } b.connect(a); out.connect(s.to); b.start(t);
 }
 export class Matter {
-  constructor(a) { this.a = a; }
+  constructor(a) { this.a = a; this.heard = {}; }
   arm(k) { return ARMS[k] || ''; }
   thing(k) { return THINGS[k] || ARMS[k] || ''; }
   // at: where, when it is not he who does it
@@ -65,8 +67,12 @@ export class Matter {
   // the weapon k, or anything else, against something that does not give. on: what at() says it is
   clash(k, on, v = 1, at) { const { snd } = this.a, m = ARMS[k] || THINGS[k]; if (m) this.say(m, v, at, .96 + random() * .1); this.of(on, v, at); if (!m && !on) snd.play('thud', v * .6); }
   of(on, v = 1, at) { const { snd } = this.a, go = (n, g) => (at ? snd.by(at, 0) : snd).play(n, v * g); if (on === 'metal') { this.say('sheet', v * .9, at); go('clang', .45); } else if (on === 'link') go('fence', .9); else if (on === 'wood') { this.say('hollow', v * .8, at); go('wood', .5); } else if (on === 'glass') this.say('glass', v, at); else if (on === 'rubber') this.say('rubber', v, at); else if (on === 'soil') this.say('soil', v, at); else if (on) this.say('stone', v, at); }
-  // taken, put away: a few at once are a few sounds
-  touch(k, n = 1) { const { snd } = this.a, m = this.thing(k), cloth = /\./.test(k) && !/^(helmet|gear|vest)/.test(k) || /^(rag|curtain|linen|bandage|feather)$/.test(k); snd.play(cloth ? 'rustle' : 'stuff', m ? .55 : 1); if (/^helmet/.test(k)) return this.say('hard', .5); if (!m) return; const play = v => this.say(m + (m === 'pan' || m === 'sheet' || m === 'iron' ? '.' : ''), v, null, 1.05 + random() * .12); play(.42); if (n > 1 && m !== 'strings') setTimeout(() => play(.3), 70 + random() * 60); }
+  // taken, put away: one sound for what it is, however many there are of it, and the same one for everything like it. Several things at once: one sound for each sort
+  sort(k) { const m = this.thing(k); return /\./.test(k) && !/^(helmet|gear|vest)/.test(k) || /^(rag|curtain|linen|bandage|feather)$/.test(k) ? 'cloth' : /^helmet/.test(k) ? 'hard' : SORT[m] || (WEAPONS[k] ? 'metal' : 'soft'); }
+  touch(...ks) {
+    const { snd } = this.a, now = this.a.clock(), L = [...new Set(ks.flat().map(k => this.sort(k)))].filter(q => !(now - (this.heard[q] ?? -9) < .45)); if (!L.length) return; for (const q of L) this.heard[q] = now;
+    snd.play(L.every(q => q === 'cloth') ? 'rustle' : 'stuff', L.some(q => LIKE[q]) ? .5 : .9); L.filter(q => LIKE[q]).slice(0, 3).forEach((q, i) => { const go = () => this.say(LIKE[q], i ? .3 : .4, null, 1.05 + random() * .12); i ? setTimeout(go, i * 110) : go(); });
+  }
   // set down, loaded, dropped. t: the thing
   down(t, v = 1, at) { const k = t?.k, m = BIG[k] || (/^x_/.test(k) ? 'iron' : /^flant$/.test(k) ? 'tin' : THINGS[k] || ''), { snd } = this.a, go = (n, g) => (at ? snd.by(at, 0) : snd).play(n, v * g); if (k === 'bedroll') return go('rustle', 1); go('set', m ? .55 : 1); if (m === 'wheel') { this.say('rubber', v * .8, at); this.say('iron.', v * .35, at); } else this.say(m + (/sheet|pan/.test(m) ? '.' : ''), v * .6, at); }
   // the door or the drawer of a piece of furniture

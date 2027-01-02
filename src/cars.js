@@ -102,7 +102,7 @@ export class Cars {
     a.go(p.stand, () => {
       const L = this.make(c), swing = () => { for (const d of this.parts(L, p)) d.to = 1; snd.play(back ? 'boot' : 'door'); horde.noise(p.x, p.z, 5, 0, 'car door'); this.inside(c, p); }; if (!shut) return swing();
       if (crow) return a.perform('standwork', { dur: 2.6 / sim.rate('pry'), skill: 'pry', kind: 'work', bar: `Crowbar: prying the ${back ? 'boot' : 'door'}`, end: () => { this.rec(c)[0] |= back ? 2 : 1; a.fight.wear(.004, 'crowbar'); horde.noise(p.x, p.z, 10 * (1 - .4 * sim.skill('pry')), .05, 'crowbar'); sim.did('pry', 2); snd.play('clank'); swing(); } });
-      a.perform('standwork', { dur: .75, kind: 'work', bar: 'Smashing the window', end: () => { this.rec(c)[0] |= 1; snd.play('glass'); horde.noise(p.x, p.z, 20, .35, 'glass'); fx.burst('glass', p.x, c.y + 1.05, p.z, 0, 0, 14, .6); for (const d of this.parts(L, p)) if (d.glass) d.glass.visible = false; if (random() < .22) { a.yard.alarm = { x: c.x, z: c.z, t: 13, n: 0 }; toast('The alarm still works. Get away from here.', 1); } swing(); } });
+      a.perform('standwork', { dur: .75, kind: 'work', bar: 'Smashing the window', end: () => { this.rec(c)[0] |= 1; snd.play('glass'); horde.noise(p.x, p.z, 20, .35, 'glass'); fx.burst('glass', p.x, c.y + 1.05, p.z, 0, 0, 14, .6); for (const d of this.parts(L, p)) if (d.glass) d.glass.visible = false; a.panes.adopt(c); if (random() < .22) { a.yard.alarm = { x: c.x, z: c.z, t: 13, n: 0 }; toast('The alarm still works. Get away from here.', 1); } swing(); } });
     });
   }
   parts(L, p) { return p.id === 'boot' ? L.back : L.doors.filter(d => d.s === p.s && d.i === p.i); }
@@ -163,7 +163,7 @@ export class Cars {
   // the bonnet up or down
   lift(c, up = 1) { const h = this.make(c).hood; if (!h || h.to === up) return; h.to = up; this.a.reach.shown = ' '; this.a.snd.play('boot', .7); }
   // the glass that is wound down, or gone
-  panes(c) { const L = this.live.get(c.id), r = c.auto; if (!L || !r) return; const w = r.win || 0, was = L.win || 0; for (const d of L.doors) { if (!d.glass) continue; const b = (d.s > 0 ? 1 : 2) << d.i * 2; if (w & b || !d.i && r.glass <= 0) d.glass.visible = false; else if (was & b) d.glass.visible = true; } L.win = w; }
+  panes(c) { const L = this.live.get(c.id), r = c.auto; if (!L || !r) return; if (r.glass <= 0) { r.broke = (r.broke || 0) | 3; } delete r.glass; const w = (r.win || 0) | (r.broke || 0), was = L.win || 0; for (const d of L.doors) { if (!d.glass) continue; const b = (d.s > 0 ? 1 : 2) << d.i * 2; if (w & b) d.glass.visible = false; else if (was & b) d.glass.visible = true; } L.win = w; }
   hoodUp(c) { return !!this.live.get(c.id)?.hood?.to; }
   // which parts are in it, which wheels are on it, and the block it stands on where one is missing
   under(c) {

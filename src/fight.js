@@ -15,6 +15,8 @@ const UNDER = { chest: 1, side: 1, shoulder: .45 };
 const WORN = { top: 'jacket', gloves: 'gloves', legs: 'trousers', shoes: 'boots', mask: 'mask' };
 const V = new Vector3(), fxHead = ({ fx }, h, y) => { for (let i = 0; i < 3; i++) { const w = random() * 6.3; fx.burst('blood', h[0], y + .12, h[1], sin(w), cos(w), 8, .9); } fx.stain(h[0], h[1], .5, y); };
 const LOW = q => q.st === 'down' || q.st === 'fall' || q.crawl;
+// a leg is not bandaged on the move
+export const afoot = w => /thigh|leg|shin|knee|calf|foot|ankle/.test(w.at) ? { walk: 0, still: `He has to stand still to see to his ${w.at}.` } : { walk: 1 };
 export class Fight {
   constructor(a) { Object.assign(this, { a, run: {}, more: null, tie: null, into: null, boot: null, dash: null, stop: 0, foot: 0 }); }
   // how much his vest or his helmet stops, 0 to 1
@@ -84,7 +86,7 @@ export class Fight {
     if (out) { const m = [n ^ 1, 0, 1, 2, 3].find(m => S[m]); if (m !== undefined) sim.s.at = m; else me.weapon = 0; this.a.guns.drop(); } arms.stale = 1; this.a.draw();
   }
   bite(q) {
-    if (this.a.me.cab && this.a.drive.clawed(q)) return; const { a } = this, { me, sim, snd, toast, view, fx, look } = a; if (me.dead || me.safe > 0) return; me.safe = 1; a.stealth.drop(); const L = look(), set = q.crawl || me.bed ? LEGS : PARTS; let r = random() * set.reduce((s, p) => s + p[2], 0), P = set[0]; for (const p of set) if ((r -= p[2]) <= 0) { P = p; break; } const slot = P[1], arm = this.guard(P[0]), skin = slot === 'mask' ? (L.mask !== 'none' ? .3 : 0) : SKINS[slot]?.[L[slot]] || 0, guard = 1 - (1 - arm) * (1 - skin); if (!a.calm) view.sh = .24; a.flash(1);
+    const { a } = this, { me, sim, snd, toast, view, fx, look } = a; if (me.dead || me.safe > 0) return; me.safe = 1; a.stealth.drop(); const L = look(), set = q.crawl || me.bed ? LEGS : PARTS; let r = random() * set.reduce((s, p) => s + p[2], 0), P = set[0]; for (const p of set) if ((r -= p[2]) <= 0) { P = p; break; } const slot = P[1], arm = this.guard(P[0]), skin = slot === 'mask' ? (L.mask !== 'none' ? .3 : 0) : SKINS[slot]?.[L[slot]] || 0, guard = 1 - (1 - arm) * (1 - skin); if (!a.calm) view.sh = .24; a.flash(1);
     if (me.mode !== 'free' && (!me.wheels || a.cabin.on && me.act)) { if (me.act) me.act.chair = null; a.halt(); a.free(); } if (me.mode === 'free' && me.swing <= .2) { this.fresh(); me.hs = [random() < .5 ? 1 : -1, [0, 0, 1, 3][random() * 4 | 0]]; me.swingK = 'hurt'; me.s0 = 0; me.swing = ANIMS.hurt.dur; me.swingE = 0; me.rate = 1.1; me.aim = null; } if (me.mode === 'ride') { const b = a.bike(); b.v *= .5; } if (me.mode === 'roll') a.roll.grabbed();
     if (random() < guard) { snd.play('tear'); snd.play('thud', .5); sim.add('pain', .05); sim.add('stress', .07); sim.hurt(.012); return toast(`The ${arm > skin ? slot === 'hat' ? a.riding ? 'helmet' : L.hat === 'helm' || L.hat === 'riot' ? 'helmet' : 'hat' : 'vest' : WORN[slot]} took it.`); }
     const x = random(), k = x < .56 ? 'scratch' : x < .82 ? 'cut' : 'bite'; sim.wound(k, P[0]); snd.play('oof'); snd.play('splat', .8); fx.burst('blood', me.p.x, me.p.y + (q.crawl || me.bed ? .3 : 1.25), me.p.z, sin(me.yaw), cos(me.yaw), 9, .7); fx.stain(me.p.x, me.p.z, .4, me.p.y); toast(k === 'bite' ? `Bitten on the ${P[0]}. Disinfect it, soon.` : `${WOUNDS[k].name} on the ${P[0]}.`, 1); if (sim.s.hp <= 0) a.die();
@@ -102,6 +104,6 @@ export class Fight {
   treat(use = 'bandage', w = null) {
     const { a } = this, { sim, me, toast } = a; if (a.cabin.on) { if (!a.cabin.ready) return toast(a.cabin.why(), 1); } else if (me.wheels) return toast('Get off first.', 1); if (!me.idle) return; w ??= sim.worst; if (use === 'bandage' && !w) return toast('Nothing is bleeding.'); if (!(sim.n(use) > 0)) return toast({ bandage: 'No bandages. Two rags make one at the workbench.', disinfect: 'No disinfectant.', pills: 'No antibiotics.', asp: 'No painkillers.' }[use], 1);
     if (use === 'asp') return a.perform('eat', { dur: 1.6, kind: 'heal', bar: 'Swallowing painkillers', end: () => { sim.take({ asp: 1 }); sim.add('pain', -.4); a.free(); a.draw(); a.save(); } });
-    if (use === 'pills') return a.perform('eat', { dur: 2, kind: 'heal', bar: 'Swallowing antibiotics', end: () => { sim.treat(null, 'pills'); toast('A day of cover.'); a.free(); a.draw(); a.save(); } }); a.perform('bandage', { dur: (use === 'bandage' ? 3.2 : 2.6) / sim.rate('aid'), skill: 'aid', kind: 'heal', bar: `${use === 'bandage' ? 'Bandaging' : 'Cleaning'} the ${w.at}`, end: () => { if (sim.s.wounds.includes(w)) sim.treat(w, use); a.snd.play('done', .7); a.free(); a.draw(); a.save(); } });
+    if (use === 'pills') return a.perform('eat', { dur: 2, kind: 'heal', bar: 'Swallowing antibiotics', end: () => { sim.treat(null, 'pills'); toast('A day of cover.'); a.free(); a.draw(); a.save(); } }); a.perform('bandage', { dur: (use === 'bandage' ? 3.2 : 2.6) / sim.rate('aid'), skill: 'aid', ...afoot(w), kind: 'heal', bar: `${use === 'bandage' ? 'Bandaging' : 'Cleaning'} the ${w.at}`, end: () => { if (sim.s.wounds.includes(w)) sim.treat(w, use); a.snd.play('done', .7); a.free(); a.draw(); a.save(); } });
   }
 }

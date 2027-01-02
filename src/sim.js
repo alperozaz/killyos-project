@@ -124,6 +124,8 @@ export function shore() {
 export function migrate(s, pos) {
   if (!s) return s; if (s.bikes) { if (!s.shore) for (const r of s.bikes) if (!r.w) r.seen = 1; return equip(s); } const v = { ...vtwin(), cond: { ...vtwin().cond, ...s.cond }, prog: s.prog || {}, fuel: s.fuel ?? 1.6, cfg: s.cfg ? { ...s.cfg, model: 'vtwin' } : null }; if (pos && (Math.abs(pos[0]) > 5 || Math.abs(pos[1]) > 4.5)) v.pos = pos; for (const k in STOCK) s.inv[k] = (s.inv[k] || 0) + Math.ceil(STOCK[k] / 2); for (const k of ['cond', 'prog', 'fuel', 'cfg']) delete s[k]; s.bikes = [alpx(), v]; s.cur = 1; return equip(s);
 }
+// how fast needs grow and how much a blow costs (settings.js). Together both are 1
+export const RULES = { needs: 1, harm: 1 };
 export class Sim {
   constructor(s) { this.s = s || fresh(); learnt(this.s); clocked(() => this.s.day * 24 + this.s.min / 60); }
   // how good he is at something, 0 to 1, and doing some more of it (skills.js). rate: how fast he works at it, tired and sad as he may be
@@ -150,7 +152,7 @@ export class Sim {
   add(n, d) { this.s.needs[n] = clamp(this.s.needs[n] + d); }
   // hours of game time pass; act describes what he is doing
   tick(h, act) {
-    const a = (n, r) => this.add(n, r * h), N = this.s.needs, sl = act === 'sleep'; a('hunger', sl ? .015 : .027); a('thirst', (sl ? .018 : .036) * (1 + N.exertion * .6)); a('tired', sl ? -.125 * (1 + .1 * (N.pain < .3)) : .036);
+    const a = (n, r) => this.add(n, r * h), N = this.s.needs, sl = act === 'sleep'; a('hunger', (sl ? .015 : .027) * RULES.needs); a('thirst', (sl ? .018 : .036) * (1 + N.exertion * .6) * RULES.needs); a('tired', sl ? -.125 * (1 + .1 * (N.pain < .3)) : .036 * RULES.needs);
     a('boredom', { sit: -.25, guitar: -1.5, ride: -1.8, row: -1.6, work: -.35, sleep: -.02, radio: -.6 }[act] ?? .07); a('sad', (N.boredom > .5 ? .06 : -.03) + ({ guitar: -.55, ride: -.6, row: -.5, radio: -.12 }[act] ?? 0) + (N.hunger > .7 ? .05 : 0)); a('stress', ({ guitar: -.7, sit: -.35, ride: -.4, row: -.5, sleep: -.12, work: -.05, radio: -.3 }[act] ?? -.03) + (N.thirst > .7 ? .1 : 0)); a('pain', -.08); this.heal(h, act);
     // wet clothes chill him until they dry, in about two hours
     if (this.s.wet > 0) { const w = this.s.wet; a('tired', .03 * w); a('stress', .05 * w); a('sad', .05 * w); if (!this.air) this.s.wet = Math.max(0, w - h * .5); }
@@ -173,7 +175,7 @@ export class Sim {
     const s = this.s, N = s.needs, well = (v, a, b) => 1 - clamp((v - a) / (b - a)), P = [['losing blood', this.bleeding > .004 ? 0 : 1], ['running a fever', this.sick > .35 ? 0 : 1], ['hungry', well(N.hunger, .3, .7)], ['thirsty', well(N.thirst, .3, .7)], ['tired', act === 'sleep' ? 1 : .3 + .7 * well(N.tired, .45, .9)], ['cold', well(s.chill || 0, .2, .7)], ['overheated', well(s.heat || 0, .3, .9)], ['carrying an open or dirty wound', s.wounds.some(w => !w.on && !w.bleed && w.k !== 'scratch' && w.h < 4 || this.foul(w)) ? .6 : 1], ['low in spirits', .7 + .3 * well(Math.max(N.stress, N.sad), .5, 1)], ['out of breath', 1 - .6 * clamp(N.exertion)]];
     const k = P.reduce((a, p) => a * p[1], 1); return { rate: k * .27 * (act === 'sleep' ? 1.6 : act === 'sit' ? 1.4 : 1), k, why: P.filter(p => p[1] < .85).sort((a, b) => a[1] - b[1]).map(p => p[0]) };
   }
-  hurt(d) { if (this.god) return; this.s.hp = clamp(this.s.hp - d); }
+  hurt(d) { if (this.god) return; this.s.hp = clamp(this.s.hp - d * RULES.harm); }
   heal(h, act) {
     const s = this.s, N = s.needs, sl = act === 'sleep'; if (s.hp <= 0) return; const M = this.mending(act), fit = .5 + .7 * M.k; s.meds = Math.max(0, s.meds - h); for (const w of s.wounds) { const W = WOUNDS[w.k]; if (!w.on) { s.hp -= W.bleed * w.bleed * h; w.bleed = Math.max(0, w.bleed - h * (w.k === 'scratch' ? 1 : .05)); } if (w.on || !w.bleed) w.h += h * fit * (sl ? 1.6 : 1) * (w.st ? 1.5 : 1) * (1 + .4 * (w.q || 0)); if (w.on) w.old = (w.old || 0) + h; const foul = this.foul(w); w.germs = clamp(w.germs + h * (s.meds || w.clean && !foul ? -.05 : W.germs * (foul ? .9 : w.on ? .45 : 1))); } s.wounds = s.wounds.filter(w => w.h < WOUNDS[w.k].heal || w.germs > .1);
     const sick = this.sick; if (sick > .35) { s.hp -= h * .05 * sick; this.add('tired', h * .03); } if (N.hunger > .97) s.hp -= h * .03; if (N.thirst > .97) s.hp -= h * .06; if (s.hp < 1 && M.rate) { s.hp += h * M.rate; this.add('hunger', h * M.rate * .15); this.add('thirst', h * M.rate * .1); } s.hp = clamp(s.hp);
