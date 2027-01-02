@@ -90,14 +90,19 @@ export class Bail {
   // ---------- what becomes of the vehicle ----------
   // s: which way a motorcycle goes over, away from him
   loose(q, k, s = random() < .5 ? 1 : -1) {
-    const { a } = this, i = k === 'bike' ? a.bs.indexOf(q) : q.id, r = k === 'bike' ? a.sim.s.bikes[i] : q.auto, v = abs(q.v), key = k === 'bike' ? 'v|bike' + i : 'v|auto|' + i; q.go = { k, i, r, key, t: 0, v0: v, pull: (random() - .5) * .22, s, up: clamp((v - 1) * .10, .25, 1.6), spin: (random() - .5) * 2.4, hit: new Set() }; r.rl = 1; this.L.set(key, q); q.brake = q.lk = q.hb = 0; q.thr = 0;
+    const { a } = this, i = k === 'bike' ? a.bs.indexOf(q) : q.id, r = k === 'bike' ? a.sim.s.bikes[i] : q.auto, v = abs(q.v), key = k === 'bike' ? 'v|bike' + i : 'v|auto|' + i; q.go = { k, i, r, key, t: 0, v0: v, pull: (random() - .5) * .22, s, up: clamp((v - 1) * .10, .25, 1.6), spin: (random() - .5) * 2.4, hit: new Set() }; r.rl = 1; this.L.set(key, q); q.brake = q.lk = q.hb = 0; q.thr = 0; q.to = null; a.net.soon?.(k === 'bike' ? 'bikes' : 'autos', 0);
   }
   // it stands, or it lies
   still(q) {
     const g = q.go; if (!g) return; const { a } = this; q.go = null; q.v = q.w = q.dist = 0; q.spin = q.lk = q.hb = q.brake = q.thr = 0; q.up = 0; delete g.r.rl; this.L.delete(g.key); if (g.k === 'auto') { a.mire.note(q); a.drive.keep(); } a.net.drop(g.key); a.save();
   }
   reset() { for (const q of [...this.L.values()]) { q.go = null; q.v = 0; } this.L.clear(); }
+  // nobody is left who looks after it: the game was closed while it rolled. It stays where it got to
+  orphans(dt) {
+    if ((this.ot = (this.ot || 0) - dt) > 0) return; this.ot = .5; const { a } = this, T = this.lost ??= new Map(), all = [...a.sim.s.bikes.map((r, i) => [a.bs[i], r, 1]), ...a.drive.list.map(c => [c, c.auto, 0])]; for (const [q, r, two] of all) { if (!r?.rl || !q || q.go || q.by || a.drive.at === q || a.riding === q) { T.delete(r); continue; } const at = q.x + q.z * 7, w = T.get(r); if (!w || abs(w[0] - at) > .02) { T.set(r, [at, 0]); continue; } if ((w[1] += .5) < (a.net.on ? 7 : 1)) continue; T.delete(r); delete r.rl; if (two) r.dn ||= 1; q.v = 0; a.save(); }
+  }
   update(dt) {
+    this.orphans(dt);
     const { a } = this, { me, net, drive } = a; if (me.mode === 'pass' && abs(a.host?.v || 0) > .5) this.last = a.host.v; for (const q of [...this.L.values()]) { const g = q.go; g.t += dt; if (g.k === 'auto') { const far = hypot(q.x - me.p.x, q.z - me.p.z) > 160; if (q.by || q === drive.at || far) { this.still(q); continue; } const v = q.v; drive.step(dt, g.pull * ss(.4, 2.5, g.t), 0, NOHIT, 0, 0, q); if (abs(q.v) < .28 && abs(v) < .5 || g.t > 60) this.still(q); } else this.coast(q, dt); net.soon?.(g.k === 'auto' ? 'autos' : 'bikes'); }
     a.sim.s.bikes.forEach((r, i) => { const q = a.bs[i]; if (!q || q.go || q.by || r.up) return; if (q.to) { const t = q.to, k = 1 - exp(-dt * 7); q.x = lerp(q.x, t[0], k); q.z = lerp(q.z, t[1], k); q.yaw += wrap(t[2] - q.yaw) * k; if (hypot(t[0] - q.x, t[1] - q.z) < .02) { [q.x, q.z, q.yaw] = t; q.to = null; } } if (r.dn) { const w = this.lifts.get(i) || 0, to = -r.dn * LIE * (1 - w) - .11 * w; q.lean = q.dnT ? w ? to : damp(q.lean, to, 9, dt) : to; q.dnT = 1; q.steer = damp(q.steer, -.42 * r.dn * (1 - w), 6, dt); q.up = 0; q.on = 0; this.rise(q, i, 1 - w); } else if (q.dnT) { q.dnT = 0; q.hang = 0; q.lean = q === a.bike() ? q.lean : -.11; } });
   }

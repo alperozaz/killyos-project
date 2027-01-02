@@ -248,14 +248,15 @@ export const ANIMS = {
     seat(p, t); p.hipRX = -.42; p.spRX = .16; p.hdRX = .12 + .02 * sin(t * .6); p.hdRY = .16 * sin(t * .23);
     hold(p, 'R', 1, [-.27, .60, .13], [.15, -.45, .85], [.8, .4, .1], .3); p.hLx = .36; p.hLy = -.13; p.hLz = -.02; p.eLy = -.5; p.eLz = -.7; p.tL = -.9; p.clL = .12; p.fLz = .5; p.fLp = -.0; p.kL = .45;
   } },
-  guitar: { name: 'Play guitar', loop: 1, prop3: 'guitar', period: .6, f: (p, t) => {
-    seat(p, t); const st = sin(t * TAU / .6), b = sin(t * TAU / 2.4); p.hipRX = -.05; p.spRX = .22 + .03 * abs(st); p.spRZ = b * .05; p.hdRX = .22 + .07 * abs(sin(t * PI / .6)); p.hdRY = .32 + .1 * b; p.hdRZ = b * .07; p.fLp = 0;
-    p.fRp = -.22 * max(0, sin(t * TAU / .6)); hold(p, 'R', 1, [-.17, .80 + .05 * st, .185], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.40 + .035 * k(b, -.4, -1, .4, 1), .965, .175], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
+  // S: what his hands are at, out of the piece he plays (tunes.js)
+  guitar: { name: 'Play guitar', loop: 1, prop3: 'guitar', period: .6, f: (p, t, S) => {
+    seat(p, t); const st = S ? S.st : sin(t * TAU / .6), b = sin(t * TAU / (S ? 3.4 : 2.4)), N = S ? S.neck : k(b, -.4, 1, .4, 0); p.hipRX = -.05; p.spRX = .22 + .03 * abs(st); p.spRZ = b * .05; p.hdRX = .22 + .07 * (S ? S.tap : abs(sin(t * PI / .6))); p.hdRY = .32 + .1 * b; p.hdRZ = b * .07; p.fLp = 0;
+    p.fRp = -.22 * (S ? S.tap : max(0, st)); hold(p, 'R', 1, [-.17, .80 + .05 * st, .185], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.435 - .075 * N, .965, .175], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
   } },
-  // on his feet, the strap over his shoulder, a foot tapping
-  strum: { name: 'Play guitar standing', loop: 1, prop3: 'guitar', strap: 2, period: .6, f: (p, t) => {
-    stand(p, t); const st = sin(t * TAU / .6), b = sin(t * TAU / 2.4), Y = .285; p.hipRZ = p.spRZ = b * .03; p.hipX = b * .012; p.spRX = .10 + .02 * abs(st); p.hdRX = .20 + .06 * abs(sin(t * PI / .6)); p.hdRY = .28 + .1 * b; p.hdRZ = b * .06;
-    p.fRx = .17; p.fLx = .15; p.fRp = .20 * max(0, st); p.fRy += .025 * max(0, st); hold(p, 'R', 1, [-.17, .80 + Y + .05 * st, .175], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.40 + .035 * k(b, -.4, -1, .4, 1), .965 + Y - .01, .168], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
+  // on his feet, the strap over his shoulder, a foot tapping. S.go: how he walks meanwhile; the guitar goes along with his hips (S.at)
+  strum: { name: 'Play guitar standing', loop: 1, prop3: 'guitar', strap: 2, period: .6, f: (p, t, S) => {
+    const G = S?.go, w = G ? ss(.08, .6, G.v) : 0; if (G) locomotion(p, G); else stand(p, t); const x0 = p.hipX * w, y0 = p.hipY * w, st = S ? S.st : sin(t * TAU / .6), b = sin(t * TAU / (S ? 3.4 : 2.4)) * (1 - w), N = S ? S.neck : k(b, -.4, 1, .4, 0), beat = S ? S.tap : abs(sin(t * PI / .6)), Y = .285 + y0; if (S) S.at = [x0, y0]; p.spRY *= .35; p.hipRZ = lerp(b * .03, p.hipRZ, w); p.spRZ = b * .03; p.hipX = lerp(b * .012, p.hipX, w); p.spRX = .10 + .02 * abs(st); p.hdRX = lerp(.20, .05, w) + .06 * beat; p.hdRY = lerp(.28, .06, w) + .1 * b; p.hdRZ = b * .06;
+    if (w < 1) { const q = (1 - w) * (S ? S.tap : max(0, st)); p.fRx = lerp(.17, p.fRx, w); p.fLx = lerp(.15, p.fLx, w); p.fRp = lerp(0, p.fRp, w) + .20 * q; p.fRy += .025 * q; } hold(p, 'R', 1, [-.17 + x0, .80 + Y + .05 * st, .175], [.75, -.62, .1], [.35, .5, .75], .38); hold(p, 'L', 1, [.435 - .075 * N + x0, .965 + Y - .01, .168], [-.18, .75, -.62], [.75, .5, .3], .62); p.eRx = 1; p.eRz = -.6; p.eLy = -.9; p.eLx = .5; p.eLz = -.2; p.eRy = .1; p.clR = .08;
   } },
   sleep: { name: 'Sleep', loop: 1, f: (p, t) => {
     p.hipRX = -PI / 2; p.hipY = -.975 + .125; p.hipZ = 0; p.breath = sin(t * 1.1) * .03; p.hdRX = .1; p.hdRY = .4;

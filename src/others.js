@@ -82,7 +82,7 @@ export class Others {
   prop(p, k) { if (typeof k === 'string' && k.startsWith('t:')) { const T = this.a.toss, i = k.slice(2); return T.can(i) ? p.props[k] ??= T.make(i) : null; } if (typeof k === 'string' && /^b:\d+$/.test(k)) return p.props[k] ??= club(+k.slice(2) % 64); const src = this.a.props[k]; if (!src || !Object.hasOwn(this.a.props, k)) return null; return p.props[k] ??= src.clone(true); }
   hands(p, [r, l, guitar, flat]) {
     const { H } = p, { a } = this, G = H.group; H.hold('R', r ? this.prop(p, r) : null); H.hold('L', l ? this.prop(p, l) : null); this.a.bows.string(H); if (p.gt !== guitar) { p.gt = guitar; const g = this.prop(p, 'guitar'); if (guitar) { G.add(g); a.strum.lay(g, guitar); } else g.removeFromParent(); }
-    const k = flat?.[0]; if (p.fl !== k) { if (p.fl) this.prop(p, p.fl)?.removeFromParent(); p.fl = k; } if (k) { const q = this.prop(p, k); if (q) { G.add(q); q.visible = true; q.position.set(+flat[1] || 0, +flat[2] || 0, +flat[3] || 0); q.rotation.set(k === 'book' ? .62 : 0, 0, 0); } }
+    if (guitar === 2 && p.pose) { const w = ss(.08, .6, p.v || 0); a.strum.lay(this.prop(p, 'guitar'), 2, [p.pose.hipX * w, p.pose.hipY * w]); } const k = flat?.[0]; if (p.fl !== k) { if (p.fl) this.prop(p, p.fl)?.removeFromParent(); p.fl = k; } if (k) { const q = this.prop(p, k); if (q) { G.add(q); q.visible = true; q.position.set(+flat[1] || 0, +flat[2] || 0, +flat[3] || 0); q.rotation.set(k === 'book' ? .62 : 0, 0, 0); } }
   }
   // his weapons hang on him the way mine do on me
   arms(p, bare) {
