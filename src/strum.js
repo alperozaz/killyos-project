@@ -36,7 +36,7 @@ export class Strum {
   lay(g, how, at) { const [p, r] = how > 1 ? STRAP : LAP; g.position.set(p[0] + (at?.[0] || 0), p[1] + (at?.[1] || 0), p[2]); g.rotation.set(...r); }
   // what is on show: the one he plays, and the one on the stand in the garage. how: 0 when he does not play
   show(how) {
-    const { a, mine } = this, { hero, world, props, me, sim } = a; if (how) { if (mine.parent !== hero.group) hero.group.add(mine); this.lay(mine, how, how > 1 && me.act?.band?.at); } else if (mine.parent) mine.removeFromParent(); this.how = how;
+    const { a, mine } = this, { hero, world, props, me, sim } = a; if (how) { if (mine.parent !== hero.group) hero.group.add(mine); this.lay(mine, how, how > 1 ? me.act?.band?.at : me.act?.down && [0, me.act.down]); } else if (mine.parent) mine.removeFromParent(); this.how = how;
     const g = props.guitar; if (g.parent !== world.guitarStand) world.guitarStand.add(g); g.visible = !sim.s.boards.gt && !(how && me.act?.stand);
   }
   // ---------- taking one and putting it back ----------

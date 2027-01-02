@@ -9,6 +9,8 @@ import { ANIMS, ss } from './anims.js';
 import { club } from './props.js';
 import { body } from './cars.js';
 import { TAKEN } from './ward.js';
+// how low his hips are on a chair with the guitar: what is below that is the ground
+let low; const seated = () => { if (low === undefined) { const p = newPose(); ANIMS.strumsit.f(p, 1); low = p.hipY; } return low; };
 const { hypot, min, max, abs, sin, cos, atan2, PI, round } = Math, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, wrap = a => atan2(sin(a), cos(a)), turn = (a, b, t) => a + wrap(b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const KIND = { ride: 1, drive: 2, row: 3, pass: 4, roll: 5 }, SEAT = { bike: 1, auto: 2, boat: 3, pass: 4, roll: 5 }, ANG = 32767 / PI, FINE = 8192, SEE = 125;
 const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), ONE = new THREE.Vector3(), BACK = new THREE.Quaternion(0, 1, 0, 0);
@@ -83,7 +85,7 @@ export class Others {
   prop(p, k) { if (typeof k === 'string' && k.startsWith('t:')) { const T = this.a.toss, i = k.slice(2); return T.can(i) ? p.props[k] ??= T.make(i) : null; } if (typeof k === 'string' && /^b:\d+$/.test(k)) return p.props[k] ??= club(+k.slice(2) % 64); const src = this.a.props[k]; if (!src || !Object.hasOwn(this.a.props, k)) return null; return p.props[k] ??= src.clone(true); }
   hands(p, [r, l, guitar, flat]) {
     const { H } = p, { a } = this, G = H.group; H.hold('R', r ? this.prop(p, r) : null); H.hold('L', l ? this.prop(p, l) : null); this.a.bows.string(H); if (p.gt !== guitar) { p.gt = guitar; const g = this.prop(p, 'guitar'); if (guitar) { G.add(g); a.strum.lay(g, guitar); } else g.removeFromParent(); }
-    if (guitar === 2 && p.pose) { const w = ss(.08, .6, p.v || 0); a.strum.lay(this.prop(p, 'guitar'), 2, [p.pose.hipX * w, p.pose.hipY * w]); } const k = flat?.[0]; if (p.fl !== k) { if (p.fl) this.prop(p, p.fl)?.removeFromParent(); p.fl = k; } if (k) { const q = this.prop(p, k); if (q) { G.add(q); q.visible = true; q.position.set(+flat[1] || 0, +flat[2] || 0, +flat[3] || 0); q.rotation.set(k === 'book' ? .62 : 0, 0, 0); } }
+    /* down on the ground with it */ if (guitar === 1 && p.pose) a.strum.lay(this.prop(p, 'guitar'), 1, [0, p.pose.hipY < -.6 ? p.pose.hipY - seated() : 0]); if (guitar === 2 && p.pose) { const w = ss(.08, .6, p.v || 0); a.strum.lay(this.prop(p, 'guitar'), 2, [p.pose.hipX * w, p.pose.hipY * w]); } const k = flat?.[0]; if (p.fl !== k) { if (p.fl) this.prop(p, p.fl)?.removeFromParent(); p.fl = k; } if (k) { const q = this.prop(p, k); if (q) { G.add(q); q.visible = true; q.position.set(+flat[1] || 0, +flat[2] || 0, +flat[3] || 0); q.rotation.set(k === 'book' ? .62 : 0, 0, 0); } }
   }
   // his weapons hang on him the way mine do on me
   arms(p, bare) {
