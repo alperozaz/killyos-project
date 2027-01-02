@@ -57,6 +57,8 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/sight.js` | What can be seen from where he stands: walls, windows, doorways and boards as lines, for the dead, for shots, and as the dark drawn behind walls |
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
 | `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
+| `src/household.js` | What the people and animals of a base do with the furniture, and how they make room |
+| `src/terrace.js` | Hand-shaped hillsides: a level yard, retaining walls, steps and planting round a building |
 | `src/field.js`, `src/estate.js` | Pieces built away from the garage: the plan they snap to, walls and floors in the way, a path through them; the Build screen, power, water, what holds what |
 | `src/base.js`, `src/raise.js` | Standing structures and their damage; build mode, placing, and the job queue |
 | `src/corpse.js`, `src/deadmoves.js` | The ten kinds of zombie; how they walk, lunge, bash, fall, crawl and climb |
@@ -258,6 +260,7 @@ A base that is fit to live in draws others. He sets up a noticeboard (Build menu
 - **Weapons and clothes.** "Give or take things" opens their pockets. They use what they are given: a gun wants its ammunition, a vest and a jacket protect them.
 - **Company.** Those who come along take a seat of their own when he or a friend gets into something: beside the driver, in the back, then in the bed of a pickup or a truck or on the floor of a van, and one behind him on a motorcycle. Nobody else can take that seat. Whoever finds none left runs after it, and goes home if it gets too far ahead. They get out where he does, and fight beside him.
 - **Living there.** They sleep in the beds, sit by the fire, open and shut the doors, and talk to him now and then. Fed and rested, their wounds heal. Whoever hits one of them loses the trust of all of them, and who dies stays dead.
+- **At home.** They use what stands in the base: in a house every floor of it, in the garage what is there, and everything he has built. They fetch their meals from the fridge and eat at the table, lie back on the sofa, read, drink at the tap, use the toilet, wash at the basin, and take a shower or a bath once a day, undressed first and dressed again after. In the evening somebody may put the radio on, and turns it off on leaving; switch it off yourself and it stays off until the next day. A television with a seat in front of it is watched when there is power. None of this costs food or water beyond what they eat and drink anyway. Go to a seat, a bed or a shower one of them is using, and they get up and leave it to you.
 - **Raids.** A gang with a grudge, or one that has heard of full stores, may now go for any base, never more often than before and never while nobody who lives there is playing.
 
 With friends, everybody sees the same people and can give them jobs. In the console, `people come`, `people come stay`, `people fill` and `people back` try it out. `src/settlers.js` has all of it.
@@ -574,7 +577,7 @@ Apart from the animals that are his (below), all of it is decoration. Every play
 
 **Fetch.** Throw a tennis ball, a stick, an empty can or a plastic bottle (G, or *Throw something for it* in the menu) and the nearest dog that comes along runs after it, picks it up and brings it back: into his hand when he stands still, otherwise to his feet. It swims for what floats; a can sinks. A cat hunts the thing down and brings it along now and then. Every round lifts his mood and the animal's trust by 1, and after twelve in a row it lies down for a minute. One that was told to stay stays, and nothing happens while he sneaks. Tennis balls lie in the sports shop, on shelves and workbenches; sticks can be picked up under any tree, from the throwing wheel. Glass, stones, grenades and spears are no toys.
 
-**A bed at the base.** The *Pet bed* in the build menu (2 planks, 8 nails, 5 rags) belongs to one animal: *Give it to* on the bed, or *Give it the pet bed here* on the animal. From then on it lives there, sleeps in the bed at night, walks about within a few metres by day, and comes to meet him when he returns.
+**A bed at the base.** The *Pet bed* in the build menu (2 planks, 8 nails, 5 rags) belongs to one animal: *Give it to* on the bed, or *Give it the pet bed here* on the animal. From then on it lives there, sleeps in the bed at night, walks about within a few metres by day, and comes to meet him when he returns. It also jumps on sofas, armchairs and beds, and gets down when you want to sit there. A *Water bowl* (1 scrap metal) is there to drink from, and never has to be filled.
 
 **A dog keeps watch.** It notices the dead from about 25 metres when they move (12 when they stand) and hostile bandits from 30. It growls, and a line says where; within 11 metres it barks, which the dead hear from about 15 metres, but not while he sneaks. The dead and the bandits leave animals alone.
 
