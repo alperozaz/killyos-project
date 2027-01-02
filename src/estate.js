@@ -4,6 +4,7 @@ import { BUILD, ST, opens } from './build.js';
 import { Plan, Maze, own } from './field.js';
 import { JOIN } from './joinery.js';
 import { ITEMS, LUGS } from './sim.js';
+import { root } from './inside.js';
 import { SKILLS, GRADES, grade } from './skills.js';
 import { stage, partsOf } from './pieces.js';
 const { hypot, min, max, abs, floor, sin, cos, PI } = Math, cap = s => s.replace(/^./, c => c.toUpperCase());
@@ -34,8 +35,21 @@ export class Estate {
     if (this.s.things.some(t => t.k === 'fbench' && hypot(t.x - x, t.z - z) < REACH) || a.base.list.some(s => s.t === 'garage' && s.lv > 3 && hypot(s.x - x, s.z - z) < REACH)) return ''; const q = a.shops.in, w = a.rooms.place; if (q && w && hypot(a.me.p.x - x, a.me.p.z - z) < REACH) return ''; return `No crafting table within ${REACH} metres`;
   }
   // ---------- what lies ready ----------
-  // his own chests and shelves close by count as if he had it all with him
-  stores() { const { a } = this, { x, z } = a.me.p, L = []; for (const t of this.s.things) if (JOIN[t.k]?.use === 'keep' && hypot(t.x - x, t.z - z) < STORE && !a.joiner.shut(t)) { const b = this.s.box['j' + t.id]; if (b?.i) L.push(b.i); } return L; }
+  // what is stored in the building he is in counts as if he had it all with him, and the tools kept there too: on every floor, in what he has built there and in what stood there.
+  // So does what is in his own chests in the yard right around it, and the shelves of the garage. I: boxes of things, W: weapons and tools
+  get stored() {
+    const { a } = this, { city, me, sim, net, loot, rooms, joiner } = a, { x, z } = me.p, S = this.s, I = [], W = [], put = (i, w) => { if (i && !I.includes(i)) I.push(i); if (w?.length && !W.includes(w)) W.push(w); }, b = a.shops.in ? root(a.shops.in) : this.beside(x, z), M = b ? null : this.mass(x, z);
+    for (const t of S.things) { const u = JOIN[t.k]?.use; if (u !== 'keep' && u !== 'cool' || joiner.shut(t)) continue; const q = S.box['j' + t.id]; if (!q) continue; if (hypot(t.x - x, t.z - z) < STORE || b && hypot(t.x - x, t.z - z) < 90 && (r => r && root(r) === b)(city.room(t.x, t.z, .2, t.y + .3)) || M?.some(s => hypot(s.x - t.x, s.z - t.z) < 2.3)) put(q.i, q.w); }
+    if (b) for (const k in S.box) { const n = k.indexOf('|'); if (n > 0 && k.slice(0, n).split('^')[0] === String(b.id)) put(S.box[k].i, S.box[k].w); }
+    if (net.guest && city.inLot(x, z, 16)) { if (!sim.home) put(S.inv); put(null, S.rack); } return { I, W };
+  }
+  // his shelter, when he stands right outside it
+  beside(x, z) { const d = this.s.den; if (!d || hypot(x - d.x, z - d.z) > 60) return null; for (const q of this.a.city.around(x, z, 14)) for (const s of q.shops) if (s.id === d.id && hypot(x - s.mx, z - s.mz) < (s.mr || 6) + 5) return s; return null; }
+  // all that hangs together with what he has built around him
+  mass(x, z) {
+    const { base } = this.a, key = [base.field.ver, base.list.length, floor(x / 2), floor(z / 2)].join(); if (this.massK === key) return this.massL; this.massK = key; const L = base.list.filter(s => own(s) && s.p === undefined && hypot(s.x - x, s.z - z) < 60), on = [], todo = L.filter(s => hypot(s.x - x, s.z - z) < 2.6), seen = new Set(todo);
+    while (todo.length) { const s = todo.pop(); on.push(s); for (const o of L) if (!seen.has(o) && hypot(o.x - s.x, o.z - s.z) < 2.3) { seen.add(o); todo.push(o); } } return this.massL = on;
+  }
   // ---------- what he knows ----------
   // why he cannot make this yet, or nothing
   secret(k) { const J = BUILD[k] || JOIN[k], { sim } = this.a; if (!J.at0 && (BUILD[k] || J.known)) return ''; if (this.s.know?.[k] || J.at0 && sim.skill('build') >= J.at0) return ''; return `${J.at0 ? `Comes with carpentry (${GRADES[grade(J.at0)].toLowerCase()}), from a magazine` : 'From a magazine'}${JOIN[k] ? ' or from taking one apart' : ''}`; }
@@ -88,9 +102,9 @@ export class Estate {
     return `<button class="card${why ? ' dim' : can ? '' : ' short'}" data-a="plan" data-v="${k}" ${why ? 'disabled' : ''}><img src="${this.pic(k)}" alt=""><b>${this.name(k)}</b><small>${this.cost(c)}</small><span class="say">${why || tool || `${B ? B.note : J.note}.`}</em></button>`;
   }
   page() {
-    const { a } = this, no = this.no(), f = this.find.trim().toLowerCase(), L = f ? this.all().filter(k => (this.name(k) + ' ' + (BUILD[k]?.note || JOIN[k].note)).toLowerCase().includes(f)) : this.all(this.tab), far = this.stores().length;
+    const { a } = this, no = this.no(), f = this.find.trim().toLowerCase(), L = f ? this.all().filter(k => (this.name(k) + ' ' + (BUILD[k]?.note || JOIN[k].note)).toLowerCase().includes(f)) : this.all(this.tab), far = this.stored.I.filter(i => Object.keys(i).length).length;
     return `<div class="tabs small">${TABS.map(([k, n]) => `<button data-a="btab" data-v="${k}" class="${!f && this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="find"><input id="bfind" type="search" placeholder="Search everything he can build" value="${this.find.replace(/"/g, '&quot;')}" aria-label="Search"><div class="chips">${TOOLS.map(([k, n]) => `<button data-a="raise" data-v="${k}">${n}</button>`).join('')}</div></div>
-      <div class="body" data-s="build">${!f && this.tab === 'renew' ? a.renew.page() : `<p class="where${no ? ' no' : ''}">${no ? `${no}. Build one first: it is under Crafting. Furniture needs none.` : `Close enough to a crafting table to build.${far ? ` What lies in ${far === 1 ? 'the box' : `the ${far} boxes`} nearby counts too.` : ''}`}</p><div class="cards">${L.map(k => this.card(k)).join('') || '<p>Nothing by that name.</p>'}</div>`}</div>`;
+      <div class="body" data-s="build">${!f && this.tab === 'renew' ? a.renew.page() : `<p class="where${no ? ' no' : ''}">${no ? `${no}. Build one first: it is under Crafting. Furniture needs none.` : `Close enough to a crafting table to build.${far ? ' What is stored in this building counts too, on every floor.' : ''}`}</p><div class="cards">${L.map(k => this.card(k)).join('') || '<p>Nothing by that name.</p>'}</div>`}</div>`;
   }
   wire(P) { P.addEventListener('input', e => { if (e.target.id !== 'bfind') return; this.find = e.target.value; const at = e.target.selectionStart; this.a.redraw(); const i = document.getElementById('bfind'); i?.focus(); i?.setSelectionRange(at, at); }); P.addEventListener('keydown', e => { if (e.target.id === 'bfind') { e.stopPropagation(); if (e.key === 'Escape') e.target.blur(); } }); }
   click(k, v) { if (k === 'renew') this.a.renew.click(v); else if (k === 'btab') { this.tab = v; this.find = ''; this.a.redraw(); } else this.a.builder.start(v); }

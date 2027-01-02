@@ -13,7 +13,7 @@ export class Bench {
   learn(r) { const { sim } = this.a, k = wants(sim, r); return k ? `Learnt with ${Object.entries(k).map(([s, l]) => `${SKILLS[s].n.toLowerCase()} (${GRADES[grade(l)].toLowerCase()})`).join(' or ')}` : ''; }
   blade() { const { sim } = this.a; return !!(sim.can('cut') || sim.can('chop') || sim.tooled || this.here); }
   // why it cannot be made just now, or nothing
-  no(r) { const { sim } = this.a; return this.learn(r) || (!r.any && !this.here ? 'Only at a workbench' : r.arm && !sim.worn(r.arm) ? `Needs a ${WEAPONS[r.arm].name.toLowerCase()} on him` : r.cut && !this.blade() ? 'Needs a knife or a saw' : sim.has(r.need) ? '' : `Needs ${listed(Object.fromEntries(Object.entries(r.need).filter(([k, n]) => sim.n(k) < n)))}`); }
+  no(r) { const { sim } = this.a; return this.learn(r) || (!r.any && !this.here ? 'Only at a workbench' : r.arm && !sim.worn(r.arm) ? `Needs a ${WEAPONS[r.arm].name.toLowerCase()} on him or stored here` : r.cut && !this.blade() ? 'Needs a knife or a saw' : sim.has(r.need) ? '' : `Needs ${listed(Object.fromEntries(Object.entries(r.need).filter(([k, n]) => sim.n(k) < n)))}`); }
   // no more of it than his skill allows: a beginner's bow is not the best of bows
   make(r) {
     const { a } = this, { sim, toast } = a, no = this.no(r); if (no) return toast(`${no}.`, 1); const end = () => {

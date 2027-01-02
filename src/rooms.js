@@ -170,6 +170,6 @@ export class Rooms {
   tick(h) { for (const id in this.st) { const r = this.st[id]; if (r.f > 0 && (r.f -= h) <= 0) { delete r.f; for (const t of this.a.shops.mesh.keys()) if (t.id === id) this.glow(t, 1); } } }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = .3; const { a } = this, s = a.shops.in, S = a.sim.s, L = []; if (this.lent && a.me.mode !== 'goto') { this.lent(); this.lent = null; }
-    if (s) for (const f of s.fit) { const key = boxOf(s, f), b = S.box[key]; if (!b) continue; if (a.loot.box?.key === key) { L.push(b.i); continue; } if (a.loot.bare(b)) { delete S.box[key]; a.shops.empty(s, f, 1); a.shops.redraw(s); } else L.push(b.i); } for (const i of a.estate?.stores() || []) if (!L.includes(i)) L.push(i); const B = a.cars?.boxes() || []; for (const { b } of B) if (!L.includes(b.i)) L.push(b.i); a.sim.shelves = L; a.sim.racks = B.map(q => q.b.w);
+    if (s) for (const f of s.fit) { const key = boxOf(s, f), b = S.box[key]; if (!b) continue; if (a.loot.box?.key === key) { L.push(b.i); continue; } if (a.loot.bare(b)) { delete S.box[key]; a.shops.empty(s, f, 1); a.shops.redraw(s); } else L.push(b.i); } const E = a.estate?.stored || { I: [], W: [] }; for (const i of E.I) if (!L.includes(i)) L.push(i); const B = a.cars?.boxes() || []; for (const { b } of B) if (!L.includes(b.i)) L.push(b.i); a.sim.shelves = L; a.sim.racks = [...E.W, ...B.map(q => q.b.w)];
   }
 }
