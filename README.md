@@ -80,6 +80,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/uses.js` | What each thing in the bag is good for beyond its first use: tearing, sewing, filling, washing, mending; taking furniture to pieces |
 | `src/joinery.js` | Furniture taken apart with a screwdriver, what he learns by it, building it again anywhere; the bedroll |
 | `src/cabin.js` | What he does without getting out: bag, food, bandages and sleep from the seat or the saddle, the windows, leaning out with a gun |
+| `src/panes.js` | The side windows of a vehicle one by one: which one somebody stands at, when it breaks, and who can reach him through it |
 | `src/keys.js` | Keys of cars and motorcycles as things in the bag, copies cut at the workbench, hot-wiring, whose vehicles the map shows |
 | `src/bonnet.js` | The bonnet sheet: every part in its slot, a line to its place in the picture, dragged out and in |
 | `src/haul.js` | Motorcycles rolled onto trucks, pickups and into vans, and taken along |
@@ -178,6 +179,8 @@ Shirt, trousers and shoes come off like everything else he wears, down to his un
 Skills, patches and what he knows of the map stay with him.
 
 ## Lying down
+Crouched he is silent at just under a metre a second. With Shift he hurries, still low, at about 2.4: faster than he walks, slower than he runs. That costs some stamina and makes less than half the noise of running, and the dead notice him a little sooner than when he creeps.
+
 Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, and holding C again stands him up. He crawls about half a metre a second, one metre with Shift. The dead notice him from under 3 m instead of 8, his shots stray less, and he makes no sound unless he hurries. With a club or bare hands he gets up first. Not with something in his arms, not in water, and not where there is no room for his length.
 
 ## Skills
@@ -324,6 +327,8 @@ From outside a window is smashed (heard 20 m off, and it cuts a bare hand), leve
 
 ## Using things
 
+What takes only his hands he does on the move, at a slow walk, standing or crouched: eating, drinking, painkillers, a bandage on an arm or the body, a magazine, tearing cloth, unloading a gun. Space, V or a click breaks it off, and nothing is used up. A wound on a leg needs him to stand still, and so does drinking from a tap.
+
 A right click on anything in the bag, on a shelf or in a box lists what it is good for. The lines are in `Uses.uses()`.
 
 - **Cloth.** A curtain, a bed sheet or old clothes tear into rags, more of them with scissors or a knife. One cloth knots into a makeshift bag; two, with needle and thread, make a better one. Two clean rags roll into a bandage.
@@ -418,6 +423,8 @@ Eighteen motorcycles stand about the map besides the two in the garage, by the h
 Passengers do everything he does on foot: open the bag and the front of the car beside it, eat, drink, bandage, take pills, read, reload and sleep. The driver needs the vehicle to stand still for that; on the move he manages a drink or a snack. A right click or F held down lists it all, a tap of F gets out. It works from the saddle of a motorcycle as well.
 
 With a gun drawn Q leans out to the left and E to the right, winding the window down first if it is not down or broken already. The cursor aims, a click shoots, the same key sits him back. The driver, and whoever rides a motorcycle, has one hand for it: pistols only, less steady, and so is the steering. Passengers use any gun. Whoever sits next to him is in the way on that side, and the dead can get hold of him while he hangs out.
+
+In a car he is behind metal. Blows on the bonnet, the boot, the doors or a far window do nothing to him. He can be got at through the window beside his own seat, through another one that is gone and near enough to reach in by, now and then by one of the dead that hangs half through the other front window, and by bullets, which go in through the window on that side and break it. Each side window breaks on its own after a few blows, unless window mesh is fitted: hands do not come through that, and it does not break. The dead walk round to his window while the car stands. Beating the dents out at the workshop puts new glass in. `src/panes.js` decides all of it, for bandits and friends as well, and the state lies with the vehicle (`broke`), so everybody sees the same windows.
 
 ### Keys
 

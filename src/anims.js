@@ -20,7 +20,7 @@ function setFoot(p, s, x, ballY, ballZ, pitch, dir = [0, 1]) {
   p['f' + s + 'p'] = pitch; p['f' + s + 't'] = pitch > 0 && ballY < .03 ? -pitch * .85 : -max(0, pitch) * .3;
 }
 // speed (m/s) -> seconds per full cycle
-export const cycleTime = (v, crouch) => crouch ? lerp(1.25, .95, clamp(v / 1.2)) : v < 2 ? lerp(1.22, .98, clamp(v / 1.6)) : lerp(.86, .66, clamp((v - 2) / 2.6));
+export const cycleTime = (v, crouch) => crouch ? v < 1.2 ? lerp(1.25, .95, clamp(v / 1.2)) : lerp(.95, .64, clamp((v - 1.2) / 1.2)) : v < 2 ? lerp(1.22, .98, clamp(v / 1.6)) : lerp(.86, .66, clamp((v - 2) / 2.6));
 
 export function locomotion(p, c) {
   const { v = 0, phase = 0, crouch = 0, t = 0, armed = 0, turn = 0, tired = 0, dir = [0, 1] } = c;

@@ -5,13 +5,13 @@ import { body } from './cars.js';
 import { seatsOf } from './others.js';
 import { ITEMS, WEAPONS } from './sim.js';
 import { ANIMS } from './anims.js';
+import { bit } from './panes.js';
 import { newPose, mixPose, upper } from './rig.js';
 const { sin, cos, min, max, abs, atan2, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, wrap = a => atan2(sin(a), cos(a)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ss = t => t * t * (3 - 2 * t), cap = t => t.replace(/^./, c => c.toUpperCase());
 // what goes down with one hand on the wheel
 export const QUICK = ['wbot', 'gbot', 'cola', 'juice', 'milk', 'coffee', 'biscuit', 'nuts', 'choc', 'crisps', 'apple', 'simit', 'lokum'];
 // how far round he can point: through his own window, across to the other one, from a saddle. From straight ahead towards that side
 const ARC = { own: [-.15, 2.45], over: [.75, 2.30], bike: [-.25, 2.60], behind: [.45, 2.95] };
-const bit = (s, i) => (s > 0 ? 1 : 2) << i * 2;
 export class Cabin {
   constructor(a) { Object.assign(this, { a, side: 0, was: 1, k: 0, tw: 0, wait: 0, o: new THREE.Vector3(), q: newPose(), p: newPose(), w: 0, was_: '' }); }
   // ---------- where he sits ----------
@@ -25,9 +25,8 @@ export class Cabin {
   // across, along, which side the window is on (0 for the middle of a bench) and which row of doors
   get seat() { const { me, drive } = this.a, c = this.car; if (!c) return null; const K = body(c.k); if (this.a.seats.in) { const h = me.host; return { x: h.x, z: h.z, s: 0, i: 99 }; } if (this.wheel) { const [x, , z] = drive.seat(c); return { x, z, s: 1, i: 0 }; } const [x, z] = seatsOf(c.k)[me.host.n - 1] || [-.36, 0], i = K.seats.findIndex(q => q[0] === z), row = K.seats[i] || [0, 2]; return { x, z, s: row[1] === 3 && abs(x) < .1 ? 0 : x >= 0 ? 1 : -1, i: max(0, i) }; }
   // ---------- the windows ----------
-  gone(c) { return (c.auto?.glass ?? 1) <= 0 || !!(c.auto?.smash); }
   has(c, i) { return !!body(c.k).doors[i]; }
-  open(c, s, i) { return !!((c.auto?.win || 0) & bit(s, i)) || !i && this.gone(c); }
+  open(c, s, i) { return this.a.panes.open(c, s, i); }
   wind(c, s, i, down) { const r = c.auto; if (!r || !this.has(c, i)) return; const was = r.win || 0; r.win = down ? was | bit(s, i) : was & ~bit(s, i); if (!r.win) delete r.win; this.a.snd.play('ratchet', .35); this.a.cars.panes(c); this.a.save(); }
   // ---------- leaning out ----------
   // s: 1 left, -1 right. Returns whether the key was his to use
@@ -56,9 +55,9 @@ export class Cabin {
   }
   // a click, or Fire on a phone
   fire() { if (!this.side || this.k < .8) return 0; this.a.guns.pull(); return 1; }
-  // one of the dead at the window he hangs out of, or beside an open one, needs no glass broken
+  // one of the dead at the window he hangs out of
   exposed(q) {
-    const { a } = this, c = this.car, S = this.seat; if (!c || !S) return 0; const s = (q.x - c.x) * cos(c.yaw) - (q.z - c.z) * sin(c.yaw) >= 0 ? 1 : -1, z = (q.x - c.x) * sin(c.yaw) + (q.z - c.z) * cos(c.yaw); if (abs(z - S.z) > 1.3) return 0; if (this.out && this.own && s === this.was) return 1; return S.s === s && this.open(c, s, S.i) && !(this.a.drive.gear(c).glass > 1);
+    const { a } = this, c = this.car, S = this.seat; if (!c || !S) return 0; const s = (q.x - c.x) * cos(c.yaw) - (q.z - c.z) * sin(c.yaw) >= 0 ? 1 : -1, z = (q.x - c.x) * sin(c.yaw) + (q.z - c.z) * cos(c.yaw); if (abs(z - S.z) > 1.3) return 0; if (this.out && this.own && s === this.was) return 1; return 0;
   }
   // ---------- how he looks doing it ----------
   pose(p) {
@@ -89,7 +88,7 @@ export class Cabin {
     add('Open the bag', () => this.bag(), { no: busy, sub: H && c.k === 'van' ? 'With what lies in here' : c ? 'With what lies on the seats' : '' }); const D = this.bites('drink')[0], E = this.bites('eat')[0], ok = !go || !this.wheel || !!c; if (ok) { if (D) add(`Drink the ${low(D)}`, () => this.have(D), { sub: `${sim.n(D)} on him` }); if (E) add(`Eat the ${low(E)}`, () => this.have(E), { sub: `${sim.n(E)} on him` }); }
     const w = sim.worst, sore = s.wounds.find(q => !q.clean); if (w) add(`Bandage the ${w.at}`, () => a.fight.treat('bandage'), { no: busy || (sim.n('bandage') ? '' : 'No bandages') }); if (sore && sim.n('disinfect')) add(`Clean the ${sore.at}`, () => a.fight.treat('disinfect', sore), { no: busy }); if (s.needs.pain > .25 && sim.n('asp')) add('Take painkillers', () => a.fight.treat('asp'), { no: busy });
     if (sim.n('mag') && !(this.wheel && !c)) add('Read a magazine', () => a.consume('mag'), { no: busy }); if (c && !H && (s.needs.tired >= .18 || !this.wheel)) add('Sleep in the seat', () => this.sleep(), { no: busy || (c.on && this.wheel ? 'Turn the engine off first' : s.needs.tired < .18 ? 'Not tired enough' : ''), sub: 'Less rest than in a bed' });
-    if (c) { const S = this.seat; if (S.s && this.has(c, S.i) && !(this.gone(c) && !S.i)) { const o = this.open(c, S.s, S.i); add(o ? 'Wind the window up' : 'Wind the window down', () => { this.sit(); this.wind(c, S.s, S.i, !o); }, { sub: o ? 'Keeps hands and rain out' : 'To shoot out of, or for air' }); } }
+    if (c) { const S = this.seat; if (S.s && this.has(c, S.i) && !((c.auto?.broke || 0) & bit(S.s, S.i))) { const o = this.open(c, S.s, S.i); add(o ? 'Wind the window up' : 'Wind the window down', () => { this.sit(); this.wind(c, S.s, S.i, !o); }, { sub: o ? 'Keeps hands and rain out' : 'To shoot out of, or for air' }); } }
     if (H) { } else if (guns.W) for (const [q, n] of [[1, 'left'], [-1, 'right']]) add(this.side === q ? 'Sit back in' : `Lean out on the ${n}`, () => this.lean(q), { sub: a.coarse ? '' : q > 0 ? 'Q' : 'E' }); else if (s.slots.some(i => i && WEAPONS[i.k].gun)) add('Take a gun in hand', () => { const n = s.slots.findIndex(i => i && WEAPONS[i.k].gun && (!this.wheel || WEAPONS[i.k].as === 'pistol')); n < 0 ? toast('Only a pistol will do with one hand on the wheel.', 1) : arms.draw(n); });
     if (this.wheel && c) { if (c.auto.key || c.on) add(c.on ? 'Turn the engine off' : 'Start the engine', () => a.hit.add('Space')); add(c.lights ? 'Lights off' : 'Lights on', () => a.hit.add('KeyL')); } return { title, info: go ? `${Math.round(this.v * 3.6)} km/h` : '', L };
   }
