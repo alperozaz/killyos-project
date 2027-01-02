@@ -6,17 +6,17 @@ export const HIDES = { Black: '#232224', Oxblood: '#4a1a16', Tan: '#8a5a32', Bro
 // option -> [menu title, choices]. `only` limits a choice to one machine.
 const O = {
   stance: ['Stance', { stock: 'Stock', raked: 'Raked', chopper: 'Chopped long' }, 'vtwin'],
-  tank: ['Tank', { alp: ['Alp X shrouds', 'alpx'], teardrop: 'Teardrop', peanut: 'Peanut', cafe: 'Café slab', coffin: 'Coffin', jerry: 'Jerrycan' }],
-  seat: ['Seat', { enduro: 'Long enduro', solo: 'Sprung solo', bench: 'Tuck and roll', cafe: 'Café hump', king: 'King and queen' }],
-  bars: ['Handlebars', { moto: 'Enduro', roadster: 'Roadster', drag: 'Drag bar', clip: 'Clip-ons', ape: 'Ape hangers', zbar: 'Z-bars' }],
+  tank: ['Tank', { alp: ['Alp X shrouds', 'alpx'], blade: ['Poyraz blades', 'sport'], teardrop: 'Teardrop', peanut: 'Peanut', cafe: 'Café slab', coffin: 'Coffin', jerry: 'Jerrycan' }],
+  seat: ['Seat', { split: ['Split sport', 'sport'], enduro: 'Long enduro', solo: 'Sprung solo', bench: 'Tuck and roll', cafe: 'Café hump', king: 'King and queen' }],
+  bars: ['Handlebars', { moto: 'Enduro', street: 'Street flat', roadster: 'Roadster', drag: 'Drag bar', clip: 'Clip-ons', ape: 'Ape hangers', zbar: 'Z-bars' }],
   mirrors: ['Mirrors', { none: 'None', sport: 'Sport', round: 'Round', barend: 'Bar-end' }],
   forks: ['Forks', { bare: 'Long travel', gaiter: 'Gaiters', usd: 'Upside-down', springer: 'Springer' }],
-  lamp: ['Headlight', { ring: 'LED ring', round: 'Classic round', small: 'Bates', twin: 'Twin', square: 'Square', plate: 'Race plate' }],
+  lamp: ['Headlight', { stack: ['Stacked LED', 'sport'], ring: 'LED ring', round: 'Classic round', small: 'Bates', twin: 'Twin', square: 'Square', plate: 'Race plate' }],
   fairing: ['Fairing', { none: 'None', fly: 'Flyscreen', bikini: 'Bikini', batwing: 'Batwing', shield: 'Tall screen' }],
-  wheels: ['Wheels', { spoke: 'Wire spokes', mag: 'Five-spoke mag', star: 'Three-spoke', wagon: 'Wagon spokes', solid: 'Solid disc' }],
-  tyres: ['Tyres', { road: 'Road', knobby: 'Knobbly', whitewall: 'Whitewall', fat: 'Fat' }],
-  fenders: ['Fenders', { alp: ['Alp X', 'alpx'], full: 'Full', bobbed: 'Bobbed', mx: 'High motocross', none: 'None' }],
-  exhaust: ['Exhaust', { can: ['Factory can', 'alpx'], high: ['High pipe', 'alpx'], stub: ['Stubby', 'alpx'], shotgun: ['Shotgun duals', 'vtwin'], fishtail: ['Fishtails', 'vtwin'], dragpipe: ['Drag pipes', 'vtwin'], wrapped: ['Wrapped shorty', 'vtwin'], scrambler: ['High scrambler', 'vtwin'] }],
+  wheels: ['Wheels', { spoke: 'Wire spokes', vee: 'Split five-spoke', mag: 'Five-spoke mag', star: 'Three-spoke', wagon: 'Wagon spokes', solid: 'Solid disc' }],
+  tyres: ['Tyres', { road: 'Road', sport: 'Sport', knobby: 'Knobbly', whitewall: 'Whitewall', fat: 'Fat' }],
+  fenders: ['Fenders', { alp: ['Alp X', 'alpx'], sharp: ['Sharp tail', 'sport'], full: 'Full', bobbed: 'Bobbed', mx: 'High motocross', none: 'None' }],
+  exhaust: ['Exhaust', { can: ['Factory can', 'alpx'], high: ['High pipe', 'alpx'], stub: ['Stubby', 'alpx'], belly: ['Under the belly', 'sport'], slip: ['Race can', 'sport'], open: ['Open pipe', 'sport'], shotgun: ['Shotgun duals', 'vtwin'], fishtail: ['Fishtails', 'vtwin'], dragpipe: ['Drag pipes', 'vtwin'], wrapped: ['Wrapped shorty', 'vtwin'], scrambler: ['High scrambler', 'vtwin'] }],
   covers: ['Rocker covers', { pan: 'Panhead', knuckle: 'Knucklehead', shovel: 'Shovelhead' }, 'vtwin'],
   air: ['Air cleaner', { round: 'Round', teardrop: 'Teardrop', stack: 'Open stack', filter: 'Cone filter' }, 'vtwin'],
   pegs: ['Footpegs', { mid: 'Mid', forward: 'Forward', rear: 'Rearsets' }],
@@ -30,7 +30,8 @@ export const nameOf = (k, v) => { const c = O[k]?.[1][v] ?? LIVERY[v] ?? FINISH[
 export const titleOf = k => O[k]?.[0] ?? { paint: 'Paint', trim: 'Trim colour', livery: 'Tank art', finish: 'Finish', frameCol: 'Frame colour', metal: 'Brightwork', rims: 'Rims', hide: 'Seat leather', badge: 'Lettering' }[k];
 const V = { model: 'vtwin', stance: 'stock', tank: 'teardrop', seat: 'solo', bars: 'roadster', mirrors: 'round', forks: 'gaiter', lamp: 'round', fairing: 'none', wheels: 'spoke', tyres: 'road', fenders: 'bobbed', exhaust: 'shotgun', covers: 'pan', air: 'round', pegs: 'mid', luggage: 'none', guard: 'none', livery: 'scallop', finish: 'gloss', paint: 'Dried blood', trim: 'Bone', frameCol: 'Primer black', metal: 'Chrome', rims: 'Chrome', hide: 'Oxblood', badge: 'KILLYO\'S' };
 const A = { ...V, model: 'alpx', tank: 'alp', seat: 'enduro', bars: 'moto', mirrors: 'sport', forks: 'bare', lamp: 'ring', wheels: 'spoke', tyres: 'knobby', fenders: 'alp', exhaust: 'can', livery: 'plain', finish: 'satin', paint: 'Alpine silver', trim: 'Primer black', metal: 'Blackout', rims: 'Black', hide: 'Black', badge: 'Beta' };
-export const DEFAULTS = { vtwin: V, alpx: A };
+const P = { ...A, model: 'sport', tank: 'blade', seat: 'split', bars: 'street', forks: 'usd', lamp: 'stack', wheels: 'vee', tyres: 'sport', fenders: 'sharp', exhaust: 'belly', livery: 'plain', finish: 'gloss', paint: 'Petrol blue', trim: 'Primer black', frameCol: 'Primer black', rims: 'Black', badge: 'POYRAZ' };
+export const DEFAULTS = { vtwin: V, alpx: A, sport: P };
 // whole builds: each lists only what differs from stock
 export const BUILDS = {
   vtwin: {
@@ -43,6 +44,14 @@ export const BUILDS = {
     bagger: ['Bagger', { stance: 'raked', tank: 'teardrop', fenders: 'full', fairing: 'batwing', luggage: 'hard', seat: 'king', bars: 'zbar', wheels: 'mag', tyres: 'fat', pegs: 'forward', guard: 'bars', livery: 'twotone', paint: 'Primer black', trim: 'Raw steel', hide: 'Black' }],
     rat: ['Rat bike', { tank: 'coffin', seat: 'solo', bars: 'drag', mirrors: 'none', lamp: 'small', wheels: 'solid', tyres: 'fat', fenders: 'none', exhaust: 'wrapped', covers: 'shovel', air: 'stack', luggage: 'leather', livery: 'plain', finish: 'patina', paint: 'Raw steel', trim: 'Primer black', metal: 'Raw', rims: 'Black', hide: 'Brown', badge: 'RATTY' }],
     waste: ['Wasteland', { tank: 'jerry', seat: 'enduro', bars: 'moto', mirrors: 'none', forks: 'springer', lamp: 'twin', fairing: 'none', wheels: 'wagon', tyres: 'knobby', fenders: 'mx', exhaust: 'dragpipe', air: 'filter', luggage: 'scav', guard: 'spikes', livery: 'shark', finish: 'patina', paint: 'Olive drab', trim: 'Signal red', metal: 'Raw', rims: 'Black', hide: 'Brown', badge: 'NO GODS' }],
+  },
+  sport: {
+    street: ['Street', {}],
+    track: ['Track day', { bars: 'clip', mirrors: 'none', fairing: 'bikini', pegs: 'rear', exhaust: 'slip', livery: 'number', paint: 'White', trim: 'Signal red', frameCol: 'Raw steel', rims: 'Gold', badge: 'POYRAZ' }],
+    night: ['Night rider', { bars: 'drag', mirrors: 'barend', fairing: 'fly', exhaust: 'slip', livery: 'plain', finish: 'satin', paint: 'Primer black', trim: 'Raw steel', frameCol: 'Signal red', rims: 'Red' }],
+    fighter: ['Street fighter', { bars: 'moto', mirrors: 'none', lamp: 'twin', fenders: 'none', exhaust: 'open', livery: 'bolt', paint: 'Acid lime', trim: 'Primer black', rims: 'Black', wheels: 'star' }],
+    tourer: ['Sport tourer', { bars: 'roadster', fairing: 'shield', luggage: 'hard', livery: 'twotone', paint: 'Alpine silver', trim: 'Midnight', hide: 'Brown', rims: 'Black' }],
+    waste: ['Wasteland', { tyres: 'knobby', bars: 'moto', lamp: 'plate', fenders: 'mx', guard: 'spikes', luggage: 'scav', exhaust: 'open', mirrors: 'none', livery: 'camo', finish: 'patina', paint: 'Desert sand', trim: 'Olive drab', metal: 'Raw', hide: 'Brown' }],
   },
   alpx: {
     factory: ['Factory', {}],

@@ -5,14 +5,14 @@ import { MATS, springs, tankTex, fenderTex, sideTex } from './bikekit.js';
 import { B, chassis, GRIPS, SEATS, pegAt } from './bikeparts.js';
 import { PAINTS, METALS, RIMS, HIDES, tidyCfg } from './garage.js';
 const { sin } = Math;
-// id: [name, how far it moves when the bike is pulled apart, name on the Alp X]
+// id: [name, how far it moves when the bike is pulled apart, name on the Alp X, name on the Poyraz]
 export const PARTS = {
-  frame: ['Frame', [0, 0, 0]], engine: ['V-twin engine', [0, 0, 0], 'Single-cylinder engine'], plugs: ['Spark plugs', [.32, .22, .1], 'Spark plug'], carb: ['Carburettor', [-.42, .05, .12], 'Throttle body'], battery: ['Battery', [.42, .1, -.1]], chain: ['Drive chain', [.38, -.05, -.15]],
+  frame: ['Frame', [0, 0, 0]], engine: ['V-twin engine', [0, 0, 0], 'Single-cylinder engine', 'Parallel twin engine'], plugs: ['Spark plugs', [.32, .22, .1], 'Spark plug', 'Spark plugs'], carb: ['Carburettor', [-.42, .05, .12], 'Throttle body', 'Throttle bodies'], battery: ['Battery', [.42, .1, -.1]], chain: ['Drive chain', [.38, -.05, -.15]],
   exhaust: ['Exhaust', [-.45, -.05, -.12]], tank: ['Fuel tank', [0, .42, .06], 'Tank and shrouds'], seat: ['Seat', [0, .40, -.18]], shocks: ['Rear shocks', [0, .16, -.34], 'Monoshock'], rearWheel: ['Rear wheel', [0, 0, -.55]], frontWheel: ['Front wheel', [0, 0, .58]],
   forks: ['Forks', [0, .02, .30]], bars: ['Handlebars', [0, .5, .22]], headlight: ['Headlight', [0, .16, .62]], brakes: ['Brakes', [.34, 0, .42]], fenders: ['Fenders', [0, .22, -.12], 'Bodywork'], taillight: ['Tail light', [0, .1, -.72]],
   fairing: ['Fairing', [0, .34, .80]], luggage: ['Luggage', [0, .42, -.62]], guard: ['Protection', [0, -.06, .34]],
 };
-export const partName = (id, model) => PARTS[id][model === 'alpx' && PARTS[id][2] ? 2 : 0];
+export const partName = (id, model) => PARTS[id][model === 'alpx' ? 2 : model === 'sport' ? 3 : 0] ?? PARTS[id][model === 'vtwin' ? 0 : 2] ?? PARTS[id][0];
 const STEER = ['frontWheel', 'forks', 'bars', 'headlight', 'brakes', 'fairing'], FRONT = { fenders: 'frontFender', guard: 'frontGuard' };
 // which parts need new geometry when an option changes; null means all of them
 const AFFECTS = { model: null, stance: null, tank: ['tank'], seat: ['seat', 'taillight', 'frame'], bars: ['bars'], mirrors: ['bars'], forks: ['forks'], lamp: ['headlight', 'fairing'], fairing: ['fairing'], wheels: ['frontWheel', 'rearWheel'], tyres: ['frontWheel', 'rearWheel', 'fenders', 'taillight'], fenders: ['fenders', 'taillight', 'frame'], exhaust: ['exhaust', 'luggage'], covers: ['engine'], air: ['carb'], pegs: ['frame'], luggage: ['luggage'], guard: ['guard', 'fenders'] };
