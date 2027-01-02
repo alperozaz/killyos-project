@@ -1,4 +1,5 @@
 // Build mode: choosing, placing, and the queue of jobs that follows.
+import { stages, shifts } from './labour.js';
 import * as THREE from 'three';
 import { BUILD, nameOfPiece } from './build.js';
 import { maxHp } from './base.js';
@@ -69,7 +70,7 @@ export class Builder {
     const { a } = this, { sim, base } = a, B = BUILD[s.t], name = nameOfPiece(s).toLowerCase(); let cost; if (k === 'build' && s.p === undefined) return; if (k === 'fix' || k === 'up') { if (s.up === undefined) { cost = k === 'fix' ? mendCost(s) : raiseCost(s); if (!cost) return; if (!sim.has(cost)) return a.toast('Missing: ' + Object.keys(cost).filter(q => sim.n(q) < cost[q]).map(q => ITEMS[q][0]).join(', '), 1); } }
     a.go(this.by(s), () => {
       if (s.gone) return a.free(); const h0 = s.hp, p0 = k === 'build' ? s.p : k === 'up' ? s.up || 0 : 0, T = k === 'build' ? B.lv[0].t : k === 'up' ? B.lv[s.lv].t : k === 'fix' ? 2 + 5 * (1 - s.hp / maxHp(s)) : B.lv[0].t * .4; if (cost) sim.take(cost); if (k === 'up') s.up = p0;
-      a.perform((s.t === 'bed' || B.flat || s.t === 'cans') && (s.y || 0) < a.me.p.y + 1 ? 'kneel' : 'nail', { kind: 'work', build: 1, dur: T * (1 - p0) / sim.rate('build'), skill: 'build', bar: `${{ build: 'Building', fix: 'Mending', up: 'Reinforcing', down: 'Taking down' }[k]}: ${k === 'up' ? B.lv[s.lv].name.toLowerCase() : name}`,
+      const W = shifts(stages(s, k, a.me.p.y), p0); a.perform(W.key, { shift: W.shift, kind: 'work', build: 1, dur: T * (1 - p0) / sim.rate('build'), skill: 'build', bar: `${{ build: 'Building', fix: 'Mending', up: 'Reinforcing', down: 'Taking down' }[k]}: ${k === 'up' ? B.lv[s.lv].name.toLowerCase() : name}`,
         tick: u => { if (s.gone) { a.free(); return; } if (k === 'build') { const was = s.p; s.p = p0 + (1 - p0) * u; if (was < .3 && s.p >= .3) base.rebuild(); base.refresh(s); } else if (k === 'up') { s.up = p0 + (1 - p0) * u; base.refresh(s); } else if (k === 'fix') { s.hp = min(maxHp(s), max(s.hp, h0 + (maxHp(s) - h0) * u)); base.refresh(s); } },
         end: () => { if (k !== 'down') s.q = max(s.q || 0, Math.round(sim.skill('build') * 40) / 100); if (k === 'build') { delete s.p; s.hp = maxHp(s); } if (k === 'up') { delete s.up; s.lv++; s.hp = maxHp(s); } if (k === 'fix') s.hp = maxHp(s); if (k === 'down') { const w = a.estate.load(s); if (w) { a.free(); return a.toast(`${w}.`, 1); } sim.give(refund(s)); base.mark(null); base.remove(s); } else { s.sig = ''; base.refresh(s); base.rebuild(); } sim.did('build', 1.5); sim.add('boredom', -.04); sim.add('sad', -.015); a.snd.play(k === 'down' ? 'crash' : 'done', k === 'down' ? .5 : .8); a.free(); a.save(); } });
     }, { path: 1 });

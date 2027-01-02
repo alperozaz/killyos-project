@@ -18,6 +18,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/bikekit.js` | Bike materials, liveries, decals and the shaping tools (fenders, fairings, seats, pads) |
 | `src/bikeparts.js` | Parts and variants the motorcycles can wear |
 | `src/sport.js`, `src/quad.js` | What only the road bike and the quad have: frame, engine, bodywork, and the quad's four wheels and racks |
+| `src/labour.js` | Building work: the movement, the tool and the sound that belong to each kind of job |
 | `src/rides.js` | How each kind rides: pull, top speed, how much soft ground holds it back, turning, braking, noise |
 | `src/twin.js`, `src/single.js` | Frame, engine, electrics and exhausts of the V-twin and of the Alp X |
 | `src/bike.js` | Puts a bike together, swaps parts live, steering, rider contact points |
@@ -368,6 +369,22 @@ B opens the Build screen anywhere, with tabs for Building, Defence, Furniture, A
 The dead walk up his stairs and through a door he left open. With no way in they hammer at the wall between them and him, and one wall lasts a single one of them about two minutes. `src/build.js` lists the pieces and what they cost, `src/pieces.js` draws them, `src/field.js` says where they may stand, what they block and which way leads through them, and `src/estate.js` has the Build screen, the power, the water and what holds up what.
 
 What he has once taken apart with a screwdriver he can build: chair, low table, table, bookcase, chest of drawers, armchair, bed, workbench, gun cabinet. A weapon rack he can build from the start. The Build screen lists what he knows and what it takes, and it works anywhere, with a screwdriver or a tool roll. The piece stands in front of him and does what it is for: a seat, a bed, a place to keep things that friends can reach too, a bench to craft at. All but the bed and the bench can be carried in both arms or taken along in a van. Unscrewed again, it gives everything back. `src/joinery.js` has the pieces, what goes into each and which furniture teaches it.
+
+### What each job looks and sounds like
+
+Alike jobs share one movement and one sound, and a piece goes through several of them one after another: a door is sawn, nailed together and then gets its hinges screwed on; a vegetable bed is sawn, nailed and dug over.
+
+| Job | Used for |
+|---|---|
+| Saw | cutting the planks, before anything made of wood goes up |
+| Hammer and nails | walls, floors (on his knees), roofs (over his head), stairs, boards on windows |
+| Wrench and screws | sheet metal, hinges, work lights, the burn barrel, most furniture |
+| Shovel | vegetable beds, spikes, posts of barbed wire, the slab of a garage |
+| Pliers | chain-link, barbed wire, tin cans, a lantern |
+| Brush and roller | paint, wallpaper, tiles; on his knees for floor tiles and scrubbing |
+| Crowbar | taking things down: wood creaks and cracks, metal clanks |
+
+The dead hear hammering best, sawing and digging much less. All of it is in `src/labour.js`: `STAGES` says what comes after what.
 
 ### Renovation
 
