@@ -75,25 +75,27 @@ button.cell{position:relative;display:flex;flex-direction:column;align-items:cen
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none}.ghost img{position:absolute;left:-34px;top:-34px;width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 6px 8px #000a)}body.dragging,body.dragging *{cursor:grabbing!important}
 #tag{position:fixed;left:0;top:0;padding:4px 9px;background:var(--plate);border:1px solid var(--line);font:600 17px/1.15 var(--h);max-width:220px;pointer-events:none}body.usable #view{cursor:pointer}
 /* the list of choices a right click opens on a thing */
-#choose{position:fixed;z-index:40;text-shadow:0 1px 2px #000a;min-width:210px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;background:rgba(27,21,18,.95);border:1px solid var(--line);border-top:3px solid #e8a33a;border-radius:2px;pointer-events:auto;text-shadow:none;box-shadow:0 6px 22px #0008}
-#choose header{display:block;padding:7px 12px 6px;border-bottom:1px solid var(--line)}
-#choose header b{display:block;font:600 20px/1.1 var(--h)}
-#choose small{display:block;font:400 13px/1.25 "Saira Semi Condensed","Arial Narrow",sans-serif;color:var(--dim)}
-#choose button{display:flex;gap:9px;align-items:baseline;width:100%;min-height:34px;padding:6px 12px 6px 10px;border:0;border-left:3px solid transparent;border-radius:0;background:none;text-align:left;font:600 18px/1.12 var(--h)}
-#choose button i{font:600 14px/1 var(--h);color:var(--dim);min-width:8px}
-#choose button.at{background:#4a2119;border-left-color:var(--red)}
-#choose button.at small{color:#d3c6ae}
-#choose button[aria-disabled]{color:#8d8472;cursor:default}
-#choose button[aria-disabled] small{color:#d08a70}
-#choose button[aria-disabled].at{background:#2c221d;border-left-color:#6b5a4c}
-@media(pointer:coarse){#choose button{min-height:46px;align-items:center;font-size:20px}}
+.choose{position:fixed;z-index:40;text-shadow:0 1px 2px #000a;min-width:210px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;background:rgba(27,21,18,.95);border:1px solid var(--line);border-top:3px solid #e8a33a;border-radius:2px;pointer-events:auto;text-shadow:none;box-shadow:0 6px 22px #0008}
+.choose header{display:block;padding:7px 12px 6px;border-bottom:1px solid var(--line)}
+.choose header b{display:block;font:600 20px/1.1 var(--h)}
+.choose small{display:block;font:400 13px/1.25 "Saira Semi Condensed","Arial Narrow",sans-serif;color:var(--dim)}
+.choose button{display:flex;gap:9px;align-items:baseline;width:100%;min-height:34px;padding:6px 12px 6px 10px;border:0;border-left:3px solid transparent;border-radius:0;background:none;text-align:left;font:600 18px/1.12 var(--h)}
+.choose button i{font:600 14px/1 var(--h);color:var(--dim);min-width:8px}
+.choose button.at{background:#4a2119;border-left-color:var(--red)}
+.choose button.at small{color:#d3c6ae}
+/* a word with a list of its own beside it */
+.choose u{margin-left:auto;align-self:center;width:0;height:0;border:5px solid transparent;border-left:7px solid var(--dim);border-right:0;text-decoration:none}.choose button.at u{border-left-color:#e8a33a}.choose button.dim{color:#8d8472}.choose button.from{background:#33221b;border-left-color:#e8a33a}#choose2{min-width:190px}#choose2 header b{font-size:16px;color:var(--dim)}
+.choose button[aria-disabled]{color:#8d8472;cursor:default}
+.choose button[aria-disabled] small{color:#d08a70}
+.choose button[aria-disabled].at{background:#2c221d;border-left-color:#6b5a4c}
+@media(pointer:coarse){.choose button{min-height:46px;align-items:center;font-size:20px}}
 .choosing.eyes #view{cursor:default}
 @media(max-width:1000px) and (min-width:621px){#panel.wide{width:min(620px,74vw)}}@media(max-width:620px){#panel.wide{width:100vw;height:74vh}#panel .body.two{gap:6px;padding:0 6px}.pane{padding:0 6px 6px;margin-bottom:6px}.pane h3{margin:6px 0!important}.pane .grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}button.cell{min-height:84px}.cell img{width:46px;height:46px}.slots{gap:4px}.slots .cell{min-height:46px}.cell.big1 img{height:26px}.note{padding:6px 8px;flex-wrap:wrap}.note div{flex-basis:100%}}
 #hud:has(~#panel.wide:not([hidden])) :is(#menu,#quick,#keys){display:none}
 @media(min-width:621px){#hud:has(~#panel.wide:not([hidden])){right:min(760px,62vw)}}@media(max-width:1000px) and (min-width:621px){#hud:has(~#panel.wide:not([hidden])){right:min(620px,74vw)}}@media(max-width:620px){#hud:has(~#panel.wide:not([hidden])) #toast{bottom:calc(74vh + 10px)!important}}
 .placing #pads :is([data-k=Strike],[data-k=Poise],[data-k=KeyV],[data-k=KeyY],[data-k=KeyG]){display:none}.choosing #prompt,.choosing #pads,.choosing #stick{visibility:hidden}@media(pointer:coarse){.open #pads{visibility:hidden}.open #pads button{visibility:hidden!important}}
 .choosing #toast{opacity:0}
-#choose button.no{animation:nope .3s}
+.choose button.no{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
 html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 

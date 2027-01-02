@@ -9,12 +9,14 @@ import { FIX } from './drive.js';
 import { facility } from './rooms.js';
 import { boxOf } from './inside.js';
 import { ripe } from './season.js';
+import { rows } from './groups.js';
 const { min, max, hypot, round, sin, cos, PI } = Math, cap = s => s.replace(/^./, c => c.toUpperCase()), low = k => WEAPONS[k].name.toLowerCase(), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TANK = 11, GEN = 10, BARREL = 60, CAN = 'Carry a jerrycan over first', heard = m => `Heard ${m} m off`, sound = e => `${round(e * 100)}% sound`;
 export class Choose {
+  // el: the first list, side: the one that opens beside it. L: every choice that can be picked by its number, R: the rows of the first list, at: where he is, [0 the first list or 1 the side one, which row]
   constructor(a) {
-    Object.assign(this, { a, on: null, L: [], i: 0, el: document.getElementById('choose'), t: 0, roll: 0, key: '' }); const { el } = this, n = e => e.target.closest('[data-n]')?.dataset.n;
-    el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('pointermove', e => { const i = n(e); if (i !== undefined && +i !== this.i) this.mark(+i); }); el.addEventListener('click', e => { const i = n(e); if (i !== undefined) this.pick(+i); });
+    const el = document.getElementById('choose'), side = el.cloneNode(false); side.id = 'choose2'; el.after(side); Object.assign(this, { a, on: null, L: [], R: [], K: [], i: 0, c: 0, r: 0, k: 0, el, side, t: 0, roll: 0, push: 0, key: '', late: 0 });
+    for (const [e, c] of [[el, 0], [side, 1]]) { const row = v => { const b = v.target.closest('[data-r]'); return b ? +b.dataset.r : -1; }; e.addEventListener('contextmenu', v => v.preventDefault()); e.addEventListener('pointermove', v => { const r = row(v); if (r >= 0 && v.pointerType !== 'touch') this.hover(c, r); }); e.addEventListener('click', v => { const r = row(v); if (r >= 0) { this.go(c, r); this.enter(); } }); }
   }
   // ---------- what can be done with it ----------
   // each choice: { n: what, act, sub: a word on it, no: why it cannot be done just now, far: he finds his own way there }
@@ -91,19 +93,40 @@ export class Choose {
   }
   // ---------- the window ----------
   // the same list for something in a window: make() gives { title, info, L }
-  popup(make, x, y) { this.on = { pop: make }; this.deep = null; this.at = [x, y]; this.i = 0; this.t = .3; this.roll = 0; this.key = ''; this.a.snd.play('ui'); this.draw(); this.i = max(0, this.L.findIndex(q => !q.no)); this.mark(this.i); }
+  popup(make, x, y) { this.begin({ pop: make }, x, y); }
   // h: what was clicked, x, y: where
-  open(h, x, y) { const { a } = this; this.on = h; this.deep = null; this.at = [x, y]; this.i = 0; this.t = .3; this.roll = 0; this.key = ''; a.reach.pin(h); if (a.eyes.on) a.eyes.edge = 0; a.snd.play('ui'); this.draw(); this.i = max(0, this.L.findIndex(q => !q.no)); this.mark(this.i); }
-  close() { if (!this.on) return; this.on = null; this.el.hidden = true; this.a.reach.pin(null); document.body.classList.remove('choosing'); }
+  open(h, x, y) { const { a } = this; a.reach.pin(h); if (a.eyes.on) a.eyes.edge = 0; this.begin(h, x, y); }
+  begin(h, x, y) { clearTimeout(this.late); Object.assign(this, { on: h, deep: null, at: [x, y], c: 0, r: 0, k: 0, t: .3, roll: 0, push: 0, key: '', name: '' }); this.a.snd.play('ui'); this.draw(); const r = this.R.findIndex(q => q.kids || !this.L[q.i].no); this.go(0, max(0, r)); }
+  close() { if (!this.on) return; clearTimeout(this.late); this.on = null; this.el.hidden = this.side.hidden = true; this.a.reach.pin(null); document.body.classList.remove('choosing'); }
+  // what is in both lists. A choice with a list of its own (more) puts that into the side list; L is then that one, and the first list stays as it was
   draw() {
-    const { title, info, L } = this.on.pop ? this.on.pop() : this.deep ? this.deep() : this.list(this.on), { el, a } = this, key = title + info + L.map(q => q.n + q.sub + q.no).join(); this.L = L; if (key === this.key) return; this.key = key; el.innerHTML = `<header><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ''}</header>${L.map((q, i) => `<button role="menuitem" data-n="${i}"${q.no ? ' aria-disabled="true"' : ''}>${a.coarse ? '' : `<i>${i + 1}</i>`}<span>${esc(q.n)}${q.no || q.sub ? `<small>${esc(q.no || q.sub)}</small>` : ''}</span></button>`).join('')}`; el.setAttribute('aria-label', title);
-    el.hidden = false; document.body.classList.add('choosing'); const w = el.offsetWidth, H = el.offsetHeight, [x, y] = a.eyes.on && !this.on.pop ? [innerWidth / 2 + 14, innerHeight / 2 - 50] : this.at; el.style.left = max(8, x + 12 + w > innerWidth - 8 ? x - 12 - w : x + 12) + 'px'; el.style.top = max(8, min(innerHeight - H - 8, y - 22)) + 'px'; this.mark(min(this.i, L.length - 1));
+    const M = this.on.pop ? this.on.pop() : this.list(this.on), D = this.deep?.(), key = JSON.stringify([M.title, M.info, M.L.map(q => [q.n, q.sub, q.no]), D && [D.title, D.L.map(q => [q.n, q.sub, q.no])]]); this.M = M.L; this.L = D ? D.L : M.L; if (key === this.key) return; this.key = key;
+    const { el, a } = this, was = this.name; this.R = rows(M.L); this.say = D; if (was) { const r = this.R.findIndex(q => (q.g || M.L[q.i].n) === was); this.r = r < 0 ? min(this.r, this.R.length - 1) : r; }
+    el.innerHTML = this.head(M.title, M.info) + this.R.map((q, r) => q.g ? this.row(r, { n: q.g, no: q.kids.every(i => M.L[i].no) ? ' ' : '' }, 1) : this.row(r, M.L[q.i], M.L[q.i].more)).join(''); el.setAttribute('aria-label', M.title); el.hidden = false; document.body.classList.add('choosing');
+    const w = el.offsetWidth, H = el.offsetHeight, [x, y] = a.eyes.on && !this.on.pop ? [innerWidth / 2 + 14, innerHeight / 2 - 50] : this.at; el.style.left = max(8, x + 12 + w > innerWidth - 8 ? x - 12 - w : x + 12) + 'px'; el.style.top = max(8, min(innerHeight - H - 8, y - 22)) + 'px'; this.open2 = ''; this.show();
   }
-  mark(i) { this.i = i; this.el.querySelectorAll('[data-n]').forEach((b, n) => b.classList.toggle('at', n === i)); }
+  head(t, info) { return `<header><b>${esc(t)}</b>${info ? `<small>${esc(info)}</small>` : ''}</header>`; }
+  row(r, q, more) { return `<button role="menuitem" data-r="${r}"${q.no ? ` ${more ? 'class="dim"' : 'aria-disabled="true"'}` : ''}${more ? ' aria-haspopup="menu"' : ''}>${this.a.coarse ? '' : `<i>${r < 9 ? r + 1 : ''}</i>`}<span>${esc(q.n)}${!more && q.no || q.sub ? `<small>${esc(!more && q.no || q.sub)}</small>` : ''}</span>${more ? '<u></u>' : ''}</button>`; }
+  // the side list for the row he is on: what goes under that word, or what the choice has more of
+  show() {
+    const { side, el } = this, q = this.R[this.r]; this.K = this.say ? this.say.L.map((_, i) => i) : q?.kids || []; const key = this.say ? 'deep' + this.key : q?.kids ? q.g + this.key : ''; if (key !== this.open2) { this.open2 = key; side.hidden = !this.K.length; if (this.K.length) { side.innerHTML = this.head(this.say ? this.say.title : q.g) + this.K.map((i, r) => this.row(r, this.L[i], this.L[i].more)).join(''); side.setAttribute('aria-label', this.say ? this.say.title : q.g); const b = el.getBoundingClientRect(), w = side.offsetWidth, h = side.offsetHeight, o = el.querySelector(`[data-r="${this.r}"]`).getBoundingClientRect(); side.style.left = (b.right + 3 + w < innerWidth - 4 ? b.right + 3 : b.left - 3 - w > 4 ? b.left - 3 - w : max(4, innerWidth - w - 4)) + 'px'; side.style.top = max(8, min(innerHeight - h - 8, o.top - 34)) + 'px'; } }
+    if (!this.K.length) this.c = 0; this.k = max(0, min(this.k, this.K.length - 1)); el.querySelectorAll('[data-r]').forEach((b, n) => { b.classList.toggle('at', n === this.r); b.classList.toggle('from', n === this.r && this.c === 1); }); side.querySelectorAll('[data-r]').forEach((b, n) => b.classList.toggle('at', this.c === 1 && n === this.k)); this.i = this.c ? this.K[this.k] : this.say || q?.kids ? -1 : q?.i ?? 0;
+  }
+  // to a row of the first list (c 0) or of the side list (c 1)
+  go(c, r) { clearTimeout(this.late); this.late = 0; if (c) { this.c = 1; this.k = r; } else { if (r !== this.r && this.deep) { this.deep = null; this.r = r; this.name = this.named(r); this.c = 0; this.draw(); } this.c = 0; if (r !== this.r) this.k = 0; this.r = r; this.name = this.named(r); } this.show(); }
+  named(r) { const q = this.R[r]; return q ? q.g || this.M[q.i].n : ''; }
+  // the mouse on its way across to an open side list brushes other rows: it waits a moment before it changes that list
+  hover(c, r) { if (c) { if (this.c !== 1 || this.k !== r || this.late) this.go(1, r); return; } if (r === this.r) { if (this.late || this.c) this.go(0, r); return; } if (this.side.hidden) return this.go(0, r); if (this.next === r && this.late) return; clearTimeout(this.late); this.next = r; this.late = setTimeout(() => { if (this.on) this.go(0, r); }, 170); }
   // one up or down, for the wheel, the arrows and the mouse in first person
-  step(d) { const n = this.L.length; if (n) this.mark((this.i + d + n) % n); }
-  nudge(dy) { this.roll += dy; const H = 30; while (Math.abs(this.roll) > H) { const d = Math.sign(this.roll); this.roll -= d * H; if (this.L[this.i + d]) this.mark(this.i + d); else this.roll = 0; } }
-  pick(i = this.i) { const { a } = this, q = this.L[i], h = this.on; if (!q || !h) return; if (q.no) { const b = this.el.querySelector(`[data-n="${i}"]`); this.mark(i); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return a.snd.play('ui'); } if (q.more) { this.deep = q.more; this.i = 0; a.snd.play('ui'); this.draw(); return this.mark(max(0, this.L.findIndex(q => !q.no))); } this.close(); a.snd.play('ui'); if (h.pop || q.far) return q.act(); a.reach.send(h, q.act); }
+  step(d) { const n = this.c ? this.K.length : this.R.length; if (n) this.go(this.c, ((this.c ? this.k : this.r) + d + n) % n); }
+  // over to the side list and back
+  across(d) { if (d > 0) { if (!this.c && this.K.length) this.go(1, max(0, this.K.findIndex(i => !this.L[i].no))); } else if (this.c) { if (this.deep) { this.deep = null; this.draw(); } this.go(0, this.r); } }
+  nudge(dy, dx = 0) { this.roll += dy; this.push = this.push * .8 + dx; const H = 30; if (Math.abs(this.push) > 75 && Math.abs(dx) > Math.abs(dy)) { this.across(Math.sign(this.push)); this.push = this.roll = 0; return; } const n = this.c ? this.K.length : this.R.length; while (Math.abs(this.roll) > H) { const d = Math.sign(this.roll), r = (this.c ? this.k : this.r) + d; this.roll -= d * H; if (r >= 0 && r < n) this.go(this.c, r); else this.roll = 0; } }
+  // the number keys: the rows of the list he is in
+  num(n) { if (n < (this.c ? this.K.length : this.R.length)) { this.go(this.c, n); this.enter(); } }
+  // what he is on: a word opens its list, a choice is done
+  enter() { if (!this.on) return; if (this.i < 0) return this.c || this.a.snd.play('ui'), this.across(1); this.pick(this.i); }
+  pick(i = this.i) { const { a } = this, q = this.L[i], h = this.on; if (!q || !h) return; if (q.no) { const b = (this.c ? this.side : this.el).querySelector('.at'); if (b) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } return a.snd.play('ui'); } if (q.more) { const r = this.R.findIndex(w => w.i === i || w.kids?.includes(i)); if (!this.deep && r >= 0) { this.r = r; this.name = this.named(r); } this.deep = q.more; a.snd.play('ui'); this.draw(); return this.go(1, max(0, this.L.findIndex(q => !q.no))); } this.close(); a.snd.play('ui'); if (h.pop || q.far) return q.act(); a.reach.send(h, q.act); }
   // it goes when he moves, is grabbed, or the thing is no longer there; what it says is kept up to date
   update(dt) { if (!this.on) return; const { a } = this; if (this.on.pop) { if (this.on.cab) { if (!a.cabin.on && !a.me.bed || a.panel || a.me.dead) return this.close(); if ((this.t -= dt) < 0) { this.t = .3; this.draw(); } } else if (!a.panel) this.close(); return; } if (a.me.mode !== 'free' || a.busy() || a.builder.on || !a.reach.pinned) return this.close(); if ((this.t -= dt) < 0) { this.t = .3; this.draw(); } }
 }

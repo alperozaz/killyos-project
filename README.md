@@ -26,6 +26,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/things.js` | Everything that furnishes a named place: grandstands, start gate, parasols, jumps, cannons, tents, kiosks |
 | `src/ahead.js` | Finds the road in front of the bike; whatever hides it from the camera fades |
 | `src/veil.js` | Works out which building hides him from the camera, or the road ahead of him, so that the whole of it fades to clear glass; the shapes of people hidden behind anything else |
+| `src/groups.js` | How a long right-click list is sorted into general words with side lists |
 | `src/hail.js` | Y: horns, the bicycle bell and shouting, how far they carry and what they bring |
 | `src/blocks.js`, `src/facade.js` | Building outlines to walls, roofs and shopfronts; the wall and shelf textures |
 | `src/shops.js`, `src/goods.js` | Shop interiors, windows and shutters; which aisle belongs to which trade, and the shape of every product. What stands on a shelf is what a search finds |
@@ -268,6 +269,8 @@ Looking down in first person he sees himself: first his chest, further down his 
 Whatever he could use lights up under the cursor, or in the middle of the view in first person; without a cursor on anything, the thing the F key would use is lit faintly. In first person F goes to what the dot is on, even when something else is nearer, and never to something behind him. A click sends him to it. With the weapon up, or with the dead within three metres, a click always strikes.
 
 A right click opens a list instead, and so does holding F for the thing he stands next to: every choice for that thing, with what it costs, how far off it is heard, or why it cannot be done just now. He walks over first if he has to. The number keys, the arrows with Enter, and in first person the mouse or the wheel move through the list; Escape, a click elsewhere or walking off shuts it. The choices for each kind of thing are in `Choose.list()`.
+
+A long list is sorted: what he does most stays in the first list, the rest goes under general words such as *Search and take*, *Parts and repair* or *Key and lock*. Resting the cursor on a word, or clicking it, opens its own list beside it. What cannot be done just now is grey there and says what is missing. With the keyboard the arrows up and down move, right and left go over to the side list and back, the number keys pick a row of the list he is in, Enter or F does it. In first person the mouse moves through both, sideways too. Lists of up to five choices stay as one list.
 
 In a browser window Ctrl with W closes the tab and no page may prevent it, so the weapon is readied with Tab, which is safe with every other key. Ctrl does the same where that is safe: in full screen in Chrome and Edge (`display-mode: fullscreen`), and on a Mac. In first person the browser holds the mouse inside the game. It refuses for a second or so after Esc, so `Eyes.grab()` keeps asking; while the mouse is free the view stands still and says to click. Turning the view at the edge of the screen is only for places where the browser never allows the mouse to be held.
 
