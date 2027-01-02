@@ -24,6 +24,7 @@ export const SKILLS = {
   cook: { n: 'Cooking', g: 'Hands', full: 220, by: 'Cook meals', has: 'Cooks faster, and the food does more good', i: 'M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 12h5M8 7V4M12 7V4' },
   aid: { n: 'First aid', g: 'Hands', full: 160, by: 'Bandage and clean wounds, bring friends round', has: 'Dresses wounds faster, and they heal cleaner', i: 'M5 5h14v14H5zM12 8v8M8 12h8' },
   pry: { n: 'Breaking in', g: 'Hands', full: 170, by: 'Force doors, shutters, boots and windows', has: 'Gets in faster and makes less noise', i: 'M5 21 17 9M17 9c2-1 3-3 2-5M17 9l3 2M8 11V7a4 4 0 0 1 8 0' },
+  play: { n: 'Guitar', g: 'Hands', full: 1000, by: 'Play the guitar', has: 'Plays cleaner, more evenly and with a tune on top, and it lifts spirits more', i: 'M20 3l-7 7M18 2l4 4M12 9c-2-1-4 0-4 2-3 0-5 2-5 5s2 5 5 5 5-2 5-5c2 0 3-2 2-4zM8.5 15.5h.01' },
   grow: { n: 'Growing food', g: 'Hands', full: 130, by: 'Plant, water and dig up', has: 'Works faster and digs up more', i: 'M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-4 3-6 7-6 0 4-3 6-7 6z' },
 };
 export const GRADES = ['Beginner', 'Learning', 'Capable', 'Skilled', 'Expert'], AT = [0, .14, .34, .60, .88];

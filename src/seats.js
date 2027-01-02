@@ -39,7 +39,7 @@ export class Seats {
   name(c, n) { if (!n) return 'behind the wheel'; if (c.k === 'bus') return 'on a seat'; return this.row(c, n) ? 'in the back seat' : 'in the passenger seat'; }
   // into a seat that is not the driver's
   get(c, p) {
-    const { a } = this, { me, carry, toast, net } = a; if (!/^(free|goto|act)$/.test(me.mode) || a.keys_.deny(c)) return; const who = c.by ? net.driver(c)?.name || 'the driver' : ''; if (abs(c.v || 0) > 1.6) return toast(`Wait until ${who || 'it'} stops.`, 1); if (carry.lug && !who) return toast('His hands are full. Put it down, or in the boot.', 1);
+    const { a } = this, { me, carry, toast, net } = a; if (!/^(free|goto|act)$/.test(me.mode) || a.keys_.deny(c)) return; const who = c.by ? net.driver(c)?.name || 'the driver' : ''; if (abs(c.v || 0) > 1.6 || c.auto?.rl) return toast(`Wait until ${who || 'it'} stops.`, 1); if (carry.lug && !who) return toast('His hands are full. Put it down, or in the boot.', 1);
     const n = this.pick(c, p); if (n < 0) return toast('No seat left.', 1); a.closePanel(); if (carry.lug) carry.drop(); const h = { of: { k: 'auto', i: c.id }, n }, D = p?.id === 'door' ? p : null;
     const sit = () => a.claim(this.key(h), () => { if (hypot(c.x - me.p.x, c.z - me.p.z) > (c.k === 'bus' ? 8 : 5) || abs(c.v || 0) > 2.5) return net.drop(this.key(h)); if (!c.auto) { a.drive.take(c); a.cars.rec(c)[0] |= 1; a.drive.fuel(c); } if (D) this.flap(c, D); this.settle(h); a.snd.play('door');
       toast(who ? `With ${who}. ${a.coarse ? 'Tap Use' : 'F'} to get out once it stands.` : `He sits ${this.name(c, n)}. ${a.coarse ? 'Hold Use' : 'Hold F'} to move over, ${a.coarse ? 'tap it' : 'F'} to get out.`); a.save(); }, 'Somebody was quicker.');
@@ -108,7 +108,7 @@ export class Seats {
   sleep() { const { a } = this, h = this.in, c = this.car, no = this.why(); if (no) return a.toast(`${no}.`, 1); const [x, z] = this.room(c, ...LIE, h.x, h.z); Object.assign(h, { x, z, a: PI, l: this.bedroll(c) }); a.snd.play('rustle'); a.perform('sleep', { loop: 1, kind: 'sleep' }); }
   // the list on F while he is in there
   list(add, busy) {
-    const { a } = this, { me } = a, c = this.car, Q = HOLD[c.k], o = this.open(c); add('Get out', () => a.use(), { no: abs(c.v || 0) > 1.6 ? 'Not at this speed' : '' }); if (me.act) return; add(`${o ? 'Shut' : 'Open'} ${Q.shut}`, () => this.toggle(), { no: !o && abs(c.v || 0) > 1.6 ? 'Not at this speed' : '', sub: Q.blind ? o ? 'Nobody sees him then. Space does it too' : 'Space does it too' : '' });
+    const { a } = this, { me } = a, c = this.car, Q = HOLD[c.k], o = this.open(c); add(a.bail.word('Get out'), () => { if (!me.act && a.bail.out(1)) return; a.use(); }, { sub: a.bail.hint() }); if (me.act) return; add(`${o ? 'Shut' : 'Open'} ${Q.shut}`, () => this.toggle(), { no: !o && abs(c.v || 0) > 1.6 ? 'Not at this speed' : '', sub: Q.blind ? o ? 'Nobody sees him then. Space does it too' : 'Space does it too' : '' });
     add('Lie down on the bedroll', () => this.sleep(), { no: busy || this.why(), sub: 'As good as a bed' }); if (c.k === 'bus') { const n = this.pick(c, { s: -1, i: 1 }); if (n > 0) add('Sit down', () => this.slide(n)); if (!c.by) add('Get behind the wheel', () => this.slide(0), { no: abs(c.v || 0) > .6 ? 'Not while it moves' : '' }); }
   }
   // ---------- the dead outside ----------

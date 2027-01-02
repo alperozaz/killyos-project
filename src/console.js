@@ -97,7 +97,7 @@ export class Console {
   bring(r, t) {
     const { a } = this, { me, net } = a, who = this.friend(t); if (who) { net.to(who.id, { t: 'fetch', x: +me.p.x.toFixed(1), z: +me.p.z.toFixed(1), y: +me.p.y.toFixed(1) }); return this.say(`${who.name} is on the way.`); } if (!t) return this.no('Bring what? A motorcycle or a friend by name.');
     const i = /^#\d+$/.test(t) ? t.slice(1) - 1 : a.bs.findIndex(q => plain(q.n).includes(plain(t))), q = a.bs[i]; if (!q) return this.no(`Nothing to bring by the name ${t}.`); if (q.by || a.riding === q) return this.no('Somebody is on it.'); const at = this.near(1.7, me.yaw, .5); if (!at) return this.no('No room for it here.');
-    Object.assign(q, { x: at[0], z: at[1], y: a.city.floor(at[0], at[1], me.p.y + 1), yaw: me.yaw + PI / 2, v: 0, on: 0, rpm: 0 }); a.sim.s.bikes[i].seen = 1; this.say(`${cap(q.n.replace(/^the /, ''))}, beside him.`); a.save();
+    delete a.sim.s.bikes[i].dn; Object.assign(q, { x: at[0], z: at[1], y: a.city.floor(at[0], at[1], me.p.y + 1), yaw: me.yaw + PI / 2, v: 0, on: 0, rpm: 0 }); a.sim.s.bikes[i].seen = 1; this.say(`${cap(q.n.replace(/^the /, ''))}, beside him.`); a.save();
   }
   friend(t) { const { net } = this.a; if (!net.on || !t) return null; const q = fold(t.replace(/^@/, '')); return [...net.who.values()].find(p => fold(p.name) === q) || (t[0] === '@' ? null : [...net.who.values()].find(p => fold(p.name).startsWith(q))) || null; }
   zombie(r) {

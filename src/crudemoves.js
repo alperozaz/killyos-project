@@ -40,14 +40,20 @@ STANCE.spear = (p, { up = 0, low = 0, eye, pitch = 0, still = 1, t = 0 }) => {
   p.spRY = lerp(p.spRY, -.34, up); p.hipRY = lerp(p.hipRY, -.26, up * still); p.hdRY = lerp(p.hdRY, .56, up); p.spRX = lerp(p.spRX, .14, up); p.hdRX = lerp(p.hdRX, -.10, up); p.spRZ *= 1 - up * .8; p.fLz += .22 * up * still; p.fRz -= .18 * up * still; p.fRp += .24 * up * still; p.fRy += .022 * up * still; p.hipY -= .07 * up * still; both(p, w, g, d, B, e ? .36 : .52);
 };
 // S: [drawn back, home, held, back again], far: how far it goes
-const jab = (p, t, [a, b, c, d], far, E) => {
+const jab = (p, t, [a, b, c, d], far, E, dip = 0) => {
   const x = k(t, 0, 0, a, -1, b, 1, c, .94, d, 0), X = max(0, x), n = max(0, -x); stand(p, 0); p.hipRZ = p.hipX = p.spRZ = 0; p.fLx = .15; p.fRx = .17; p.kL = p.kR = .3; p.fLz = .22 + (.10 + far * .5) * X; p.fLy = .098 + .05 * sin(PI * clamp((t - a) / (b - a))) * far * 2; p.fRz = -.22; p.fRw = .5; p.fRp = .2 + .5 * X; p.fRy = .098 + .02 + .05 * X; p.hipY = -.08 - .05 * X; p.hipZ = -.06 * n + (.14 + far * .35) * X;
   p.hipRY = -.30 - .10 * n + .22 * X; p.spRY = -.36 - .16 * n + .52 * X; p.hdRY = -(p.hipRY + p.spRY) * .92; p.spRX = .12 + .20 * X; p.hdRX = -.10 - .12 * X; p.breath = 0; p.cL = p.cR = .9;
   const e = E ? 1 : 0, B = E ? front(p, E.eye, E.pitch) : { at: [p.hipX, 1.468 + p.hipY, p.hipZ + .02], turn: v => v }; if (E) for (const q of ['spRX', 'spRY', 'hipRY', 'hdRX', 'hdRY', 'hipZ']) p[q] *= .35;
-  const g0 = SP.up[e][0], g = [lerp(g0[0], e ? -.10 : -.11, X), lerp(g0[1], e ? -.17 : -.14, X), g0[2] - .13 * n + (e ? .20 : .34) * X], q = mix(SP.up[e][1], [.05, .035, 1], X); both(p, 1, g, q, B, e ? .36 - .16 * X : .52 - .30 * X);
+  const g0 = SP.up[e][0], g = [lerp(g0[0], e ? -.10 : -.11, X), lerp(g0[1], (e ? -.17 : -.14) - dip * (e ? .03 : .10), X), g0[2] - .13 * n + (e ? .20 : .34) * X], q = mix(SP.up[e][1], [.05, .035 - dip * (e ? .22 : .42), 1], X); both(p, 1, g, q, B, e ? .36 - .16 * X : .52 - .30 * X);
 };
 ANIMS.thrust = { name: 'Spear thrust', dur: .66, prop: 'spear', ev: [[.14, 'swish'], [.24, 'hit']], f: (p, t, E) => jab(p, t, [.13, .24, .31, .66], .12, E) };
 ANIMS.lance = { name: 'Lunge with the spear', dur: .98, prop: 'spear', ev: [[.24, 'whoosh'], [.37, 'hit']], f: (p, t, E) => jab(p, t, [.22, .37, .50, .98], .34, E) };
+ANIMS.low = { name: 'Spear, at the legs', dur: .70, prop: 'spear', ev: [[.15, 'swish'], [.26, 'hit']], f: (p, t, E) => jab(p, t, [.14, .26, .33, .70], .18, E, 1) };
+// the shaft comes round with the whole body behind it
+ANIMS.sweep = { name: 'Sweep with the shaft', dur: 1.0, prop: 'spear', ev: [[.32, 'whoosh'], [.44, 'hit']], f: (p, t, E) => {
+  const S = [.30, .44, .60, 1.0], [a, b, c, d] = S, e = E ? 1 : 0, r = k(t, 0, .2, a, -1.45, b, .10, c, 1.15, d, .2), l = k(t, 0, 0, a * .8, 1, c, 1, d, 0), x = k(t, a, 0, b, 1, c, 1, d, 0), g0 = SP.up[e][0], P = e ? [[-.24, -.20, .22], [-.20, -.20, .36], [-.10, -.24, .34]] : [[-.26, -.16, .04], [-.20, -.20, .28], [-.06, -.24, .24]]; stand(p, 0); p.hipRZ = p.hipX = p.spRZ = p.breath = 0; p.fLx = .16; p.fRx = .17; p.kL = p.kR = .3; p.fLz = .20 + .12 * x; p.fRz = -.22; p.fRw = .5; p.fRp = .2 + .4 * x; p.fRy = .12 + .04 * x; p.hipY = -.09 - .03 * x; p.hipZ = .08 * x;
+  const u = E ? .4 : 1; p.hipRY = k(t, 0, -.26, a, -.62, b, .05, c, .40, d, -.26) * u; p.spRY = k(t, 0, -.34, a, -.60, b, .12, c, .52, d, -.34) * u; p.hdRY = -(p.hipRY + p.spRY) * .9; p.spRX = .16 * u; p.hdRX = -.08; p.cL = p.cR = .9; const B = E ? front(p, E.eye, E.pitch) : { at: [p.hipX, 1.468 + p.hipY, p.hipZ + .02], turn: v => v }; both(p, 1, [0, 1, 2].map(i => k(t, 0, g0[i], a, P[0][i], b, P[1][i], c, P[2][i], d, g0[i])), mix(SP.up[e][1], [sin(r), .03, cos(r)], l), B, e ? .34 : .46);
+} };
 // over the shoulder, the point at the mark. w: how far it is up
 const hurl = (r, lift = 0) => norm([.10, sin(r) + lift, cos(r)]);
 STANCE.hurl = (p, w, eye, pitch = 0, t = 0) => {

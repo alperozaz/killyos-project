@@ -56,7 +56,10 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/horde.js`, `src/nav.js` | Hearing, sight, states, and who a noise fetches; path fields that weigh walls by strength |
 | `src/eyes.js` | First-person view: where the eyes are, mouse look, sky, haze |
 | `src/guns.js`, `src/aim.js` | Pistol, shotgun, hunting rifle and army rifle: aim, spread, loading, jams; what the crosshair is really on |
-| `src/strum.js` | The guitar: taken along, played anywhere, hung back |
+| `src/strum.js`, `src/tunes.js` | The guitar: taken along, played anywhere, hung back; the four pieces, how well he plays them, and the strings |
+| `src/moves.js`, `src/stealth.js` | Every blow, kick and punch and which follows which, side-steps; kills from behind and the boot on a head |
+| `src/matter.js` | What things are made of, and how that sounds when they touch |
+| `src/bail.js` | Getting out of something that moves: a step, a run, a roll or a fall, and where the vehicle goes without him |
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
 | `src/carry.js` | Things carried by hand: jerrycans, water cans, crates, tyres and weapons left on the ground. Lifting, pouring, tying onto a motorcycle, being knocked over |
 | `src/drive.js` | Driving: what is wrong with a car and what puts it right, keys and hot-wiring, how each kind goes, crashes, the dead at the windows |
@@ -123,9 +126,10 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | --- | --- | --- |
 | WASD move, Shift run, C sneak, hold C to lie down and crawl | W throttle, with Shift through the gears to full speed, S brake (and reverse in a car), A and D steer, Space on the move handbrake | T first person, and back |
 | Click what glows to go and use it. Click elsewhere: strike, punch or fire. V shove | Standing still, Space starts and stops the engine; without a key, hold it to hot-wire a car. L lights | Q and E turn the view, or lean in first person |
+| F behind somebody who has not noticed him: throat or neck. Strike at one on the ground: his boot on its head | | |
 | Y: shout "Hey!" | Y: the horn, for as long as it is held; the bell on a bicycle. The battery has to have something in it | |
 | U: lock or unlock the closest vehicle he has the key to | U: the same from the seat | |
-| Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running | | J skills, N note to the developer |
+| Space: jump. Close to a low wall, fence or railing: over it and straight on, walking or running. With the weapon up and a direction: a quick side-step | F gets out, at any speed (see Jumping out) | J skills, N note to the developer |
 | Right click what glows, or hold F next to it: a list of everything he can do with it. On a touch screen hold a finger on it, or hold Use | F get off. On a bicycle or board Space jumps, and E, Q and C do tricks | M map, I bag, H health, B build |
 | Bow and slingshot: hold the button to draw, let go to shoot. R lets the string down, or changes the arrow | | |
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
@@ -163,13 +167,20 @@ Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, a
 
 ## Skills
 
-There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, archery, throwing, driving, riding, cycling, skateboarding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
+There are no points to spend. He gets better at whatever he does: running, swimming, climbing, carrying, sneaking, fists, clubs, blades, shooting, archery, throwing, driving, riding, cycling, skateboarding, rowing, mechanics, carpentry, making things, cooking, first aid, breaking in, playing the guitar and growing food. Early progress shows soon and the last stretch is long. J shows how far each one is and what it does. The figures are in the table in `src/skills.js`.
 
 ## Weapons and equipment
 
 Eighteen things to strike with and thirteen to fire, on top of the ones he starts out with, each with its own weight, reach, noise and ammunition; the tables are in `src/armoury.js`. Kitchens have knives, cleavers, pans and tin openers, bedrooms and wardrobes now and then a bat, sheds and workshops hammers, hatchets, shovels and pipes. Here and there a sword hangs on a living-room wall, or a gun rack. The MP5, the G3, the AK-47 and the two MPT rifles go on firing for as long as the button is held.
 
 The gendarmerie and the army have what belongs to them: weapon racks and ammunition crates, bulletproof vests, helmets, uniforms, berets, hand grenades, stun and smoke grenades. Dead policemen and soldiers carry some of it on them, and wear the vest that makes them harder to bring down. A vest stops most bites to the chest and sides and some to the shoulders, a helmet most of those to the head.
+
+## Close combat
+
+- **Blows follow on from each other.** With each kind of weapon, and with bare hands, he has a run of different moves: across, back, down, a thrust, a kick; jabs, hooks, an elbow, a knee. What comes next depends on what came before, how far off the other one is and whether he runs at them. He takes a step in when they are just out of reach.
+- **Side-step.** With the weapon up, Space and a direction takes him out of the way. It costs breath.
+- **From behind.** Walk or sneak up to one of the dead, or to a bandit, who has not noticed him, and F offers it. With a blade on him he cuts the throat, with empty hands he breaks the neck. It is quiet: others close by may still see it.
+- **On the ground.** Whoever lies there gets the boot, on the head.
 
 ## Weapons he makes himself
 
@@ -274,7 +285,7 @@ The boxes in a building go by the number of the piece of furniture, so a place m
 
 What worked in the garage works in every building. He sleeps in beds, sits on sofas and chairs, eats at tables, reads from bookshelves, plays a guitar he finds, listens to a radio, washes in a bath, cooks on a stove that still has gas (see Cooking), and lights a wood stove that warms the room. The gas bottle under a hob comes off with a screwdriver and fits any other kitchen. Cupboards keep what he puts in them, and work done in the same place uses it. Front doors shut, and take up to three boards; the dead have to break them down.
 
-A guitar, from the garage or from a house, can be taken along (right click, *Take it along*). It is worn at a shoulder, place 1 or 2, and does not fit the bag. With it in hand a click plays it, standing or sitting, wherever he is; it lifts his mood and is heard 9 m off. Tab raises it instead, and a click swings it: it hits hard and does not last. It can be put back on any stand that is missing one.
+A guitar, from the garage or from a house, can be taken along (right click, *Take it along*). It is worn at a shoulder, place 1 or 2, and does not fit the bag. With it in hand a click plays it, sitting, standing or walking about; running or jumping ends it. There are four pieces: *Night Watch*, slow and picked; *Coast Road*, strummed; *Poyraz*, a fast dance in seven as they have along the Black Sea; and *Empty Tank Blues*. Another click goes on to the next. Playing is a skill. A beginner is slow, loses the beat, hits wrong strings and hunts for the next chord; with practice it gets even and clean, then the tune comes in on top of the chords, and in the end small turns of his own. It lifts his mood, more so the better he is, and that of friends who stand by: they hear what he plays. It is heard 9 m off. Tab raises it instead, and a click swings it: it hits hard and does not last. It can be put back on any stand that is missing one.
 
 ## Cooking
 
@@ -353,10 +364,20 @@ The noise is made where the thing lands, so the dead go there, and those who hav
 
 - **Up on the bed of a pickup or a truck.** "Climb up" at the tailgate, with a right click or by holding F. Four people fit on a pickup, six on a truck, round whatever is loaded, and it works whether somebody drives or it stands still. He stays on his own feet up there: he walks about, shoots, swings, throws, reloads, bandages and eats as he does on the ground.
   - Space sits him down, C crouches. Standing up in a fast bend he is pushed about and his aim suffers. Low down he is steady.
-  - F gets him down when it stands still. Hold F for the list: jump off at speed (it hurts), open the bag with what lies on the bed, or lie down on a bedroll.
+  - F gets him down, at any speed (see Jumping out). Hold F for the list: open the bag with what lies on the bed, or lie down on a bedroll.
   - It is no shelter. He gets rained on, the wind chills him, and the dead can grab his legs when it goes slowly. In the middle of the bed he is harder to reach than at the edge.
 
 `src/seats.js` and `src/bed.js` do all of this.
+
+### Jumping out
+
+Nobody has to stop first. F gets him out of a car, a van or a bus, off a motorcycle, a bicycle, a skateboard or a truck bed while it moves, as driver or passenger. What becomes of him depends on the speed:
+
+- up to about 8 km/h he simply steps out
+- up to about 20 km/h he runs a few steps, or rolls over the shoulder and is up again
+- faster than that he tumbles. The faster it goes, the likelier he is badly hurt; from about 50 km/h it is serious, and at full speed it can kill him. Above 29 km/h F asks first, and a second tap does it.
+
+Grass, sand and snow are kinder than asphalt, water kinder still. Thick clothes and a helmet help, and so does being good at climbing and jumping. The vehicle goes on without him: a car rolls until it stops or hits something, a motorcycle wobbles, falls over and slides, and whoever sits behind is thrown as well. It lies there until somebody stands it up, and may have taken harm. Whatever a runaway hits is hit.
 
 ### Driving: gears, brakes, springs and grip
 
@@ -430,7 +451,7 @@ They need no fuel and make next to no noise: a bicycle is heard a few metres off
 | S or W again, high in the air | | backflip, frontflip |
 | C | manual, a grab in the air | wheelie, no hands in the air |
 
-Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood.
+Strike does a trick too, so a touch screen has everything. Landed tricks are named and scored, one after another counts for more, and the best run is remembered. What is not finished when he lands throws him off: scrapes, a sore head without a helmet, and the thing slides on without him. Cycling and Skateboarding are skills of their own. Both lift the mood. The better he rides, the further back a wheelie goes: a hand's breadth for a beginner, nearly upright for a master, and it earns more.
 
 A skateboard can hang at his side, in place 3 or 4, in a loop on the belt. With the board in his hand, 3 or 4 hangs it in a free place; the same key takes it in hand again, ready to ride. It can also be dragged there from the ground, a car boot or his hand, and the right-click menu of a board on the ground has it too. Both hands stay free, others see the board on him, and it stays on his body when he dies. It does not fit the bag or a cupboard.
 
@@ -496,6 +517,8 @@ Map data © OpenStreetMap contributors (ODbL) and Overture Maps Foundation. Heig
 ## Sounds
 
 `sfx/` holds recordings made with ElevenLabs (elevenlabs.io) on its free plan: voices of the dead, blows, grunts, footsteps, guns, doors, gates, glass, the shutter, fences, car alarm, hammer, axe and falling trees so far. As its help page has it, that plan asks for a visible credit, which the opening screen carries, and does not cover commercial use. Everything else is synthesised in `audio.js`, thunder and dripping water too.
+
+Things sound like what they are made of. A guitar swung at a head rings all its strings, a frying pan is a bell, a bat knocks, a blade sings, a car door drums. It goes for what is hit as well, for what is dropped, thrown or set down, for cupboards and drawers, and for cartridge cases.
 
 Every sound that has a place is heard from there: `snd.by(thing).play(...)` for one sound, `snd.put(place, () => ...)` for several, and everything that goes through `near()` in `main.js`. `ears.js` turns the place into left and right, and into how much a wall, another floor or the distance takes away. Without a place a sound is his own. Halls, the garage and stairwells echo. Weather and the voices of the hour go through a volume of their own (`amb`), which drops when one of the dead is near; the dead themselves are never muffled below what can be heard.
 

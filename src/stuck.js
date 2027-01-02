@@ -75,7 +75,7 @@ export class Mire {
   update(dt) {
     const { a } = this, { drive, me } = a; this.shove(dt); if (me.mud) me.mud = max(0, me.mud - dt * (a.sim.s.wet > .5 ? .03 : .0012)); for (const c of drive.list) if (c.by && c.by !== a.net.id) this.follow(c, dt, 0);
     // what somebody else has moved a little way comes there smoothly
-    for (const c of drive.list) { const t = c.to; if (!t) continue; if (c.by || drive.at === c || this.led(c)) { c.to = null; continue; } const k = 1 - Math.exp(-dt * 3.2), X = c.x, Z = c.z; c.x = lerp(c.x, t.x, k); c.z = lerp(c.z, t.z, k); c.yaw += wrap(t.yaw - c.yaw) * k; c.roll = (c.roll || 0) + ((c.x - X) * sin(c.yaw) + (c.z - Z) * cos(c.yaw)) / body(c.k).r; if (hypot(t.x - c.x, t.z - c.z) < .012) { Object.assign(c, { x: t.x, z: t.z, yaw: t.yaw, y: t.y }); c.to = null; } drive.rest(c, min(dt, .1)); }
+    for (const c of drive.list) { const t = c.to; if (!t) continue; if (c.by || c.go || drive.at === c || this.led(c)) { c.to = null; continue; } const k = 1 - Math.exp(-dt * (c.auto.rl ? 7 : 3.2)), X = c.x, Z = c.z; c.x = lerp(c.x, t.x, k); c.z = lerp(c.z, t.z, k); c.yaw += wrap(t.yaw - c.yaw) * k; c.roll = (c.roll || 0) + ((c.x - X) * sin(c.yaw) + (c.z - Z) * cos(c.yaw)) / body(c.k).r; if (hypot(t.x - c.x, t.z - c.z) < .012) { Object.assign(c, { x: t.x, z: t.z, yaw: t.yaw, y: t.y }); c.to = null; } drive.rest(c, min(dt, .1)); }
     if (this.tie) { const c = this.car(this.tie.id), P = c && this.point(c, this.tie.e); if (!c || c.by || me.dead || !a.sim.n('towrope') || hypot(P[0] - me.p.x, P[2] - me.p.z) > 11) { this.tie = null; a.toast('He lets the rope go and rolls it up.'); } } this.draw();
   }
   draw() {
