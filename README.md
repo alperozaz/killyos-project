@@ -179,7 +179,7 @@ Shirt, trousers and shoes come off like everything else he wears, down to his un
 Skills, patches and what he knows of the map stay with him.
 
 ## Lying down
-Crouched he is silent at just under a metre a second. With Shift he hurries, still low, at about 2.4: faster than he walks, slower than he runs. That costs some stamina and makes less than half the noise of running, and the dead notice him a little sooner than when he creeps.
+Crouched he is silent at just under a metre a second. With Shift he hurries, still low, at about 2.4: faster than he walks, slower than he runs. That costs some stamina and makes less than half the noise of running, and the dead notice him a little sooner than when he creeps. When he has run himself out he stands bent over, hands on his knees, until he has his breath back; a step breaks it off.
 
 Hold C and he goes down flat; a tap of C or Space brings him back to a crouch, and holding C again stands him up. He crawls about half a metre a second, one metre with Shift. The dead notice him from under 3 m instead of 8, his shots stray less, and he makes no sound unless he hurries. With a club or bare hands he gets up first. Not with something in his arms, not in water, and not where there is no room for his length.
 
