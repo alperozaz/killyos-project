@@ -101,6 +101,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/bed.js` | Riding on the open bed of a pickup or a truck, and fighting from there |
 | `src/restock.js` | Loot that comes back after a game week, and what stays |
 | `src/fallen.js` | The body he leaves: getting up, walking about with his things, being put down and emptied |
+| `src/guard.js` | Keeps the picture going: a frame that fails is written down and drawn all the same, he is taken out of whatever has got stuck, and only after that is the page asked to load again |
 | `src/ward.js`, `src/notes.js` | The hospitals, their beds and what survives a death (`tools/beds.js` works the beds out again); the note box and where each note was written |
 | `src/fight.js`, `src/yard.js`, `src/fx.js` | Weapons and wounds; gates, fires, crops, trees, looting; blood, splinters, flames |
 | `src/sim.js` | Needs, health, wounds, inventory, every motorcycle's condition, repair jobs, recipes, start-up faults, save migration |
@@ -254,7 +255,7 @@ With friends, everybody sees the same people and can give them jobs. In the cons
 
 ## Notes to the developer
 
-N opens a box for what should be fixed or added. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.
+N opens a box for what should be fixed or added. If something went wrong in the game before that, what it was goes along with the note; nothing is sent by itself. The place goes along with the note: building and floor or the nearest shop, street, coordinates, what he was doing and what he was looking at. On the claude.ai page the owner's notes, and those of people who may edit it, go into the page's own store, which only its owner can read. On a server of one's own they are kept in `notes.json` and `notes.txt` in the data folder. Anywhere else they stay in the browser. "Copy all notes" puts them on the clipboard.
 
 ## Noise
 
