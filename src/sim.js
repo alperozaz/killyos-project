@@ -95,7 +95,7 @@ const KIT = { plank: 18, nails: 70, sheet: 4, scrap: 8, barb: 4, tin: 4, rag: 4,
 // everything the zombie update added, for new games and old saves alike
 function equip(s) {
   if (s.hp !== undefined) return belongings(s); for (const k in KIT) s.inv[k] = (s.inv[k] || 0) + KIT[k];
-  return belongings(Object.assign(s, { hp: 1, wounds: [], meds: 0, hand: s.inv.bat ? 'bat' : 'wrench', edge: {}, mag: {}, base: yardFence(), shut: { hp: 600, open: 1 }, gen: { on: 0, fuel: 6 }, z: { kills: 0 }, zs: [], felled: [], wrecks: {}, loot: {}, born: s.day }));
+  return belongings(Object.assign(s, { hp: 1, wounds: [], meds: 0, hand: s.inv.bat ? 'bat' : 'wrench', edge: {}, mag: {}, base: yardFence(), shut: { hp: 600, open: 1 }, gen: { on: 0, fuel: 6 }, z: { kills: 0 }, zs: [], felled: [], wrecks: {}, loot: { ...s.loot }, born: s.day }));
 }
 // weapons used to be numbers in the bag and the fuel a number of litres. Now each hangs somewhere and stands somewhere
 function belongings(s) {
@@ -117,7 +117,8 @@ function pack(s) {
 const base = m => m === 'vtwin' ? vtwin() : { ...alpx(), model: m };
 const alpx = () => ({ model: 'alpx', cfg: null, prog: {}, fuel: 6.2, pos: null, cond: { frame: .93, engine: .82, plugs: .78, carb: .84, battery: .80, chain: .58, exhaust: .84, tank: .90, seat: .90, shocks: .86, rearWheel: .84, frontWheel: .80, forks: .84, bars: .92, headlight: .92, brakes: .62, fenders: .86, taillight: .94 } });
 const vtwin = () => ({ model: 'vtwin', cfg: null, prog: {}, fuel: 1.6, pos: null, cond: { frame: .62, engine: .42, plugs: .1, carb: .15, battery: .1, chain: .12, exhaust: .55, tank: .55, seat: .6, shocks: .5, rearWheel: .55, frontWheel: .06, forks: .55, bars: .6, headlight: .1, brakes: .35, fenders: .5, taillight: .5 } });
-export const fresh = () => equip({ plans: NEWLY(),
+// even, loot['%']: nothing in it stands at the heights houses once had (relief.js)
+export const fresh = () => equip({ plans: NEWLY(), even: 2, loot: { '%': [1] },
   v: 1, day: 19, min: 17 * 60 + 10, needs: { hunger: .38, thirst: .33, tired: .22, exertion: 0, boredom: .42, sad: .2, stress: .34, pain: 0 },
   map: 1, inv: { beans: 4, peaches: 2, beer: 3, coffee: 2, ...STOCK, rubber: 2, glue: 2, card: 2, wire: 4, tape: 2, plank: 8, nails: 34 }, water: 14, boards: { winL: 0, winR: 0 },
   bikes: [alpx(), vtwin()].map(r => ({ ...r, seen: 1 })), cur: 0, tools: { wear: 0 }, skills: {},

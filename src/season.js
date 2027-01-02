@@ -53,3 +53,5 @@ export function leafy(m, evergreen) {
 }
 // and the shadow of the same tree
 export function leafShade(m) { m.onBeforeCompile = s => { s.uniforms.q = LOOKS.q; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tn;\n' + LEAF).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FALLEN); }; m.customProgramCacheKey = () => 'leafshade'; return m; }
+// the building he is in: a hill between it and the camera, and what grows on it, is left out where it would hide the floor he is on. vp: the spot as the camera sees it
+export const PIT = '\nuniform vec4 pit,pitR;void inPit(vec3 vp){if(pitR.x>0.){vec3 wp=(inverse(viewMatrix)*vec4(vp,1.)).xyz;if(wp.y>pitR.z+.04){vec3 cd=isOrthographic?-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):normalize(wp-cameraPosition);if(cd.y<-.05){vec3 h=wp+cd*((pitR.z-wp.y)/cd.y);vec2 q=h.xz-pit.xy,e=vec2(dot(q,vec2(pit.w,-pit.z)),dot(q,pit.zw));vec2 m=abs(e)-pitR.xy;if(m.x<0.&&m.y<0.)discard;}}}}\n';

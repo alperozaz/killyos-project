@@ -80,6 +80,7 @@ import { Dirt } from './dirt.js';
 import { Mire } from './stuck.js';
 import { CRAWL, LOCK } from './drive.js';
 import { Restock } from './restock.js';
+import { Relief } from './relief.js';
 import { Wheel } from './wheel.js';
 import { Emotes, grounded, slope } from './emotes.js';
 import { Sight } from './sight.js';
@@ -153,6 +154,7 @@ function landed(q, d) { const t = q.air, c = sim.bk.cond; if (d > 1.2) { snd.pla
 const nearest = () => bs.map((q, i) => [Math.hypot(q.x - me.p.x, q.z - me.p.z), i]).sort((p, q) => p[0] - q[0])[0];
 const revert = () => { if (draft) { draft = null; bike.apply(bike.real); } };
 const view = { yaw: PI / 4, goal: PI / 4, pitch: .6155, pg: .6155, h: 7.2, hg: 7.2, c: new THREE.Vector3(), mode: 'title' };
+if (saved?.pos) new Relief({ city }).own(PLACE, sim.s);
 if (saved?.pos || !home0 && !saved) { [me.p.x, me.p.z, me.yaw] = PLACE; me.p.y = PLACE[3] ?? floorAt(PLACE[0], PLACE[1], 1e9); }
 // houses have been moved off the streets since some saves were made
 // the house he is in is worked out before anything else, or its walls would push him out of it
@@ -189,7 +191,7 @@ const horde = app.horde = new Horde(app, {
 }, coarse_() ? 14 : 24);
 function coarse_() { return matchMedia('(pointer:coarse)').matches; }
 const wake = () => { if (me.act?.kind === 'sleep') cancel(); };
-const loot = app.loot = new Loot(app), restock = app.restock = new Restock(app), tracks = app.tracks = new Tracks(app), cars = app.cars = new Cars(app), drive = app.drive = new Drive(app), workshop = app.workshop = new Workshop(app), reach = app.reach = new Reach(app), choose = app.choose = new Choose(app), dress = app.dress = new Dress(app), weather = app.weather = new Weather(app), uses = app.uses = new Uses(app), strum = app.strum = new Strum(app), rooms_ = app.renew = new Renew(app), toss = app.toss = new Toss(app, scene), spares = app.spares = new Spares(app), joiner = app.joiner = new Joiner(app), estate = app.estate = new Estate(app);
+const loot = app.loot = new Loot(app), restock = app.restock = new Restock(app), relief = app.relief = new Relief(app), tracks = app.tracks = new Tracks(app), cars = app.cars = new Cars(app), drive = app.drive = new Drive(app), workshop = app.workshop = new Workshop(app), reach = app.reach = new Reach(app), choose = app.choose = new Choose(app), dress = app.dress = new Dress(app), weather = app.weather = new Weather(app), uses = app.uses = new Uses(app), strum = app.strum = new Strum(app), rooms_ = app.renew = new Renew(app), toss = app.toss = new Toss(app, scene), spares = app.spares = new Spares(app), joiner = app.joiner = new Joiner(app), estate = app.estate = new Estate(app);
 const bows = app.bows = new Bows(app, scene), bench = app.bench = new Bench(app), kitchen = app.kitchen = new Kitchen(app);
 const prone = app.prone = new Prone(app), eyes = app.eyes = new Eyes(app, $('view')), guns = app.guns = new Guns(app), fight = app.fight = new Fight(app), stealth = app.stealth = new Stealth(app), matter = app.matter = new Matter(app), builder = app.builder = new Builder(app), yard = app.yard = new Yard(app), arms = app.arms = new Arms(app), carry = app.carry = new Carry(app), notes = app.notes = new Notes(app), leap = app.leap = new Leap(app), swim = app.swim = new Swim(app, scene), boat = app.boat = new Boat(app, scene), gaze = app.gaze = new Gaze(app), roll = app.roll = new Roll(app), con = app.con = new Console(app), death = app.death = new Death(app);
 // how things sound from where he is, light in the air, and the animals and voices of the town
@@ -590,7 +592,7 @@ function step(dt) {
     if (net.on && me.mode !== 'ride') bs.forEach((w, i) => { if (w.on && (!q.on || vol(w) > v)) { q = w; v = vol(w); n = i; } }); if (c && !(net.on && q.on && v > c[1])) snd.engine(1, c[0].rpm * .62, c[0].thr * .8, 'car', 0, c[1]); else snd.engine(q.on, q.rpm * q.R.rev, q.thr, (bikes[n] || bike).cfg.exhaust, q.R.plugs === 1, v); { const e = c && !(net.on && q.on && v > c[1]) ? c[0] : q; ears.motor = e === drive.at || e === b && me.mode === 'ride' ? null : e; } } snd.drive(me.mode === 'ride' ? abs(b.v) : me.mode === 'roll' ? roll.chain || 0 : 0, me.mode === 'roll' ? .05 : 1 - max(0, sim.bk.cond.chain));
   if (net.on || panel !== 'viewer' && panel !== 'opts') {
     // together, the clock is the server's: the night goes by fast once everybody sleeps, and until then he only rests quicker than he would awake
-    const h = dt / 60 * (act !== 'sleep' ? PACE * prefs.day : !net.on ? 90 : net.rate > 1 ? net.rate : 12), was = sim.s.min; sim.tick(h, act); if (net.on) net.time(dt); const H = net.on ? net.keeper ? dt / 60 * net.rate : 0 : h; if (H) { yard.tick(H); rooms.tick(H); estate.tick(H); settlers.tick(); } restock.update(dt, H); if (was < 360 && sim.s.min >= 360) { keep(); { const S = seasonOf(sim.s.day); if (S.d === 1) toast(`Day ${sim.s.day}. The first day of ${S.n}.${TURNS[S.i]}`); else if (act !== 'sleep') toast(`Morning. Day ${sim.s.day}.${S.left === 1 ? ` ${S.next[0].toUpperCase()}${S.next.slice(1)} begins tomorrow.` : ''}`); } }
+    const h = dt / 60 * (act !== 'sleep' ? PACE * prefs.day : !net.on ? 90 : net.rate > 1 ? net.rate : 12), was = sim.s.min; sim.tick(h, act); if (net.on) net.time(dt); const H = net.on ? net.keeper ? dt / 60 * net.rate : 0 : h; if (H) { yard.tick(H); rooms.tick(H); estate.tick(H); settlers.tick(); } restock.update(dt, H); relief.update(dt); if (was < 360 && sim.s.min >= 360) { keep(); { const S = seasonOf(sim.s.day); if (S.d === 1) toast(`Day ${sim.s.day}. The first day of ${S.n}.${TURNS[S.i]}`); else if (act !== 'sleep') toast(`Morning. Day ${sim.s.day}.${S.left === 1 ? ` ${S.next[0].toUpperCase()}${S.next.slice(1)} begins tomorrow.` : ''}`); } }
     if (sim.s.gen.on && net.first(5.6, .4) && (genT -= dt * (act === 'sleep' ? 12 : 1)) < 0) { genT = 3; horde.noise(5.6, .4, 16, .035, 'generator'); } if (radio && net.first(radio.x, radio.z) && (radT -= dt) < 0) { radT = 3; horde.noise(radio.x, radio.z, 6, 0, 'radio'); } if (base.fires?.some(f => Math.hypot(f.x - me.p.x, f.z - me.p.z) < 3.2) || estate.heat(me.p) || rooms.near(me.p) || app.bandits.warm) { sim.add('sad', -dt / HOUR * .2); sim.add('boredom', -dt / HOUR * .3); sim.add('stress', -dt / HOUR * .2); }
     const T = horde.threat || 0; if (T > 0) sim.add('stress', dt * .004 * T); if ((dread -= dt * (1 + T)) < 0 && (T > .35 || sim.s.hp < .3)) { dread = 1.05; snd.play('heart', max(T * .8, sim.s.hp < .3 ? .9 : 0)); } if (sim.s.hp <= 0) die();
   } hit.clear();

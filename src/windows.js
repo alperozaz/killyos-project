@@ -33,6 +33,8 @@ export function glaze(s, seg) {
 }
 // an ordinary window, not the shopfront
 const dom = (s, p) => s.k === 'home' || !!p.F;
+// more than this from the ground up to the floor inside, and the sill is out of reach
+const HIGH = 1.5;
 const blind = W => W.c && W.k || W.b > 2;
 export class Windows {
   constructor(a, city) { Object.assign(this, { a, c: city, bl: new Map(), fresh: new Map(), ver: 0 }); city.windowed = s => this.sync(s); }
@@ -53,6 +55,8 @@ export class Windows {
   gone(W) { return W.g > 0 || W.o; }
   passable(p, W) { return this.gone(W) && !W.b && !p.iron; }
   // where one stands on either side of it. in: the nearest bit of floor
+  // how far the floor inside lies above the ground outside it
+  above(s, p) { if (p.hi_ === undefined) { const [x, z] = this.outer(s, p); p.hi_ = s.y - this.c.land(x, z); } return p.hi_; }
   outer(s, p) { return wallAt(s, p, p.u, -.62 - (p.F?.ins || 0)); }
   inner(s, p) { const R = this.a.rooms; if (p.fit !== s.fit) { p.fit = s.fit; const G = R.grid(s), k = R.cell(s, G, ...toLocal(s, ...wallAt(s, p, p.u, .5)), 1.9); p.in = k < 0 ? null : toWorld(s, ...R.mid(s, G, k)); } return p.in; }
   // the way in (or out) one of the dead picks: the door, or whichever window gives soonest. null: the door
@@ -62,7 +66,7 @@ export class Windows {
   pick(q, tx, tz, ty) {
     const { c } = this, s0 = c.room(q.x, q.z, .05, q.g), s1 = c.room(tx, tz, .05, ty); if (s0 === s1 || s0 && s1 || s0?.base) return null; const s = root(s0 || s1), [u, v] = toLocal(s, q.x, q.z), out = !s0, d = this.a.rooms.door(s), was = q.ent?.o, near = p => { const w = this.inner(s, p); if (!w || out) return w; const [a, b] = wallOf(s, p, w[0], w[1]); return abs(a - p.u) < .9 && b < 1.3; };
     if (out && (abs(s.mx - q.x) > s.mr + 2.4 || abs(s.mz - q.z) > s.mr + 2.4)) return null; let best = abs(u - s.u) + (out ? max(0, v) : max(0, v - 1)) + (s.shut ? 7 + d.b * 7 : 0), hit = null;
-    for (const p of this.of(s)) { if (p.iron) continue; const [a, b] = wallOf(s, p, q.x, q.z), o = b + (p.F?.ins || 0); if (out && (o > 0 || o < -2.4)) continue; const W = this.at(s, p.i), n = abs(a - p.u) + (out ? 0 : max(1, b)) + (this.gone(W) ? 2.6 : 9) + W.b * 7 - (was?.p.i === p.i ? 2.5 : 0); if (n < best && near(p)) { best = n; hit = p; } }
+    for (const p of this.of(s)) { if (p.iron || this.above(s, p) > HIGH) continue; const [a, b] = wallOf(s, p, q.x, q.z), o = b + (p.F?.ins || 0); if (out && (o > 0 || o < -2.4)) continue; const W = this.at(s, p.i), n = abs(a - p.u) + (out ? 0 : max(1, b)) + (this.gone(W) ? 2.6 : 9) + W.b * 7 - (was?.p.i === p.i ? 2.5 : 0); if (n < best && near(p)) { best = n; hit = p; } }
     if (!hit) return null; const O = this.outer(s, hit), I = this.inner(s, hit); return { s, p: hit, out, from: out ? O : I, to: out ? I : O };
   }
   // the same shape as a piece of the yard's walls, for them to beat on
@@ -91,7 +95,7 @@ export class Windows {
   // ---------- what he can do with one ----------
   inn(s) { const { p } = this.a.me; return this.c.room(p.x, p.z, .05, p.y) === s; }
   name(s, p) { const W = this.at(s, p.i), t = dom(s, p) ? 'Window' : 'Shop window'; return `${t}${W.b ? `, ${W.b} board${W.b > 1 ? 's' : ''} up` : W.g ? ', broken' : W.o ? ', open' : ''}`; }
-  label(s, p) { const W = this.at(s, p.i), inn = this.inn(s); if (inn && W.k) return W.c ? 'Open the curtains' : 'Draw the curtains'; if (this.passable(p, W)) return inn ? s.lv ? 'Climb out and drop to the ground' : 'Climb out of the window' : 'Climb in through the window'; return this.name(s, p); }
+  label(s, p) { const W = this.at(s, p.i), inn = this.inn(s); if (inn && W.k) return W.c ? 'Open the curtains' : 'Draw the curtains'; if (this.passable(p, W)) return inn ? this.above(s, p) > 1.6 ? 'Climb out and drop to the ground' : 'Climb out of the window' : this.above(s, p) > HIGH ? this.name(s, p) : 'Climb in through the window'; return this.name(s, p); }
   // a window he stands at, for the use key
   spot(s, u, v, put) {
     if (s.rects && (abs(u) > s.w / 2 + 1.8 || v < -1.8 || v > s.d + 1.8)) return; let inn; for (const p of this.of(s)) { const F = p.F, [a, b] = !F ? [u, v] : F.a === 'u' ? [u, (F.c - v) * F.o] : [v, (F.c - u) * F.o], o = b < 0 ? min(0, b + (F?.ins || 0)) : b; if (a < p.a - .1 || a > p.b + .1 || o > .95 || o < -.95) continue; if ((inn ??= this.inn(s)) !== b > 0) continue; put(abs(o) + .42, { id: 'pane', s, p, label: this.label(s, p) }); return; }
@@ -100,11 +104,11 @@ export class Windows {
   cost(s, p) { return { plank: p.n, nails: 4 * p.n }; }
   cloths(p) { return max(1, round(p.w / 2.2)); }
   choices({ s, p }, add) {
-    const { a } = this, { sim } = a, W = this.at(s, p.i), inn = this.inn(s), go = (how, x) => () => this.act(s, p, how, x), need = c => sim.has(c) ? '' : `Needs ${listed(c)}`, B = this.cost(s, p), m = this.cloths(p), home = dom(s, p), high = (s.lv || 0) > 1, crow = sim.worn('crowbar') ? '' : sim.owns('crowbar') ? 'The crowbar hangs on the wall at home' : 'Needs a crowbar', out = 'Only from the inside', cloth = W.k === 2 ? 'the sheet' : 'the curtains';
+    const { a } = this, { sim } = a, W = this.at(s, p.i), inn = this.inn(s), go = (how, x) => () => this.act(s, p, how, x), need = c => sim.has(c) ? '' : `Needs ${listed(c)}`, B = this.cost(s, p), m = this.cloths(p), home = dom(s, p), up = this.above(s, p), high = inn ? up > 4.6 : up > HIGH, crow = sim.worn('crowbar') ? '' : sim.owns('crowbar') ? 'The crowbar hangs on the wall at home' : 'Needs a crowbar', out = 'Only from the inside', cloth = W.k === 2 ? 'the sheet' : 'the curtains';
     if (W.k) { add(W.c ? `Open ${cloth}` : `Draw ${cloth}`, go('draw'), { sub: W.c ? '' : 'Nobody sees in, and he cannot see out', no: inn ? '' : out }); if (inn && blind(W) && W.b < 3) add('Peek out past the edge', go('peek'), { sub: 'As long as he stands there' }); add(`Take ${cloth} down`, go('down'), { sub: `Gives ${listed({ [W.k === 2 ? 'linen' : 'curtain']: m })}. Cloth for a bag or for rags`, no: inn ? '' : out }); }
     else { const N = home ? {} : { nails: 2 * m }; let n = 0; for (const [k, t] of [['curtain', 'Hang curtains'], ['linen', 'Nail a bed sheet over it']]) if (sim.n(k)) { n = 1; const c = { [k]: m, ...N, ...(k === 'linen' ? { nails: 2 * m } : 0) }; add(t, go('hang', { k, c }), { sub: listed(c), no: inn ? need(c) : out }); } if (!n && inn) add('Cover it', null, { no: 'Needs a curtain or a bed sheet' }); }
     if (home && !W.g) add(W.o ? 'Shut it' : 'Open it', go('sash'), { sub: W.o ? '' : 'Wide enough to climb through', no: !inn && !W.o ? 'It is latched on the inside' : W.b ? 'Boards are in the way' : '' });
-    add(inn ? 'Climb out' : 'Climb in', go('climb'), { sub: s.lv ? 'Three metres down. It will hurt' : W.g === 1 ? 'There is still glass in the frame. It cuts' : '', no: high ? 'Nobody walks away from a drop like that' : p.iron ? 'Iron bars across it' : W.b ? 'Boards are in the way' : !this.gone(W) ? home ? 'It is shut' : 'The glass is whole' : '' });
+    add(inn ? 'Climb out' : 'Climb in', go('climb'), { sub: inn && up > 1.6 ? `${up > 3.4 ? 'Four' : up > 2.5 ? 'Three' : 'Two'} metres down. It will hurt` : W.g === 1 ? 'There is still glass in the frame. It cuts' : '', no: high ? inn ? 'Nobody walks away from a drop like that' : 'The sill is out of reach from down here' : p.iron ? 'Iron bars across it' : W.b ? 'Boards are in the way' : !this.gone(W) ? home ? 'It is shut' : 'The glass is whole' : '' });
     add(W.b ? 'Nail another board across' : 'Nail a board across', go('board'), { sub: `${listed(B)}${W.b === 2 ? '. Nothing sees in or out after this one' : ''}`, no: !inn ? out : W.b > 2 ? 'Boarded up tight' : need(B) }); if (W.b) { if (inn) add('Pull a board off', go('off'), { sub: 'Gives the wood back' }); else add('Lever a board out of the frame', go('tear'), { sub: 'Crowbar. Heard 14 m off', no: p.iron ? 'Iron bars across it' : crow || (W.g ? '' : 'The glass is in front of it') }); }
     if (!inn && home && !W.g && !W.o && !p.iron) add('Lever it open', go('lever'), { sub: 'Crowbar. Heard 5 m off', no: W.b ? 'Boards are behind it' : crow }); if (!inn && !W.g && !W.b) { const k = a.toss.list()[0]; add('Throw something at it', () => a.toss.toggle(), { sub: k ? 'From as far off as he likes. Point and click' : '', no: k ? '' : 'Nothing to throw. A bottle or a stone would do' }); } if (!W.g) add('Smash the glass', go('smash'), { sub: 'Heard 20 m off, and it draws them' }); if (W.g === 1) add('Knock the last glass out', go('knock'), { sub: 'Safe to climb through after that. Heard 8 m off' });
     // new glass, and glass for another window
@@ -133,7 +137,7 @@ export class Windows {
   // down from the floor above
   fell(at) { const { a } = this, { sim } = a; a.snd.play('thud', 1); a.snd.play('oof', .9); a.horde.noise(at[0], at[1], 12, .05, 'thud'); sim.add('pain', .22); sim.exert?.(.1); if (random() < .55) sim.wound(random() < .3 ? 'cut' : 'scratch', random() < .5 ? 'shin' : 'ankle'); a.toast('A hard landing. His ankles will remember it.', 1); }
   climb(s, p) {
-    const { a } = this, { me, sim } = a, inn = this.inn(s), W = this.at(s, p.i), st = this.stand(s, p, inn), to = inn ? this.outer(s, p) : this.inner(s, p); if (s.lv > 1) return a.toast('Nobody walks away from a drop like that.', 1); if (p.iron) return a.toast('There are iron bars across it.', 1); if (!this.passable(p, W)) return a.toast(W.b ? 'Boarded up.' : 'It is shut.', 1); if (a.carry.lug) return a.toast('Not with his hands full.', 1); if (!st || !to || inn && !this.c.free(to[0], to[1], .24)) return a.toast('There is no room to land on the other side.', 1);
+    const { a } = this, { me, sim } = a, inn = this.inn(s), W = this.at(s, p.i), st = this.stand(s, p, inn), to = inn ? this.outer(s, p) : this.inner(s, p); if (this.above(s, p) > (inn ? 4.6 : HIGH)) return a.toast(inn ? 'Nobody walks away from a drop like that.' : 'The sill is out of reach from down here.', 1); if (p.iron) return a.toast('There are iron bars across it.', 1); if (!this.passable(p, W)) return a.toast(W.b ? 'Boarded up.' : 'It is shut.', 1); if (a.carry.lug) return a.toast('Not with his hands full.', 1); if (!st || !to || inn && !this.c.free(to[0], to[1], .24)) return a.toast('There is no room to land on the other side.', 1);
     const wash = W.k && W.c; a.go(st, () => {
       const F = [me.p.x, me.p.y, me.p.z], [mx, mz] = wallAt(s, p, p.u, 0), d0 = hypot(mx - F[0], mz - F[2]), d1 = hypot(to[0] - mx, to[1] - mz), y1 = inn ? this.c.floor(to[0], to[1], root(s).y) : s.y, drop = F[1] - y1, yaw = Math.atan2(to[0] - F[0], to[1] - F[2]); VAULT.h = s.y + p.lo; VAULT.y = F[1]; VAULT.a = d0; VAULT.d = d0 + d1; VAULT.T = (p.lo < .6 ? 1.25 : 1.75) * (1 - .28 * sim.skill('climb')); me.yaw = yaw; if (wash) { this.own(s, p.i).c = 0; this.show(s); }
       a.perform('vault', { kind: 'climb', dur: VAULT.T, flow: .88, tick: u => { const e = VAULT.e(u), k = e * VAULT.d, [x, z] = k < d0 ? [F[0] + (mx - F[0]) * k / d0, F[2] + (mz - F[2]) * k / d0] : [mx + (to[0] - mx) * (k - d0) / d1, mz + (to[1] - mz) * (k - d0) / d1]; me.p.set(x, drop > 1.6 ? k < d0 ? F[1] : F[1] - drop * ((k - d0) / d1) ** 2 : F[1] + (y1 - F[1]) * e, z); VAULT.y = me.p.y; }, end: () => { me.p.set(to[0], y1, to[1]); a.free(); me.v = drop > 1.6 ? 0 : min(1.7, a.going(me.yaw)); sim.exert?.(.04 * (1 - .4 * sim.skill('climb'))); sim.did('climb', 1); if (drop > 1.6) this.fell(to); if (W.g === 1) this.cut(.5, 'The glass left in the frame caught his hand.'); a.save(); } });

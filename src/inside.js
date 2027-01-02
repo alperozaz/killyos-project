@@ -54,6 +54,8 @@ function level(s, lv) {
   // the rails of the stairs, across the foot of it on the top floor and across the head of it at the bottom
   if (t) { const X = t.ax, [p0, p1, q0, q1] = X === 'u' ? [t.u0, t.u1, t.v0, t.v1] : [t.v0, t.v1, t.u0, t.u1], bar = (a, b, c, e) => bars.push(X === 'u' ? { u: (a + b) / 2, v: (c + e) / 2, w: b - a, d: e - c, rail: 1 } : { u: (c + e) / 2, v: (a + b) / 2, w: e - c, d: b - a, rail: 1 }); bar(p0, p1, q0 - .03, q0 + .03); bar(p0, p1, q1 - .03, q1 + .03); const end = foot => { const p = t.up > 0 === foot ? p0 : p1; bar(p - .03, p + .03, q0, q1); }; if (lv === g.nf - 1) end(true); if (!lv) end(false); }
   const wins = W.map(q => ({ i: q.i, at: q.at - (q.a === 'u' ? off : 0), w: q.w, lo: q.lo, hi: q.hi, F: { a: q.a, c: q.c - (q.a === 'v' ? off : 0), o: q.o, ins: q.ins || 0, sl: q.sl || 0 }, rm: rooms[f.rooms.indexOf(q.rm)] })), first = q => q.F.a === 'u' && q.F.o < 0 && abs(q.F.c) < .05; wins.sort((a, b) => first(b) - first(a) || (first(a) ? a.at - b.at : 0));
+  // no window where the hill outside stands above its sill
+  if (s.earth) for (let i = wins.length - 1; i >= 0; i--) if (s.earth(wins[i], lv)) wins.splice(i, 1);
   return L[lv] = { f, W, rects, rooms, part, gaps, faces, voids, bars, stair: t, wins };
 }
 // every room can be walked into: whatever shuts one off, or a good part of one, is left out. P: the plan of the building, all in its own measure

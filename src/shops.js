@@ -157,6 +157,7 @@ export class Shops {
     this.fell(dt, a.eyes.on ? null : s, dark);
     // the ground gives way where a floor lies lower than the slope outside
     const dig = [...this.mesh].filter(([t, m]) => !t.base && (t === b || m.g.visible && m.dig)).sort((p, q) => (q[0] === b) - (p[0] === b) || gap(p[0]) - gap(q[0])).flatMap(([t]) => t.rects.map(r => [t, r])).slice(0, 10); CUT.holes.value = dig.length; dig.forEach(([t, r], i) => { const [x, z] = toWorld(t, (r.u0 + r.u1) / 2, r.v0); CUT.hole.value[i].set(x, z, sin(t.a), cos(t.a)); CUT.holeR.value[i].set((r.u1 - r.u0) / 2, r.v1 - r.v0); });
+    if (s && !a.eyes.on && !s.base) { const [x, z] = toWorld(s, 0, s.d / 2); CUT.pit.value.set(x, z, sin(s.a), cos(s.a)); CUT.pitR.value.set(s.w / 2, s.d / 2, s.y, 0); } else CUT.pitR.value.x = 0;
     CUT.glow.value = .34 - dark * .30; if (this.fl > 0) this.fl -= dt; else { const L = this.light.position; if (s) { L.y = this.lamp[1]; const k = L.distanceTo(TMP.set(...this.lamp)) > 12 ? 1 : 1 - Math.exp(-7 * dt); L.lerp(TMP, k); } const F = s && dark > .2 && a.rooms.fire(s) > 0 && a.rooms.has(s, 'soba'); this.light.color.setHex(F ? 0xffb070 : 0xfff0d8); this.light.intensity = s ? 6.5 * (1 - dark * .82) + (F ? dark * (3.2 + .5 * sin(a.clock() * 9) * sin(a.clock() * 5.3)) : 0) : 0; if (F) { const [x, z] = toWorld(s, F.u * .6, F.v - .8); this.light.position.set(x, s.y + 1.3, z); } }
   }
   // from above, the building over his head comes down to the floor he is on, and the walls between him and the camera drop to a stub, like the garage's. From inside his head it all stays up

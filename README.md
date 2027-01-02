@@ -58,7 +58,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/map.js`, `src/icons.js`, `src/way.js` | Map screen, signs, search, pins, street plate; the picture signs themselves; how the dead find a way round buildings |
 | `src/build.js`, `src/pieces.js` | What can be built and what it costs; the parts each piece is put together from |
 | `src/household.js` | What the people and animals of a base do with the furniture, and how they make room |
-| `src/terrace.js` | Hand-shaped hillsides: a level yard, retaining walls, steps and planting round a building |
+| `src/footing.js`, `src/relief.js` | The land cut along the walls of a house that stands in a slope; what older worlds have built and put down moved to the heights of the floors now |
 | `src/field.js`, `src/estate.js` | Pieces built away from the garage: the plan they snap to, walls and floors in the way, a path through them; the Build screen, power, water, what holds what |
 | `src/base.js`, `src/raise.js` | Standing structures and their damage; build mode, placing, and the job queue |
 | `src/corpse.js`, `src/deadmoves.js` | The ten kinds of zombie; how they walk, lunge, bash, fall, crawl and climb |
