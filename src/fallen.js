@@ -23,7 +23,7 @@ export class Fallen {
     const had = this.kinds.get(id), p = this.pile(id) || had && { ...had.p, o: {}, d: 1 }; if (!p) return null; const l = this.look(p), sig = JSON.stringify(l); if (had?.sig === sig) { had.p = p; return had.K; } if (had) this.shed(had.K);
     const K = { ...buildHis(l), arm: min(.45, (ARMOUR.vest[l.vest] || 0) + (ARMOUR.hat[l.hat] || 0)) }; this.kinds.set(id, { K, sig, p }); return K;
   }
-  shed(K) { K.geo.dispose(); K.mat.map?.dispose(); K.mat.dispose(); }
+  shed(K) { this.a.gore.shed(K); K.geo.dispose(); K.mat.map?.dispose(); K.mat.dispose(); }
   // his weapons hang on it the way they did on him
   arm(q, p) {
     const F = Object.assign(Object.create(Arms.prototype), { a: { hero: { rig: q.b.rig, body: q.b.m, look: q.K.look, group: q.b.g }, props: this.a.props, sim: { s: { slots: [0, 1, 2, 3].map(i => { const w = p.b.w?.[i]; return w && Object.hasOwn(this.a.props, w.k) ? { k: w.k, p: +w.p || 0 } : null; }) } } }, hung: [null, null, null, null], ext: this.a.arms.ext, pic: {}, spilt: [], ray: new THREE.Raycaster(), t: 0, dur: 0, out: -1, in: -1 }); this.bare(q); if (!F.a.sim.s.slots.some(Boolean)) return; q.F = F; F.dress(); F.show(-1, -1, 0);
@@ -43,7 +43,7 @@ export class Fallen {
     }
     for (const q of horde.list) if (q.his && !q.looted && !this.pile(q.id)) q.looted = 1;
     // taken clothes are gone from it once he has shut the window
-    for (const [id, o] of this.kinds) { if (!seen.has(id)) { if (horde.ids.has(id)) continue; this.shed(o.K); this.kinds.delete(id); continue; } const p = this.pile(id), q = horde.ids.get(id); if (p && !p.d || !q || a.panel === 'loot') continue; const K = this.kind(id); if (K !== q.K) { q.K = K; q.b.m.geometry = K.geo; q.b.m.material = K.mat; q.still = 0; } }
+    for (const [id, o] of this.kinds) { if (!seen.has(id)) { if (horde.ids.has(id)) continue; this.shed(o.K); this.kinds.delete(id); continue; } const p = this.pile(id), q = horde.ids.get(id); if (p && !p.d || !q || a.panel === 'loot') continue; const K = this.kind(id); if (K !== q.K) { q.K = K; this.a.gore.fit(q); q.b.m.material = K.mat; q.still = 0; } }
   }
   note(q, p) { const r = v => round(v * 100) / 100; p.x = r(q.x); p.y = r(q.g); p.z = r(q.z); }
   // there it is: down until its minute is over, up and about after that, dead once it has been put down
