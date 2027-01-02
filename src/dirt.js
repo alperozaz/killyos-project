@@ -74,6 +74,6 @@ export class Dirt {
     a.bs.forEach((b, i) => { const B = a.bikes3d[i], h = max(b.lk ? .7 : 0, b.spin || 0); if (mine(b)) { this.drive(b, dt, h); if (b.v > 3) { const g = a.city.depth(b.x, b.z) > .05 ? null : a.chassis.ground(b.x, b.z, b.y, 1); if (g?.kind && g.soft && g.wet > .3 && (me.mud || 0) < .55) me.mud = min(.55, (me.mud || 0) + dt * .010 * min(1.5, b.v / 9)); } } if (!B) return; const [m, d] = this.now(b), wet = this.rain(b) ? 1 : 0; b.wetk = b.wetk === undefined ? wet : wet ? min(1, b.wetk + dt * .12) : max(0, b.wetk - dt / 70); B.soil.value.set(m, d, b.wetk, b.y || 0); });
     // the rain washes what stands about. One of them all sees to it
     if ((this.slow += dt) > 4) { const t = this.slow, first = !net.on || !(net.mates || []).some(p => p.id < net.id); this.slow = 0; if (first) for (const q of [...drive.list, ...a.bs]) { if (q.by || mine(q)) continue; const r = this.rain(q), s = this.of(q); if (r && s[0] + s[1] > 0) { const [m, d] = this.now(q); this.put(q, m - t * r * .0035, d - t * r * .02); } } }
-    const u = a.hero.mat.userData.u.mud; if (u) u.value = me.mud || 0; for (const p of net.mates || []) if (p.H) p.H.mat.userData.u.mud.value = p.card.mud || 0;
+    const u = a.hero.mat.userData.u.mud; if (u) { u.value = me.mud || 0; a.hero.mat.userData.u.wet.value = me.bared ? 0 : a.sim.s.wet || 0; } for (const p of net.mates || []) if (p.H) { p.H.mat.userData.u.mud.value = p.card.mud || 0; p.H.mat.userData.u.wet.value = min(1, +p.card.wt || 0); }
   }
 }

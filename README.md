@@ -40,6 +40,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/people.js` | Who the bandits are: names, faces, tempers, skills, what they carry and say |
 | `src/bandits.js` | What the bandits do: guard, talk, warn, fight, flee, give up, and raid |
 | `src/rooms.js` | Using what stands in any building: beds, seats, stoves, baths, books, radios, front doors that shut and take boards, which one is his shelter |
+| `src/bath.js` | Washing under a shower, in a tub or at a basin: the movements, clothes off and on again, or soaked; the water |
 | `src/garb.js`, `src/dress.js` | Every wearable piece as a thing that can be found: warmth, rain, wind, weight; putting on, taking off, hood and cap, the Clothes page |
 | `src/season.js` | How long an hour lasts, which season it is, sunrise and sunset, and what the season does to leaves, grass and snow |
 | `src/tracks.js` | Footprints and tyre tracks: which ground takes them, how they look, how long they stay |
@@ -60,6 +61,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/settings.js` | Options: every setting in one list, what it changes, and keys that lie elsewhere |
 | `src/strum.js`, `src/tunes.js` | The guitar: taken along, played anywhere, hung back; the four pieces, how well he plays them, and the strings |
 | `src/moves.js`, `src/stealth.js` | Every blow, kick and punch and which follows which, side-steps; kills from behind and the boot on a head |
+| `src/gore.js` | What the dead can lose: arms, legs and heads, by blade, heavy shot, blast or boot, and the pieces that fly |
 | `src/matter.js` | What things are made of, and how that sounds when they touch |
 | `src/bail.js` | Getting out of something that moves: a step, a run, a roll or a fall, and where the vehicle goes without him |
 | `src/arms.js` | The four weapon places (two shoulders, two sides): how they hang on whatever he wears, drawing and putting away, the garage wall rack, the quick slots and the Weapons page |
@@ -143,6 +145,10 @@ Everybody has it at their next start, up to five minutes later. A push without a
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
 
 The crosshair shows where a shot goes. A single bullet always lands inside its four marks; they move apart when he walks, tires or fires fast, and close up when he stands still, crouches or lies down. It turns red when a shot or a blow would hit somebody. Bodies are as they are drawn that moment, limb by limb, so a shot beside an arm misses and only a shot on the head counts as one. From above it takes the place of the mouse arrow while the weapon is up: point anywhere from the feet to the head of whoever it is for, and without anybody there a gun points at what the cursor covers, and an arrow comes down there.
+
+The part of a body the cursor (or in first person the dot) is on is the part he goes for, with a gun as well as a blade; a small word beside the crosshair says HEAD, LEGS or ARM. Legs shot twice or so give way, and that one crawls from then on. Axes, machetes and swords can take an arm, a leg or the head off, shotguns and rifles too, and a heavy shot or two to four stamps of the boot burst a head. One without an arm grabs worse. People do not come apart, only the dead do.
+
+Showers and tubs offer two ways: undress and wash, and his clothes stay dry; or wash with his clothes on, and he is soaked and cold until they dry.
 
 ## Options
 
