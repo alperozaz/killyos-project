@@ -105,9 +105,9 @@ export class Rooms {
   // sit down on it, and then do something else there. key: what he does with his hands
   sit(s, f, then, key = 'sit', o = {}) { const { a } = this, { me } = a, q = this.seat(s, f); if (!q) return a.toast('Every chair is on the floor.', 1); if (a.carry.lug) a.carry.drop(); const out = [me.p.x, me.p.z], y = aisle(f).t === 'sofa' || aisle(f).t === 'arm' ? 0 : -.03; a.go(q, () => { a.perform(key, { loop: 1, kind: 'sit', seat: 1, out, dy: y, ...o }); then?.(); }, { ghost: 1 }); }
   mag() { const { a } = this, m = a.me.act; a.perform('read', { ...this.keep(m), dur: 7, loop: 0, kind: 'sit', bar: 'Reading a magazine', end: () => { a.sim.take({ mag: 1 }); a.sim.add('boredom', -.5); a.sim.add('stress', -.16); a.sim.add('sad', -.06); this.lean(m); const l = a.estate.read(); if (l) a.toast(`An old do-it-yourself page: he now knows how to make a ${l}.`); } }); }
-  keep(m) { return m?.seat ? { seat: 1, out: m.out, dy: m.dy } : {}; }
+  keep(m) { return m?.seat ? { seat: 1, out: m.out, dy: m.dy, floor: m.floor } : {}; }
   // back to just sitting there
-  lean(m) { const { a } = this; if (m?.seat) a.perform('sit', { loop: 1, kind: 'sit', ...this.keep(m) }); else a.free(); a.draw(); a.save(); }
+  lean(m) { const { a } = this; if (m?.floor) { const { t, dur, evN, key, ...o } = m; a.perform(key, o); } else if (m?.seat) a.perform('sit', { loop: 1, kind: 'sit', ...this.keep(m) }); else a.free(); a.draw(); a.save(); }
   drink(s, f, all) { const { a } = this, { sim } = a, N = sim.s.needs; if (this.water(s) < 1) return a.toast('The tap coughs. The tank on the roof is empty.', 1); const one = () => a.perform('drink', { walk: 0, end: () => { this.of(root(s)).w = this.water(s) - 1; sim.add('thirst', -.42); a.free(); a.draw(); a.save(); if (all && N.thirst > .12 && this.water(s) >= 1) one(); } }); a.go(this.face(s, f), one); }
   fill(s, f) { const { a } = this, t = a.sim.s.lug, K = LUGS[t.k], n = min(this.water(s), floor(K.max - t.l)); this.do(s, f, 'search', { dur: 2.4, kind: 'work', bar: `Filling the ${K.n.toLowerCase()}` }, () => { t.l += n; this.of(root(s)).w = this.water(s) - n; a.toast(`${t.l.toFixed(0)} cups in the ${K.n.toLowerCase()}.`); }); }
   spend(s, n) { this.of(root(s)).w = max(0, this.water(s) - n); }

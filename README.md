@@ -97,6 +97,7 @@ To play with friends from your own computer for free, double-click `Start Game.b
 | `src/coachwork.js` | The bodies of the cars, their doors, lights, seats and wheels |
 | `src/armoury.js` | Every weapon, round, vest and part that was added later: the tables |
 | `src/windows.js` | The windows of every building: curtains, sheets, boards, glass, climbing through, and which way in the dead choose |
+| `src/emotes.js` | Gestures: sitting and lying on the ground, three dances, waving, pointing, thumb up, and the ring they are chosen from |
 | `src/wheel.js` | The wheel of things to throw: G held down, the nearest to the cursor is taken |
 | `src/throw.js` | Throwing: the arc, what it strikes, how loud it lands, what breaks, burns or stays on the ground |
 | `src/prone.js` | Lying down: the pose, the crawl, and keeping his head and boots out of walls |
@@ -146,6 +147,7 @@ Everybody has it at their next start, up to five minutes later. A push without a
 | Hold Tab: weapon up and ready, or fists up with empty hands. A tap keeps it up until the next tap, or until he runs | | Drag with either button to turn the view |
 | 1 and 2 shoulders, 3 and 4 sides: draw or put away. X put away, R reload. 5: the quick heal, whatever he needs most out of what he has | 5 works in the seat of a car too | |
 | F use, pick up, pour, tie on; in the loot window, take everything. G put down what he carries | | K weapons |
+| Hold Z: a ring of gestures. A tap does the last one again, or stops it |
 | G with free hands: something to throw; with the spear in hand, the spear. Hold G for a wheel of everything he can throw: the thing nearest the cursor is taken when the key comes up. Point and click, R for the next thing, right click or X to put it away | | |
 
 A strike from the ready stance lands harder, and a gun held up for a moment shoots straighter.
@@ -576,6 +578,16 @@ Apart from the animals that are his (below), all of it is decoration. Every play
 **A dog keeps watch.** It notices the dead from about 25 metres when they move (12 when they stand) and hostile bandits from 30. It growls, and a line says where; within 11 metres it barks, which the dead hear from about 15 metres, but not while he sneaks. The dead and the bandits leave animals alone.
 
 His animals are in his own save (`pets`), and his own game runs them. With friends about it sends five times a second where they are, and the others only draw them. In the console `dog`, `cat`, `dog small` and `cat wild` put one beside him.
+
+## Gestures
+
+Hold Z and a ring opens; the one nearest the cursor is done when the key comes up. A tap on Z does the last one again, or stops what he is at. The first tap ever leaves the ring open for a click.
+
+- **Sit down, lie back.** On the ground, anywhere dry. It counts as a seat: he rests, and can eat, drink, read and play the guitar down there without getting up. Lying down, hands behind his head, calms him and gives back a little sleep; it needs room, and he tips with the slope. Walking off, F or a blow gets him up.
+- **Dances.** *Two-step*, *Disco* and *Zeybek*. They lift boredom, sadness and stress, and 1.7 times as fast with a radio on close by or a friend at the guitar. His steps are heard 3 m off.
+- **Wave, point, thumb up.** Standing, walking or sitting. He points where the cursor is, in first person up and down as well.
+
+Friends see all of it. With both hands full, in a vehicle or in the water there are no gestures.
 
 ## Hands, shoulders and sides
 
