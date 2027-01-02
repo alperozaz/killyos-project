@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#8a8f86}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script><script type="module">
+// every dog and cat in a row, in one pose or in the middle of a step: show('sit'), show('stand', { dog: 1 }), step(.3)
+import * as THREE from 'three'; import { dog, DOGS, STANCES, GAIT } from '../src/dogs.js'; import { cat, COATS, POSES, stride } from '../src/critters.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.append(R.domElement); const S = new THREE.Scene(); S.background = new THREE.Color('#8f9a86'); S.add(new THREE.HemisphereLight('#dfe8ff', '#5a5040', 2.2)); const s = new THREE.DirectionalLight('#fff2dc', 2.4); s.position.set(3, 5, 4); S.add(s); S.add(new THREE.GridHelper(12, 24, '#6b7564', '#7d8776'));
+const L = [...Object.keys(DOGS).map(k => Object.assign(dog(k), { d: 1 })), ...['tekir', 'frak'].map(k => cat(k))], C = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, .1, 50); L.forEach((b, i) => { b.g.position.set((i % 5 - 2) * 1.25, 0, i < 5 ? -.9 : .9); S.add(b.g); });
+window.eye = (a = .6, h = 2.2, r = 8, x = 0, y = .3, z = 0) => { C.position.set(x + Math.sin(a) * r, h, z + Math.cos(a) * r); C.lookAt(x, y, z); R.render(S, C); };
+window.show = (k, o = {}) => { for (const b of L) { b.g.rotation.y = o.yaw ?? 1.2; if (b.collar) b.collar.visible = !!o.collar; b.set((b.d ? STANCES : POSES)[k] || (b.d ? STANCES : POSES).stand); } eye(...(o.eye || [])); return 1; };
+window.step = (u, run = 0, o = {}) => { for (const b of L) { const P = (b.d ? STANCES : POSES).stand.slice(); b.d ? stride(P, u, GAIT.s[run ? 1 : 0], GAIT.lift[run ? 1 : 0], run, ...GAIT.at) : stride(P, u, run ? .36 : .17, run ? .07 : .034, run); b.g.rotation.y = o.yaw ?? 1.2; b.set(P); } eye(...(o.eye || [])); return 1; }; show('stand'); window.ready = 1;
+</script>

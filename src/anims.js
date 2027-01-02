@@ -179,9 +179,9 @@ function strike(p, t, S, over) {
 // where the hands go for the next thing picked up, poured or put away
 export const LIFT = .40, REACH = { at: [.3, .45, .3], two: 0, side: 'L' }, POUR = { l: 1, y: 1, z: .6, a: 0, at: [0, 1, .3] }, PEER = { y: 1, z: .55, low: 0 };
 // something in his hands as he goes. two: hugged in front, that far apart; otherwise it hangs from the left hand. kg: what it weighs
-export function bear(p, { low = 0, two = 0, w = 1, kg = 0, eye = null, phase = 0, v = 0 }) {
+export function bear(p, { low = 0, up = 0, two = 0, w = 1, kg = 0, eye = null, phase = 0, v = 0 }) {
   if (w <= .001) return; const h = clamp(kg / 20), m = clamp(v / 1.2), s = sin(phase * TAU);
-  if (two) { const c = eye ? [eye[0], eye[1] - .56 - low, eye[2] + .40] : [p.hipX, 1.04 + p.hipY, p.hipZ + .37 + max(0, p.hipRX) * .25]; for (const [S, d] of [['L', 1], ['R', -1]]) { hold(p, S, w, [c[0] + d * two, c[1], c[2] - .06], [-d * .22, -.30, .92], [0, .95, .3], .34); p['e' + S + 'x'] = lerp(p['e' + S + 'x'], .8, w); p['e' + S + 'y'] = lerp(p['e' + S + 'y'], -.6, w); } p.spRX = lerp(p.spRX, -.05, w * .8); p.spRY *= 1 - w * .7; p.hdRX += .06 * w; }
+  if (two) { const c = eye ? [eye[0], eye[1] - .56 - low, eye[2] + .40] : [p.hipX, 1.04 + up + p.hipY, p.hipZ + .37 - up * .4 + max(0, p.hipRX) * .25]; for (const [S, d] of [['L', 1], ['R', -1]]) { hold(p, S, w, [c[0] + d * two, c[1], c[2] - .06], [-d * .22, -.30, .92], [0, .95, .3], .34); p['e' + S + 'x'] = lerp(p['e' + S + 'x'], .8, w); p['e' + S + 'y'] = lerp(p['e' + S + 'y'], -.6, w); } p.spRX = lerp(p.spRX, -.05, w * .8); p.spRY *= 1 - w * .7; p.hdRX += .06 * w; }
   else if (eye) { grasp(p, 'L', w, [eye[0] + .27, eye[1] - .36 + .012 * abs(s) * m, eye[2] + .44], [0, -1, .10], [0, 0, 1], .95); p.eLx = lerp(p.eLx, .9, w); }
   else { p.oL *= 1 - w; p.qL *= 1 - w; for (const [k, x] of [['hLx', .085], ['hLy', -.535], ['hLz', .02 + .035 * s * m], ['eLx', .35], ['eLy', 0], ['eLz', -1], ['tL', .0], ['wL', -.04], ['vL', 0], ['cL', .95], ['thL', .95], ['cfL', 0]]) p[k] = lerp(p[k], x, w); p.clL -= .07 * h * w; p.spRZ += .075 * h * w; p.hipX -= .012 * h * w; }
 }

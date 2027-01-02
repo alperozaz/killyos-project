@@ -1,9 +1,9 @@
-// The shapes of the animals: street cats, and gulls, hooded crows and pigeons. How they behave is in life.js.
+// The shapes of the animals: street cats, and gulls, hooded crows and pigeons, and the joints that dogs.js shares. How they behave is in life.js and pets.js.
 import * as THREE from 'three';
 import { rng } from './tex.js';
 const { sin, cos, PI, min, max, abs, sqrt, atan2, acos, hypot } = Math, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // a body from rings along Z: [z, y, half width, half height above, below]. u runs round it from the belly, v along it between v0 and v1
-function hide(sec, n, v0 = 0, v1 = 1, axis = 'z') {
+export function hide(sec, n, v0 = 0, v1 = 1, axis = 'z') {
   const P = [], U = [], I = [], m = sec.length; sec.forEach(([z, y, w, h, d = h], i) => { for (let j = 0; j <= n; j++) { const a = j / n * PI * 2, c = cos(a); P.push(sin(a) * w, y - c * (c > 0 ? d : h), z); U.push(j / n, lerp(v0, v1, i / (m - 1))); } });
   for (let i = 0; i + 1 < m; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
   for (const [i, s] of [[0, 1], [m - 1, 0]]) { const o = P.length / 3, [z, y] = sec[i]; P.push(0, y, z); U.push(.5, i ? v1 : v0); for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; I.push(...(s ? [o, a + 1, a] : [o, a, a + 1])); } }
@@ -28,15 +28,16 @@ const skins = new Map(); function skinOf(k) {
   if (sock) dot(sock, 0, Y(119), 64, 9); for (let i = 0; i < 900; i++) { x.globalAlpha = .10; dot(r() < .5 ? '#000' : '#fff', r() * W, r() * H, 1, 2); } x.globalAlpha = 1;
   const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; const m = new THREE.MeshLambertMaterial({ map: t }); skins.set(k, m); return m;
 }
-const flat = new Map(), plain = c => { let m = flat.get(c); if (!m) flat.set(c, m = new THREE.MeshLambertMaterial({ color: c })); return m; };
+const flat = new Map(); export const plain = c => { let m = flat.get(c); if (!m) flat.set(c, m = new THREE.MeshLambertMaterial({ color: c })); return m; };
 let G = null; const shapes = () => G ??= {
   body: hide([[-.066, .010, .020, .024], [-.054, .008, .050, .051], [-.015, .004, .066, .064], [.05, .004, .066, .061, .070], [.12, .006, .062, .058, .074], [.19, .008, .062, .062, .074], [.245, .012, .056, .061, .066], [.285, .018, .040, .048], [.300, .020, .016, .020]], 9, 0, .5),
   neck: hide([[-.040, 0, .046, .048], [.03, .004, .042, .044], [.070, .006, .039, .039]], 8, .42, .54), head: hide([[-.052, .002, .026, .030], [-.036, .003, .052, .050], [-.006, .004, .063, .054], [.024, 0, .056, .046], [.044, -.008, .036, .028], [.060, -.010, .024, .020], [.068, -.009, .010, .010]], 10, .5, .75),
   up: hide([[0, 0, .026, .030], [.05, 0, .021, .024], [.115, 0, .0145, .0155]], 6, .75, .86, 'y'), hip: hide([[-.02, 0, .028, .042], [.035, 0, .031, .044], [.08, 0, .021, .026], [.12, 0, .014, .015]], 6, .75, .86, 'y'), low: hide([[0, 0, .0145, .0155], [.06, 0, .0115, .012], [.108, 0, .0125, .013]], 6, .86, .96, 'y'), paw: hide([[-.018, 0, .012, .010, .006], [.004, 0, .0165, .013, .006], [.024, 0, .013, .008, .006]], 6, .93, .99),
   tail: hide([[0, 0, .0135, .0135], [.078, 0, .0125, .0125]], 6, .76, .96), tip: hide([[0, 0, .0125, .0125], [.06, 0, .011, .011], [.082, 0, .004, .004]], 6, .9, .99)
 };
-const ear = new THREE.ConeGeometry(.0215, .046, 4).rotateY(PI / 4).scale(1, 1, .55), inner = new THREE.ConeGeometry(.013, .032, 4).rotateY(PI / 4).scale(1, 1, .4), ball = new THREE.SphereGeometry(1, 7, 5);
-const L = .27, UP = .112, LOW = .118, HUP = .118, HLOW = .124;
+export const ball = new THREE.SphereGeometry(1, 7, 5); const ear = new THREE.ConeGeometry(.0215, .046, 4).rotateY(PI / 4).scale(1, 1, .55), inner = new THREE.ConeGeometry(.013, .032, 4).rotateY(PI / 4).scale(1, 1, .4);
+// L: from hips to shoulders, UP, LOW: the two bones of a foreleg, HUP, HLOW: of a hind leg, w: how far apart they are, dn: how far under the spine they start, foot: how high a paw is
+const CAT = { L: .27, UP: .112, LOW: .118, HUP: .118, HLOW: .124, w: [.034, .038], dn: [.012, .004], foot: .010 }, { UP, LOW, HUP, HLOW } = CAT;
 // the joints of a pose, as one row of numbers: shoulder height, hip height, where the hips are, lean; four feet (x, y, z): front left, front right, back left, back right; neck, head: nod, turn, tilt; tail: root, bend, sideways
 export const POSES = {
   stand: [.232, .238, -.14, 0, .042, 0, .115, .042, 0, .115, .044, 0, -.150, .044, 0, -.150, .75, -.05, 0, 0, -.55, .16, .05],
@@ -56,20 +57,23 @@ export function cat(coat) {
   const n = add(head, ball, plain(nose), 0, -.002, .0655); n.scale.set(.0062, .0045, .004); n.castShadow = false;
   for (let i = 0; i < 4; i++) { const f = i < 2, u = grp(g, 0, 0, 0), k = grp(u, 0, -(f ? UP : HUP), 0), p = grp(k, 0, -(f ? LOW : HLOW), 0); add(u, f ? S.up : S.hip, m); const l = add(k, S.low, m); if (!f) l.scale.y = HLOW / LOW; add(p, S.paw, sock ? plain(sock) : m, 0, .008, .006); legs.push([u, k, p]); }
   let q = body, z = -.055, y = .022; for (let i = 0; i < 4; i++) { const t = grp(q, 0, y, z); t.rotation.order = 'YXZ'; const o = add(t, i < 3 ? S.tail : S.tip, m); o.rotation.y = PI; tail.push(t); q = t; z = -.074; y = 0; }
-  const C = { g, coat, head, neck, P: POSES.sit.slice(), k: 0 };
-  // put him into a pose: P, with a little life on top. blink: 1 shut
+  return joints({ g, coat, body, neck, head, legs, tail, lids, P: POSES.sit.slice(), k: 0 }, CAT);
+}
+// what a pose does to the joints. Adds C.set(P, { blink: 1 shut, sway, breath }): into pose P, with a little life on top
+export function joints(C, { L, UP, LOW, HUP, HLOW, w, dn, foot }) {
+  const { body, neck, head, legs, tail, lids } = C;
   C.set = (P, { blink = 0, sway = 0, breath = 0 } = {}) => {
     const [hs, hh, zh, lean] = P, dy = clamp(hs - hh, -L * .95, L * .95), zs = zh + sqrt(L * L - dy * dy), pitch = Math.asin(dy / L); body.position.set(0, hh + breath * .4, zh); body.rotation.set(-pitch, 0, lean); body.scale.set(1 + breath * 2, 1 + breath * 2, 1);
     for (let i = 0; i < 4; i++) {
-      const f = i < 2, s = i % 2 ? -1 : 1, [u, k, p] = legs[i], a = f ? UP : HUP, b = f ? LOW : HLOW, x = s * P[4 + i * 3], fy = P[5 + i * 3] + .010, fz = P[6 + i * 3], hy = (f ? lerp(hh, hs, .90) : hh) - (f ? .012 : .004), hz = f ? lerp(zh, zs, .90) : zh + .012; u.position.set(s * (f ? .034 : .038) , hy, hz);
-      const Y = hy - fy, Z = fz - hz, d = clamp(hypot(Y, Z), abs(a - b) + .012, a + b - .001), base = atan2(Z, Y), A = acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)) * (f ? -1 : 1), B = PI - acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)); u.rotation.set(-(base + A), 0, atan2(x - u.position.x, max(.05, Y)) * .8); k.rotation.x = B * (f ? -1 : 1); p.rotation.x = -(u.rotation.x + k.rotation.x); if (fy > .06) p.rotation.x += .5;
+      const f = i < 2, s = i % 2 ? -1 : 1, [u, k, p] = legs[i], a = f ? UP : HUP, b = f ? LOW : HLOW, x = s * P[4 + i * 3], fy = P[5 + i * 3] + foot, fz = P[6 + i * 3], hy = (f ? lerp(hh, hs, .90) : hh) - dn[f ? 0 : 1], hz = f ? lerp(zh, zs, .90) : zh + .012; u.position.set(s * w[f ? 0 : 1], hy, hz);
+      const Y = hy - fy, Z = fz - hz, d = clamp(hypot(Y, Z), abs(a - b) + .012, a + b - .001), base = atan2(Z, Y), A = acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)) * (f ? -1 : 1), B = PI - acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)); u.rotation.set(-(base + A), 0, atan2(x - u.position.x, max(.05, Y)) * .8); k.rotation.x = B * (f ? -1 : 1); p.rotation.x = -(u.rotation.x + k.rotation.x); if (fy > foot + .05) p.rotation.x += .5;
     }
     neck.rotation.set(pitch - P[16] * .9, P[18] * .35, 0); head.rotation.set(P[16] + P[17], P[18] * .65, P[19]); tail[0].rotation.set(pitch - P[20], P[22] * .55 + sway * .4, 0); for (let i = 1; i < 4; i++) tail[i].rotation.set(-P[21] * (1 + i * .25), P[22] * .62 + sway * .35 * i, 0); for (const l of lids) l.scale.y = max(.08, 1 - blink);
   }; C.set(C.P); return C;
 }
 // four paws: where they are at this point of a stride. u: 0 to 1, s: length of a step, lift, run: how far it is a gallop
 const WALK = [.25, .75, 0, .5], RUN = [.52, .62, 0, .10];
-export function stride(P, u, s, lift, run) { for (let i = 0; i < 4; i++) { const t = (u + lerp(WALK[i], RUN[i], run)) % 1, d = lerp(.62, .42, run), k = t < d ? .5 - t / d : -.5 + (t - d) / (1 - d), up = t < d ? 0 : sin((t - d) / (1 - d) * PI); P[5 + i * 3] = up * lift; P[6 + i * 3] = (i < 2 ? .115 : -.150) + k * s; } if (run > .3) { const w = sin(u * PI * 2); P[0] += w * .022 * run; P[1] -= w * .022 * run; } return P; }
+export function stride(P, u, s, lift, run, fore = .115, hind = -.150, bob = .022) { for (let i = 0; i < 4; i++) { const t = (u + lerp(WALK[i], RUN[i], run)) % 1, d = lerp(.62, .42, run), k = t < d ? .5 - t / d : -.5 + (t - d) / (1 - d), up = t < d ? 0 : sin((t - d) / (1 - d) * PI); P[5 + i * 3] = up * lift; P[6 + i * 3] = (i < 2 ? fore : hind) + k * s; } if (run > .3) { const w = sin(u * PI * 2); P[0] += w * bob * run; P[1] -= w * bob * run; } return P; }
 
 // ---------- birds ----------
 // each: how long the body is, the span of one wing, how high it stands, what colours: back, belly, head, beak, wing, wing tip, legs
