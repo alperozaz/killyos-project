@@ -1,6 +1,7 @@
 // How the dead move. Same rig as the hero, none of the grace. `z` holds one body's habits:
 // lean, tilt, drag (which leg trails), hang (a dead arm), all fixed when it spawns.
 import { locomotion, k, ss, clamp, lerp } from './anims.js';
+import { flinch, held as gripped } from './moves.js';
 const { sin, cos, PI, abs, max, min } = Math;
 export const habits = r => ({ s: r() * 90, lean: .10 + r() * .22, tilt: (r() - .5) * .62, drag: r() < .5 ? 'L' : 'R', trail: r(), hang: r() < .4 ? (r() < .5 ? 'L' : 'R') : '', twist: (r() - .5) * .4, splay: r() });
 // point a hand at a place in the body's own space: palm down, fingers hooked
@@ -38,7 +39,9 @@ export function bash(p, z, t) {
   for (const [h, q] of [['L', L], ['R', R]]) { claw(p, h, 1, .15, 1.30 + .22 * max(0, q) - .07 * max(0, -q * 4), .40 - .14 * max(0, q) + .13 * max(0, -q * 4), .8, max(0, q) * .9); }
 }
 export const REEL = .62;
-export function reel(p, z, t, side = 1) { shamble(p, z, { t }); const w = k(t, 0, 0, .08, 1, .24, .8, REEL, 0); p.spRX -= .42 * w; p.spRY += .55 * w * side; p.hdRX -= .42 * w; p.hdRY += .5 * w * side; p.hdRZ += .3 * w * side; p.hipZ -= .13 * w; p.hipY -= .06 * w; p['f' + z.drag + 'z'] -= .26 * w; for (const h of 'LR') { p['h' + h + 'x'] += .22 * w; p['h' + h + 'y'] += .22 * w; p['h' + h + 'z'] += .16 * w; } }
+export function reel(p, z, t, side = 1, how = 0) { shamble(p, z, { t }); flinch(p, k(t, 0, 0, .08, 1, .24, .8, REEL, 0) * 1.15, side, how, z.drag); }
+// a hand over its mouth from behind
+export function held(p, z, t, eyes) { shamble(p, z, { t }); gripped(p, t, z.hang === 'R' ? 0 : 1, eyes); }
 // w runs 0 standing to 1 flat on the back
 function onBack(p, z, w, t = 0) {
   const e = w * w * (3 - 2 * w); p.hipRX = lerp(p.hipRX, -PI / 2, e); p.hipRY = lerp(p.hipRY, 0, e); p.hipRZ = lerp(p.hipRZ, z.twist * .3, e); p.hipY = lerp(p.hipY, -.857, w ** 1.6); p.hipZ = lerp(p.hipZ, -.42, ss(0, .9, w)); p.hipX = lerp(p.hipX, 0, w);
@@ -55,6 +58,11 @@ function onFront(p, z, w) {
 export const FALL = .62;
 // front: which way it goes down. Also the pose of every body lying in the yard.
 export function fall(p, z, t, front) { const w = clamp(t / FALL); if (w < 1) shamble(p, z, { t: 0 }); else locomotion(p, { t: 0 }); front ? onFront(p, z, w ** 1.35) : onBack(p, z, w ** 1.35); if (t > FALL && t < FALL + .16) { const b = sin((t - FALL) / .16 * PI); p.hipY += .025 * b; p.spRX += (front ? -.1 : .12) * b; } }
+// the strings cut: down on the knees, a moment there, and over on the face
+export function crumple(p, z, t) {
+  shamble(p, z, { t: 0 }); const a = ss(0, .40, t), b = clamp((t - .46) / .52), n = sin(clamp((t - .36) / .2) * PI) * .03; p.hipRX = lerp(p.hipRX, .05, a); p.hipY = lerp(p.hipY, -.50 - n, a); p.hipZ = lerp(p.hipZ, .03, a); p.spRX = lerp(p.spRX, .30 + .25 * ss(.3, .6, t), a); p.hdRX = lerp(p.hdRX, .55, a); p.hdRZ = lerp(p.hdRZ, z.tilt * .8, a); for (const s of 'LR') { p['f' + s + 'x'] = lerp(p['f' + s + 'x'], .13, a); p['f' + s + 'y'] = lerp(p['f' + s + 'y'], .125, a); p['f' + s + 'z'] = lerp(p['f' + s + 'z'], -.42, a); p['f' + s + 'p'] = lerp(p['f' + s + 'p'], 1.3, a); p['f' + s + 't'] = lerp(p['f' + s + 't'], -1.1, a); p['h' + s + 'y'] = lerp(p['h' + s + 'y'], -.50, a); p['h' + s + 'z'] = lerp(p['h' + s + 'z'], .08, a); p['o' + s] *= 1 - a; p['q' + s] *= 1 - a; }
+  if (b > 0) onFront(p, z, b ** 1.5); if (t > .98 && t < 1.14) { const q = sin((t - .98) / .16 * PI); p.hipY += .022 * q; p.spRX -= .08 * q; }
+}
 export const RISE = 2.1;
 export function rise(p, z, t, front) {
   shamble(p, z, { t }); const u = clamp(t / RISE), d = ss(.34, .62, u), up = ss(.62, 1, u), low = { hipY: p.hipY, hipRX: p.hipRX, hipZ: p.hipZ };

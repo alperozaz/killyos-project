@@ -416,7 +416,7 @@ Object.assign(ANIMS, {
   boil: { name: 'Stir a pot', loop: 1, prop: 'spoon', pot: [.02, .925, .47], period: 1.2, f: (p, t) => { stand(p, t); const a = t * 5.2; p.spRX = .20; p.hdRX = .30; p.hdRY = .06 * sin(t * .7); grasp(p, 'R', 1, [-.06 + .035 * sin(a), 1.115, .43 + .03 * cos(a)], [.55, -.55, .55], [.1, -.95, .25], .8); hold(p, 'L', 1, [.30, .97, .33], [-.75, -.15, .5], [-.3, .9, .2], .85); } },
   idlewarm: { name: 'Warm his hands', loop: 1, f: (p, t) => { stand(p, t); const r = .012 * sin(t * 7); p.spRX = .16; p.hdRX = .22; hold(p, 'R', 1, [-.13 + r, .98, .36], [.12, .35, .9], [.85, .4, -.1], .12); hold(p, 'L', 1, [.13 - r, .98, .36], [-.12, .35, .9], [-.85, .4, -.1], .12); } },
 });
-export { upper, resetPose, newPose, mixPose, fist, front, HELD };
+export { upper, resetPose, newPose, mixPose, fist, front, HELD, knuckle, guard, punch, UP, KF, KT, EF, ET };
 // ---------- off the ground ----------
 // over a wall. a: how far to it, d: the whole way, k: how far along he is, h: the top of it and y: his soles, both in the world, up: how high he is lifted, 0 to 1,
 // v: the pace he came at, ph: where in his stride he was, u: how far through it, w: how thick it is

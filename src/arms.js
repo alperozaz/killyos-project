@@ -5,6 +5,7 @@ import { rbox, box, rod, pipe } from './geo.js';
 import { mk, BLADE, LEAD, sheath, club } from './props.js';
 import { WEAPONS, SLOTS, ITEMS, LUGS } from './sim.js';
 import { AMMO } from './armoury.js';
+import { MOVES } from './moves.js';
 import { kitOf, KIT } from './tuning.js';
 import { build } from './cycles.js';
 import { flexed, quiver } from './crudeparts.js';
@@ -19,7 +20,7 @@ export class Arms {
   // the skateboard in his hand does for a club when nothing else is drawn. up: 0..1, how far it has gone from hanging at his side into both hands
   get club() { const { me, sim } = this.a, t = sim.s.lug; return t?.k === 'skate' && me.mode === 'free' && !me.swim && !(me.weapon && sim.item) ? t : null; }
   get deck() { const t = this.club; return t && this.up > .5 ? (this.decks ??= new Map()).get(t.p || 0) || this.decks.set(t.p || 0, club(t.p || 0)).get(t.p || 0) : null; }
-  hoist(dt) { const { me } = this.a, on = this.club && (me.rdy > .05 || me.swing > 0 && /^(hew|cleave)$/.test(me.swingK)); this.up = max(0, min(1, (this.up || 0) + (on ? dt / .11 : -dt / .16))); }
+  hoist(dt) { const { me } = this.a, on = this.club && (me.rdy > .05 || me.swing > 0 && MOVES[me.swingK]?.two); this.up = max(0, min(1, (this.up || 0) + (on ? dt / .11 : -dt / .16))); }
 
   // ---------- models ----------
   // laid out straight: the shaft or barrel along +Z, sights or blade towards +Y, the grip at the origin
