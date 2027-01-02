@@ -11,6 +11,8 @@ const { sin, cos, abs, min, max, hypot, round, sign, PI, atan2 } = Math, body = 
 const COATS = { col: 2, two: 1, art: 1, trim: 1, rim: 1 }, lin = h => new THREE.Color(h).toArray().map(v => +v.toFixed(3)), WHERE = 'Parts turn up in car workshops, petrol stations, scrapyards, hardware shops and the fire station, in boots, on truck beds, and bolted onto other cars.';
 // what can only be done with the car up on a proper floor
 const DEEP = new Set(['susp', 'motor']);
+// what belongs to the engine is fitted where the engine is
+const where = (c, K) => K.g === 'motor' && body(c.k).rear ? 'boot' : K.at;
 export class Workshop {
   constructor(a) { Object.assign(this, { a, c: null, tab: 'looks', q: null, t: 0, sig: '', line: null }); }
   get s() { return this.a.sim.s; }
@@ -20,18 +22,18 @@ export class Workshop {
   near(r = 7) { let o = null, bd = r; const { me, cars } = this.a; cars.near(r + 3, c => { if (c.wreck !== undefined || c.by) return; const d = hypot(c.x - me.p.x, c.z - me.p.z) - body(c.k).S[0][0] + 2; if (d < bd) { bd = d; o = c; } }); return o && { c: o, d: bd }; }
   // ---------- by hand ----------
   // where he stands for it, and where it is
-  stand(c, at) { const { cars, drive, me } = this.a, K = body(c.k); if (at === 'hood') return drive.hood(c); const P = cars.places(c).filter(p => p.id === at && (at === 'boot' || !p.i)).sort((p, q) => hypot(p.x - me.p.x, p.z - me.p.z) - hypot(q.x - me.p.x, q.z - me.p.z))[0]; if (P) return { ...P, y: P.y ?? .6 }; const z = K.bed ? K.bed[1] : K.S.at(-1)[0], [x, Z] = cars.world(c, 0, z), [X, W] = cars.world(c, 0, z - .45); return { x, z: Z, y: .6, stand: [X, W, c.yaw] }; }
+  stand(c, at) { const { cars, drive, me } = this.a, K = body(c.k); if (at === (K.rear ? 'boot' : 'hood')) return drive.hood(c); if (K.rear && at === 'hood') at = 'boot'; const P = cars.places(c).filter(p => p.id === at && (at === 'boot' || !p.i)).sort((p, q) => hypot(p.x - me.p.x, p.z - me.p.z) - hypot(q.x - me.p.x, q.z - me.p.z))[0]; if (P) return { ...P, y: P.y ?? .6 }; const z = K.bed ? K.bed[1] : K.S.at(-1)[0], [x, Z] = cars.world(c, 0, z), [X, W] = cars.world(c, 0, z - .45); return { x, z: Z, y: .6, stand: [X, W, c.yaw] }; }
   what(c) { return this.a.cars.dressed(c === this.c ? { ...c, try: null } : c)?.kit || {}; }
   // why it will not come off, or go on
   held(c, g) { const { cars } = this.a, P = { id: 'roof' }, b = g === 'roof' && this.s.box[cars.key(c, P)]; return b && (b.w.length || Object.keys(b.i).length) ? `Empty the roof ${cars.on(c, 'roof') === 'rbox' ? 'box' : 'rack'} first` : ''; }
   no(c, g) { return this.a.spares.no(c) || this.held(c, g) || (DEEP.has(g) && !this.here() ? 'Only at a garage' : ''); }
   why(c, id) { return !fits(id, c.k) ? `It goes on ${goesOn(id)}` : this.held(c, KIT[id].g) || this.a.spares.no(c) || (this.here() ? '' : 'Only at a garage: his own, or a car workshop'); }
   off(c, g) {
-    const { a } = this, id = this.what(c)[g]; if (!id) return; if (this.s.lug) return a.toast('His hands are full. Put that down first.', 1); const K = KIT[id], p = this.stand(c, K.at);
+    const { a } = this, id = this.what(c)[g]; if (!id) return; if (this.s.lug) return a.toast('His hands are full. Put that down first.', 1); const K = KIT[id], p = this.stand(c, where(c, K));
     a.spares.job(c, p.stand, `Unbolting the ${low(id)}`, K.t * .6, r => { if (r.kit?.[g] !== id || this.s.lug || this.held(c, g)) return; this.set(c, g, null); a.spares.hand({ k: 'x_' + id }, p.x, c.y + (p.y || .6), p.z, c.yaw); a.snd.play('clank', .7); a.toast(`${K.n} off. It goes on ${goesOn(id)}.`); }, K.low);
   }
   on(c) {
-    const { a } = this, t = this.s.lug, id = kitOf(t); if (!id) return; const no = this.why(c, id); if (no) return a.toast(`${no}.`, 1); const K = KIT[id], p = this.stand(c, K.at);
+    const { a } = this, t = this.s.lug, id = kitOf(t); if (!id) return; const no = this.why(c, id); if (no) return a.toast(`${no}.`, 1); const K = KIT[id], p = this.stand(c, where(c, K));
     a.spares.job(c, p.stand, `Fitting the ${low(id)}`, K.t, r => { if (this.s.lug !== t || this.held(c, K.g)) return; const old = r.kit?.[K.g]; a.spares.give(); this.set(c, K.g, id); if (old) a.spares.hand({ k: 'x_' + old }, p.x, c.y + (p.y || .6), p.z, c.yaw); a.sim.add('sad', -.03); a.snd.play('done'); a.toast(`${K.n} fitted. ${K.say}.`); }, K.low);
   }
   // one place on the car changes hands
@@ -48,7 +50,7 @@ export class Workshop {
   // with a part in his arms, right by the place it goes
   offer(put) {
     const { a } = this, { x, z } = a.me.p, t = this.s.lug, id = kitOf(t); if (!id || !a.sim.tooled || !this.here()) return;
-    a.cars.near(3, c => { if (c.wreck !== undefined || c.by || c.on || !fits(id, c.k) || this.what(c)[KIT[id].g]) return; const p = this.stand(c, KIT[id].at), d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1); if (d < 1) put(max(.04, d * .6 - .12), { id: 'fitcar', c, do: () => this.on(c), label: `Fit the ${low(id)} to the ${a.drive.name(c)}` }); });
+    a.cars.near(3, c => { if (c.wreck !== undefined || c.by || c.on || !fits(id, c.k) || this.what(c)[KIT[id].g]) return; const p = this.stand(c, where(c, KIT[id])), d = min(hypot(p.x - x, p.z - z), hypot(p.stand[0] - x, p.stand[1] - z) + .1); if (d < 1) put(max(.04, d * .6 - .12), { id: 'fitcar', c, do: () => this.on(c), label: `Fit the ${low(id)} to the ${a.drive.name(c)}` }); });
   }
   // ---------- the winch ----------
   stuck(c) { const { drive, net } = this.a; if (c.by) return `${net.called(c.by)} is in it`; if (drive.cond(c).battery < .3) return 'The battery is flat'; if (drive.cond(c).tyres < 0) return 'She stands on a block'; return this.pull(c) ? '' : 'Nothing ahead to pull her towards'; }
@@ -94,7 +96,7 @@ export class Workshop {
   }
   next() {
     const { a, c } = this, { sim, snd, toast } = a, q = this.q?.shift(), key = 'v|auto|' + c?.id; if (!c) return; if (!q) { this.q = null; const n = this.n; this.back(); snd.play('done'); if (n) { sim.add('boredom', -.05 - n * .01); sim.add('sad', -.05); toast(n > 4 ? `The ${a.drive.name(c)} looks like a different car.` : 'Done.'); } a.draw(); return a.save(); }
-    const K = q.g && KIT[q.id || q.was], p = q.w !== undefined ? a.spares.at(c, q.w) : this.stand(c, K ? K.at : 'door'), low_ = q.w !== undefined || K?.low, bar = q.w !== undefined ? `Wheel ${q.w + 1} of 4: ${ROLLS[q.q]?.n || 'plain wheel'}` : q.p ? { col: 'Spraying the body', two: 'Masking off, spraying the second colour', art: 'Laying down the artwork', trim: 'Doing the trim', rim: 'Spraying the wheels' }[q.p] : q.id ? `Fitting the ${low(q.id)}` : `Unbolting the ${low(q.was)}`;
+    const K = q.g && KIT[q.id || q.was], p = q.w !== undefined ? a.spares.at(c, q.w) : this.stand(c, K ? where(c, K) : 'door'), low_ = q.w !== undefined || K?.low, bar = q.w !== undefined ? `Wheel ${q.w + 1} of 4: ${ROLLS[q.q]?.n || 'plain wheel'}` : q.p ? { col: 'Spraying the body', two: 'Masking off, spraying the second colour', art: 'Laying down the artwork', trim: 'Doing the trim', rim: 'Spraying the wheels' }[q.p] : q.id ? `Fitting the ${low(q.id)}` : `Unbolting the ${low(q.was)}`;
     let begun = 0; this.step = () => { if (begun) return 0; begun = 1; if (hypot(a.me.p.x - c.x, a.me.p.z - c.z) > 5.5) return 0; go(); return 1; }; const go = () => { begun = 1; a.claim(key, () => a.perform(low_ ? 'kneel' : 'standwork', { off: () => a.net.drop(key), dur: this.time(q) / sim.rate('mech'), skill: 'mech', kind: 'work', bar, end: () => { a.free(); if (Math.random() < sim.slip * .5) { sim.add('pain', .1); toast('Slipped. Skinned a knuckle.', 1); this.back(); return a.perform('hurt'); } this.apply(q, p); this.next(); a.draw(); } }), 'Somebody is at the wheel.'); }; a.go(p.stand, go);
   }
   apply(q, p) {

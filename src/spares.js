@@ -6,8 +6,8 @@ import { ROLLS } from './tuning.js';
 const { sin, cos, abs, min, max, hypot, floor, round, PI, sign, random } = Math, body = k => BODY[k === 'taxi' ? 'sedan' : k], cap = t => t[0].toUpperCase() + t.slice(1);
 const H = (a, b, c = 0) => { const v = sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - floor(v); };
 // what a wheel or a radiator goes onto
-export const CLASS = { sedan: 'car', taxi: 'car', hatch: 'car', suv: 'big', van: 'big', pickup: 'big', truck: 'lorry', bus: 'lorry' }, FITS = { car: 'cars', big: 'vans, pickups and 4×4s', lorry: 'lorries and buses', alpx: 'an Alp X', vtwin: 'a V-twin' };
-const DIESEL = new Set(['truck', 'bus']);
+export const CLASS = { sedan: 'car', taxi: 'car', hatch: 'car', suv: 'big', van: 'big', pickup: 'big', truck: 'lorry', bus: 'lorry', beetle: 'car', nine: 'car', roadster: 'car', muscle: 'car', jimny: 'big', vitara: 'big', fire: 'lorry' }, FITS = { car: 'cars', big: 'vans, pickups and 4×4s', lorry: 'lorries and buses', alpx: 'an Alp X', vtwin: 'a V-twin' };
+const DIESEL = new Set(['truck', 'bus', 'fire']);
 const OUT = {
   battery: { k: 'batt', n: 'battery', t: 5, out: 'Undoing the terminals, lifting the battery out', in: 'Battery in, terminals tight' },
   radiator: { k: 'rad', n: 'radiator', t: 9, own: 1, out: 'Hoses off, unbolting the radiator', in: 'Radiator in, hoses clamped' },

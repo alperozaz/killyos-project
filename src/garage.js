@@ -46,6 +46,7 @@ export const BUILDS = {
   },
   alpx: {
     factory: ['Factory', {}],
+    cross: ['Motocross', { lamp: 'plate', fenders: 'mx', bars: 'moto', mirrors: 'none', forks: 'usd', exhaust: 'stub', livery: 'number', paint: 'Signal red', trim: 'White', rims: 'Gold', finish: 'gloss', badge: '' }],
     rally: ['Rally', { fairing: 'shield', lamp: 'twin', luggage: 'top', guard: 'bars', exhaust: 'high', livery: 'stripes', paint: 'White', trim: 'Signal red', rims: 'Gold', finish: 'gloss' }],
     tracker: ['Street tracker', { seat: 'cafe', bars: 'roadster', lamp: 'plate', tyres: 'fat', wheels: 'star', fenders: 'none', exhaust: 'stub', livery: 'number', paint: 'School bus', rims: 'Black', mirrors: 'barend' }],
     retro: ['Retro scrambler', { tank: 'teardrop', seat: 'bench', lamp: 'round', forks: 'gaiter', fenders: 'mx', exhaust: 'high', livery: 'twotone', paint: 'Petrol blue', trim: 'Bone', metal: 'Chrome', rims: 'Chrome', hide: 'Tan', finish: 'gloss', mirrors: 'round' }],

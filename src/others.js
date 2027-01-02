@@ -1,6 +1,7 @@
 // The other players: what their games say about them is played back a little late, so that it runs smoothly,
 // and here are their bodies, clothes, weapons, vehicles and names.
 import * as THREE from 'three';
+import { sideOf } from './coachwork.js';
 import { Hero } from './hero.js';
 import { Arms } from './arms.js';
 import { KEYS, newPose } from './rig.js';
@@ -12,7 +13,7 @@ const { hypot, min, max, abs, sin, cos, atan2, PI, round } = Math, lerp = (a, b,
 const KIND = { ride: 1, drive: 2, row: 3, pass: 4, roll: 5 }, SEAT = { bike: 1, auto: 2, boat: 3, pass: 4, roll: 5 }, ANG = 32767 / PI, FINE = 8192, SEE = 125;
 const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), ONE = new THREE.Vector3(), BACK = new THREE.Quaternion(0, 1, 0, 0);
 // where people can sit besides the driver: across and along, row by row
-const seats = {}; export const seatsOf = k => seats[k] ??= body(k).seats.flatMap(([z, n], row) => (n === 1 ? [.62] : n === 2 ? [.36, -.36] : n === 4 ? [.92, .52, -.52, -.92] : [.55, 0, -.55]).slice(row ? 0 : 1).map(x => [x, z])).slice(0, 18);
+const seats = {}; export const seatsOf = k => seats[k] ??= body(k).seats.flatMap(([z, n], row) => (n === 1 ? [.62] : n === 2 ? (x => [x, -x])(sideOf(body(k))) : n === 4 ? [.92, .52, -.52, -.92] : [.55, 0, -.55]).slice(row ? 0 : 1).map(x => [x, z])).slice(0, 18);
 export class Others {
   constructor(a, net) { Object.assign(this, { a, net }); this.dv = new DataView(new ArrayBuffer(420)); }
   forget(p) { const { H, F } = p; p.tag?.remove(); p.tag = null; p.lug?.removeFromParent(); p.lug = null; p.on = 0; if (!H) return; H.group.removeFromParent(); for (const m of [H.body, H.foot, H.road]) m.geometry.dispose(); H.mat.map?.dispose(); H.mat.dispose(); H.rig.skeleton.dispose(); F?.hung.forEach(h => h?.strap?.traverse(m => m.geometry?.dispose())); p.H = p.F = null; }
